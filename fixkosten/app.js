@@ -241,6 +241,32 @@ $('apply').addEventListener('click',()=>{if(!armed){armed=true;$('apply').textCo
 $('resetOpt').addEventListener('click',()=>{snapshot();state.items.forEach(i=>{i.opt=null;i.off=false});renderOpt();save()});
 
 /* Sichern: Backup als Datei herunterladen */
+/* Sicherungsdatei ablegen.
+   iPhone/Handy: öffnet das Teilen-Menü → „In Dateien sichern“ → z. B. iCloud Drive.
+   Computer: normaler Download in den Downloads-Ordner.
+   Ergebnis: 'geteilt', 'heruntergeladen' oder 'abgebrochen' */
+async function saveFile(name,text){
+  const file=new File([text],name,{type:'application/json'});
+  const touch=matchMedia('(pointer: coarse)').matches;
+  if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:name});return 'geteilt'}
+    catch(err){if(err.name==='AbortError')return 'abgebrochen'}   // anderer Fehler → unten normal herunterladen
+  }
+  const url=URL.createObjectURL(file);
+  const a=document.createElement('a');a.href=url;a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);  // Speicher wieder freigeben
+  return 'heruntergeladen';
+}
+const SAVED_MSG={
+  geteilt:n=>`„${n}“ gesichert. Tipp: In „Dateien“ unter iCloud Drive ablegen – dann bleibt die Sicherung auch bei einem neuen iPhone erhalten.`,
+  heruntergeladen:n=>`Gespeichert als „${n}“ – du findest die Datei in deinen Downloads.`
+};
+
+/* Dauerhaften Speicher anfordern: bittet das iPhone/den Browser, die Daten dieser App
+   nicht automatisch aufzuräumen (z. B. wenn der Speicher voll wird). Merkt man nicht. */
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(ok=>ok||navigator.storage.persist()).catch(()=>{});
+
 const LAST_KEY='fixkosten-letztes-backup'; // merkt sich, wann zuletzt gesichert wurde
 
 // Datum von heute als 2026-12-06 – für den Dateinamen
@@ -257,7 +283,7 @@ function renderBackup(){
   $('exportBtn').disabled=!state.items.length; // ohne Posten gibt es nichts zu sichern
 }
 
-$('exportBtn').addEventListener('click',()=>{
+$('exportBtn').addEventListener('click',async()=>{
   // 1. Alles, was ins Backup soll, in ein Objekt packen
   const backup={
     app:'fixkosten-optimierer',      // daran erkennt der Import später eine passende Datei
@@ -266,22 +292,15 @@ $('exportBtn').addEventListener('click',()=>{
     items:state.items,
     income:state.income              // Netto-Einkommen (oder null)
   };
-  // 2. Daraus Text machen und als Datei (Blob) verpacken
+  // 2. Daraus Text machen und als Datei ablegen (iPhone: Teilen-Menü, Computer: Download)
   const text=JSON.stringify(backup,null,2); // null,2 = schön eingerückt, gut lesbar
-  const file=new Blob([text],{type:'application/json'});
-  // 3. Unsichtbaren Download-Link bauen, anklicken, wieder entfernen
-  const url=URL.createObjectURL(file);
-  const a=document.createElement('a');
-  a.href=url;
-  a.download=`fixkosten-${today()}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000); // Speicher wieder freigeben
-  // 4. Merken, wann gesichert wurde
+  const name=`fixkosten-${today()}.json`;
+  const how=await saveFile(name,text);
+  if(how==='abgebrochen'){$('exportInfo').textContent='Sichern abgebrochen.';return}
+  // 3. Merken, wann gesichert wurde
   try{localStorage.setItem(LAST_KEY,new Date().toISOString())}catch(err){}
   renderBackup();
-  $('exportInfo').textContent=`Gespeichert als „${a.download}“ – du findest die Datei in deinen Downloads.`;
+  $('exportInfo').textContent=SAVED_MSG[how](name);
 });
 
 /* Sichern: Backup-Datei wieder laden (Import) */

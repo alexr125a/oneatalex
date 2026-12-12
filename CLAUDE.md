@@ -16,6 +16,7 @@ manifest.json, sw.js    EINE iPhone-App (PWA) für alle Tools, Offline-Start
 icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in der Mitte, Orange auf Schwarz
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
+training/               Trainingstracker (index.html, style.css, app.js, logo.svg)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -35,15 +36,29 @@ fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 ## Wichtig: Daten
 - Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
-  Belegt: `fixkosten-v1` und die übrigen Schlüssel in `fixkosten/app.js`
+  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
   kommen per Export → Import ins Toolkit
+- Jedes Tool speichert **nach jeder Änderung automatisch** und fordert beim Start dauerhaften Speicher an (`navigator.storage.persist()`)
+- „Speichern“ nutzt `saveFile()`: am Handy das Teilen-Menü („In Dateien sichern“ → iCloud Drive), am Computer normaler Download. In neue Tools mitkopieren
 - Service-Worker-Ablage heißt `alex-toolkit` (nicht `fixkosten-app`, das gehört der alten App)
 
 ## Fixkosten Optimierer
 Funktionen siehe CLAUDE.md im alten Repository `Alex-fixkosten-optimierer`; Kurzform:
 Fixkosten erfassen (monatlich/vierteljährlich/jährlich), Optimieren-Ansicht mit Ersparnis,
 optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSON.
+
+## Trainingstracker
+- Bereiche: **Training** (`#training`), **Kalender** (`#kalender`), **Fortschritt** (`#fortschritt`); dazu `#einheit` (ein Training tracken) und `#plaene` (Pläne bearbeiten)
+- **Pläne** mit Tagen und Übungen; Vorlagen **Push Pull Legs** und **Upper Lower** (beim ersten Start beide angelegt, beim neuen Plan wählbar)
+- **Übungen gibt es nur einmal** (`exercises` mit id); Pläne/Tage verweisen nur auf die id → Daten zu einer Übung sind planübergreifend.
+  Gleicher Name (Groß/klein egal) = gleiche Übung
+- Training: Plan wählen → „Welcher Tag ist heute?“ → pro Übung „Letztes Mal …“, Sätze, Eingabe (Vorschlag aus letztem Satz). Übung zum Tag hinzufügen geht direkt im Training
+- Kalender: Monatsansicht, Trainingstage orange mit Tagesname; Tag antippen → Sätze, Volumen, Bearbeiten/Löschen
+- Fortschritt: Übung / Wert (schwerster Satz, geschätztes Maximum nach Epley, Volumen) / Zeitraum, Kennzahlen, SVG-Liniendiagramm (keine Bibliothek)
+- Daten (`training-v2`): `{exercises:[{id,name}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName}], sets:[{id,wid,ex,kg,reps,t}], session}`;
+  Trainings ohne Sätze werden entfernt; Plan/Tag löschen lässt Trainingsdaten stehen (Namen stehen im workout)
+- Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
 
 ## Veröffentlichung
 Öffentliches GitHub-Repository `alexr125a/oneatalex`, veröffentlicht über **GitHub Pages** (jeder Push auf `main` geht live).
