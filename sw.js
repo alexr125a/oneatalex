@@ -11,6 +11,8 @@ const FILES = [
   './', 'index.html', 'style.css', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon.svg', 'bg.svg',
   // Fixkosten Optimierer
   'fixkosten/', 'fixkosten/index.html', 'fixkosten/style.css', 'fixkosten/app.js', 'fixkosten/logo.png',
+  // Trainingstracker
+  'training/', 'training/index.html', 'training/style.css', 'training/app.js', 'training/logo.svg',
 ];
 
 // Beim ersten Öffnen: alle Dateien einmal ablegen

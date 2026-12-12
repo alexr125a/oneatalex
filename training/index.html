@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trainingstracker · One@Alex</title>
+<!-- iPhone-App: gemeinsamer Steckbrief und Symbol von One@Alex (ein Ordner höher) -->
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="One@Alex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top wrap">
+  <div class="top-row">
+    <!-- Zurück zur Startseite von One@Alex -->
+    <a class="btn ghost back" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>One@Alex</a>
+    <p class="status"><span id="saveState"></span><button id="undo" type="button" hidden>Rückgängig</button></p>
+  </div>
+  <h1><img class="logo" src="logo.svg" alt="" width="44" height="44">Trainingstracker</h1>
+
+  <!-- Die drei Bereiche. Die Adresse endet auf #training, #kalender oder #fortschritt -->
+  <nav class="seg" aria-label="Bereich">
+    <a href="#training" id="tab-training">Training</a>
+    <a href="#kalender" id="tab-kalender">Kalender</a>
+    <a href="#fortschritt" id="tab-fortschritt">Fortschritt</a>
+  </nav>
+</header>
+
+<main class="wrap">
+
+<!-- ===== Training: Plan wählen, dann den heutigen Tag ===== -->
+<section id="v-training">
+  <div class="plan-bar">
+    <label class="plan-pick">Dein Plan<select id="planSel"></select></label>
+    <a class="btn ghost" href="#plaene">Pläne bearbeiten</a>
+  </div>
+
+  <h2 class="sec">Welcher Tag ist heute?</h2>
+  <div class="day-tiles" id="dayTiles"></div>
+
+  <h2 class="sec">Letzte Trainings</h2>
+  <div class="card list" id="recent"></div>
+</section>
+
+<!-- ===== Einheit: die Übungen des gewählten Tages tracken ===== -->
+<section id="v-einheit" hidden>
+  <div class="sess-head">
+    <a class="btn ghost back" href="#training"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Tage</a>
+    <div class="sess-title">
+      <h2 id="sTitle">Training</h2>
+      <span id="sPlan"></span>
+    </div>
+    <label class="sess-date">Datum<input type="date" id="sDate"></label>
+  </div>
+
+  <div id="sList"></div>
+
+  <!-- Übung dauerhaft zu diesem Tag hinzufügen -->
+  <form class="card add-ex" id="sAdd" autocomplete="off">
+    <label>Übung zu diesem Tag hinzufügen<input id="sAddName" list="exNames" maxlength="60" placeholder="z. B. Latziehen"></label>
+    <button class="btn ghost">Hinzufügen</button>
+  </form>
+
+  <button class="btn wide" id="sDone" type="button">Training beenden</button>
+</section>
+
+<!-- ===== Kalender: vergangene Trainings ansehen ===== -->
+<section id="v-kalender" hidden>
+  <div class="card">
+    <div class="cal-head">
+      <button class="icon-btn" id="calPrev" type="button" aria-label="Vorheriger Monat">‹</button>
+      <h2 id="calTitle"></h2>
+      <button class="icon-btn" id="calNext" type="button" aria-label="Nächster Monat">›</button>
+    </div>
+    <div class="cal" id="cal"></div>
+    <p class="hint" id="calCount"></p>
+  </div>
+  <div id="calDetail"></div>
+</section>
+
+<!-- ===== Fortschritt: Diagramm pro Übung ===== -->
+<section id="v-fortschritt" hidden>
+  <div class="filters">
+    <label>Übung<select id="aEx"></select></label>
+    <label>Wert<select id="aMetric">
+      <option value="max">Schwerster Satz</option>
+      <option value="orm">Geschätztes Maximum</option>
+      <option value="vol">Volumen</option>
+    </select></label>
+    <label>Zeitraum<select id="aRange">
+      <option value="30">4 Wochen</option>
+      <option value="90" selected>3 Monate</option>
+      <option value="365">1 Jahr</option>
+      <option value="0">Alles</option>
+    </select></label>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="card">
+    <h2 id="chartTitle">Verlauf</h2>
+    <div class="chart" id="chartBox">
+      <svg id="chart" role="img" aria-labelledby="chartTitle"></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <p class="hint" id="chartHint"></p>
+  </div>
+</section>
+
+<!-- ===== Pläne bearbeiten ===== -->
+<section id="v-plaene" hidden>
+  <a class="btn ghost back" href="#training"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Fertig</a>
+  <p class="hint">Übungen gibt es nur einmal: Fügst du „Latziehen“ in zwei Plänen hinzu, ist es dieselbe Übung – deine Daten dazu siehst du überall.</p>
+  <div id="plans"></div>
+  <form class="card new-plan" id="newPlan" autocomplete="off">
+    <h2>Neuer Plan</h2>
+    <div class="row3">
+      <label>Vorlage<select id="npTpl">
+        <option value="">Leer</option>
+        <option value="ppl">Push Pull Legs</option>
+        <option value="ul">Upper Lower</option>
+      </select></label>
+      <label>Name (optional)<input id="npName" maxlength="40" placeholder="z. B. Mein Plan"></label>
+      <button class="btn">Plan anlegen</button>
+    </div>
+  </form>
+</section>
+</main>
+
+<!-- Liste aller bekannten Übungen – schlägt beim Tippen passende Namen vor -->
+<datalist id="exNames"></datalist>
+
+<!-- Ganz unten: Speichern & Laden (Backup als Datei) -->
+<footer class="wrap foot">
+  <div class="card backup">
+    <div>
+      <h2>Speichern &amp; Laden</h2>
+      <p class="hint">Dein Training wird automatisch auf diesem Gerät gespeichert. „Speichern“ legt zusätzlich eine Sicherungsdatei an – am iPhone am besten über „In Dateien sichern“ in iCloud Drive. Mit „Laden“ holst du sie zurück, auch auf einem anderen Gerät. Zuletzt gespeichert: <b id="bkLast">noch nie</b></p>
+    </div>
+    <div class="acts">
+      <button class="btn ghost" id="exportBtn" type="button">Speichern</button>
+      <button class="btn ghost" id="importBtn" type="button">Laden</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <p class="hint" id="exportInfo" aria-live="polite"></p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

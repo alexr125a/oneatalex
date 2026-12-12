@@ -1,0 +1,173 @@
+/* Aussehen des Trainingstrackers – gleiche Farben, Schrift und Hintergrund wie One@Alex.
+   Aufbau: Kopf mit drei Bereichen (Training | Kalender | Fortschritt), darunter Karten,
+   ganz unten Speichern & Laden. Große Tipp-Flächen, damit es im Studio am Handy gut klappt. */
+:root{color-scheme:dark;--bg:#0a0a0a;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2a2a2a;--card:#151515;--card2:#1d1d1d;
+  --accent:#ff6b00;--accent-ink:#ff8a3d;--on-accent:#1a1206;--red:#ff5a4f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;
+  /* dezenter oranger Schimmer oben links – wie auf der Startseite */
+  background-image:radial-gradient(ellipse 75% 100% at 0 0,rgb(255 107 0 / .14),transparent);background-size:100% 380px;background-repeat:no-repeat}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+h1,h2,h3{margin:0;line-height:1.15}
+h2{font-size:19px;font-weight:800}
+h3{font-size:17px;font-weight:800}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Eingabefelder und Knöpfe */
+input,select,button{font:inherit;font-size:16px;color:inherit}   /* 16px = iPhone zoomt beim Tippen nicht rein */
+input,select{min-height:46px;width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px}
+select{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;
+  background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a929e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:0;border-radius:12px;
+  background:var(--accent);color:var(--on-accent);font-weight:700;padding:0 18px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:active,.day-tile:active,.cd:active{transform:scale(.97)}
+.btn.ghost{background:none;color:var(--accent-ink);border:1.5px solid var(--line)}
+.btn.danger{color:var(--red)}
+.btn.wide{width:100%;margin:6px 0 10px}
+.icon-btn{width:40px;height:40px;flex:none;border:0;border-radius:10px;background:none;color:var(--mute);cursor:pointer;font-size:20px;line-height:1}
+.icon-btn:hover{background:var(--card2);color:var(--ink)}
+.link{color:var(--accent-ink);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+
+/* Kopf */
+.top{padding-top:calc(clamp(16px,4vw,36px) + env(safe-area-inset-top))}
+.top-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.back{padding:0 16px 0 10px;background:var(--card);min-height:40px}
+.back svg{width:16px;height:16px}
+.top h1{display:flex;align-items:center;gap:12px;font-size:clamp(26px,5vw,34px);font-weight:800}
+.logo{width:44px;height:44px;border-radius:24%;box-shadow:0 6px 18px -6px rgb(255 107 0 / .6)}
+.status{display:flex;gap:10px;align-items:center;margin:0;font-size:13px;color:var(--mute)}
+.status button{background:none;border:0;color:var(--accent-ink);font-weight:700;cursor:pointer;padding:6px 0;font-size:14px}
+
+/* Umschalter Training | Kalender | Fortschritt */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin:16px 0 20px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.seg a{display:grid;place-items:center;min-height:42px;border-radius:10px;color:var(--mute);font-weight:700;font-size:15px;text-decoration:none;transition:background .2s,color .2s}
+.seg a[aria-current=page]{background:var(--accent);color:var(--on-accent)}
+
+/* Karten */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,22px);margin-bottom:12px;
+  box-shadow:inset 0 1px 0 #ffffff0d,0 12px 32px -12px #000c}
+.sec{margin:22px 0 10px}
+.empty{text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.empty p{margin:0}
+
+/* Training: Plan-Auswahl und Tages-Kacheln */
+.plan-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.day-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.day-tile{display:grid;gap:2px;text-align:left;padding:16px;min-height:112px;align-content:start;cursor:pointer;
+  background:var(--card);border:1.5px solid var(--line);border-radius:18px;transition:border-color .15s,transform .15s}
+.day-tile:hover{border-color:var(--accent)}
+.day-tile b{font-size:22px;font-weight:800;margin-bottom:4px}
+.day-tile span{color:var(--mute);font-size:14px}
+.day-tile .when{color:var(--accent-ink);font-weight:500;margin-top:auto}
+.day-tile.done{border-color:var(--accent);background:linear-gradient(160deg,rgb(255 107 0 / .16),var(--card) 60%)}
+.list{padding:4px 0}
+.list .pad{padding:8px 18px 12px}
+.list-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:12px 18px;
+  background:none;border:0;border-top:1px solid var(--line);text-align:left;cursor:pointer}
+.list-row:first-child{border-top:0}
+.list-row span{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-row i{color:var(--mute);font-style:normal;font-size:20px}
+
+/* Einheit: Kopf mit Zurück, Titel und Datum */
+.sess-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;margin-bottom:14px}
+.sess-title h2{font-size:26px}
+.sess-title span{color:var(--mute);font-size:14px}
+.sess-date{grid-column:1/-1}
+@media(min-width:620px){.sess-head{grid-template-columns:auto minmax(0,1fr) 170px}.sess-date{grid-column:auto}}
+
+/* Übungs-Karte */
+.ex-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.last{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.sets{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.set{display:inline-flex;align-items:center;gap:8px;padding:4px 2px 4px 6px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:15px}
+.set i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-style:normal;font-size:12px;font-weight:800}
+.set button{width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;font-size:18px;line-height:1}
+.set button:hover{color:var(--red);background:var(--card2)}
+.set-form{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.set-form span{color:var(--mute);font-size:14px}
+.set-form input{text-align:center}
+.add-ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+
+/* Kalender */
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.cal-head h2{text-transform:capitalize}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wd{text-align:center;color:var(--mute);font-size:12px;font-weight:700;padding-bottom:4px}
+.cd{display:grid;align-content:start;justify-items:center;gap:3px;min-height:58px;padding:6px 2px;border:1.5px solid transparent;border-radius:12px;
+  background:none;cursor:pointer;overflow:hidden}
+.cd .n{font-size:15px;font-weight:500}
+.cd .tag{max-width:100%;padding:2px 5px;border-radius:6px;background:var(--accent);color:var(--on-accent);font-size:11px;line-height:1.3;font-weight:800;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd .more{color:var(--accent-ink);font-size:11px;font-weight:700;line-height:1}
+.cd.has{background:rgb(255 107 0 / .12)}
+.cd.today .n{color:var(--accent-ink);font-weight:800}
+.cd.sel{border-color:var(--accent)}
+.cd:hover{background:var(--card2)}
+
+/* Ein Training im Kalender */
+.wo-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:6px}
+.wo-head .hint{display:block;margin:2px 0 0}
+.vol{text-align:right;font-weight:800;font-size:18px}
+.vol small{display:block;color:var(--mute);font-size:12px;font-weight:500}
+.ex-group{padding:10px 0;border-top:1px solid var(--line)}
+.ex-head{display:flex;justify-content:space-between;gap:12px;font-weight:700;margin-bottom:6px}
+.ex-head span{color:var(--mute);font-weight:500;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+/* Fortschritt */
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.filters label:first-child{grid-column:1/-1}
+@media(min-width:620px){.filters{grid-template-columns:1.4fr 1.2fr 1fr}.filters label:first-child{grid-column:auto}}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+@media(min-width:620px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.stat .lbl{color:var(--mute);font-size:13px;font-weight:500}
+.stat .val{font-size:clamp(22px,4vw,26px);font-weight:800;margin-top:2px}
+.stat .sub{color:var(--mute);font-size:13px}
+.chart{position:relative;margin-top:12px}
+.chart svg{display:block;width:100%;height:260px;touch-action:pan-y}
+.chart .grid line{stroke:var(--line);stroke-width:1}
+.chart .ax{fill:var(--mute);font-size:12px;font-family:inherit}
+.chart .line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--accent);stroke:var(--card);stroke-width:2}
+.chart .cross{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.chart .lab{fill:var(--ink);font-size:13px;font-weight:700;font-family:inherit}
+.tip{position:absolute;top:0;pointer-events:none;background:#000;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;
+  white-space:nowrap;box-shadow:0 8px 24px -8px #000;transform:translateX(-50%)}
+.tip b{display:block;font-size:15px}
+.tip span{color:var(--mute)}
+
+/* Pläne bearbeiten */
+#v-plaene>.back{margin-bottom:14px}
+.row3{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+@media(min-width:620px){.row3{grid-template-columns:1fr 1fr auto;align-items:end}}
+.plan-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-bottom:6px}
+.pday{border-top:1px solid var(--line);padding:14px 0 6px;margin-top:10px}
+.pday-head{display:flex;gap:6px;align-items:center}
+.pday-head input{font-weight:800;font-size:17px}
+.pex{list-style:none;margin:8px 0;padding:0}
+.pex li{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;align-items:center;gap:4px;padding:2px 0 2px 12px;border-left:2px solid var(--line)}
+.pex li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:6px 0 4px}
+.plan>.btn{margin-top:8px}
+
+/* Speichern & Laden */
+.foot{padding-top:16px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.backup{display:flex;gap:14px 28px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.backup .hint{max-width:60ch}
+.backup .acts{margin-top:0}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Hintergrund-Linien (gleich in One@Alex und allen Tools) ---------- */
+/* Feine, geschwungene Linien aus bg.svg – grau kaum sichtbar, je eine in Orange.
+   Liegen fest hinter der Seite (scrollen nicht mit) und füllen immer den ganzen Bildschirm. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:url("../bg.svg") 0 0/100% 100% no-repeat}
