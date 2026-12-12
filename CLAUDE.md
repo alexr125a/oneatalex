@@ -21,7 +21,7 @@ training/               Trainingstracker (index.html, style.css, app.js, logo.sv
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
 - Die Startseite verlinkt nur auf die Ordner (keine iframes)
-- Jedes Tool hat oben einen „← One@Alex“-Knopf (`href="../"`), meldet `../sw.js` an und nutzt `../manifest.json` und `../icon-*.png`
+- Jedes Tool hat oben einen „← One@Alex“-Knopf (`class="home-btn"`, Pille mit `../icon.svg`, `href="../"`), meldet `../sw.js` an und nutzt `../manifest.json` und `../icon-*.png`
 - Gemeinsame Optik: Name **One@Alex**, Schrift Figtree, **immer dunkel** (Schwarz `#0a0a0a`, Karten `#151515`), Akzentfarbe Orange `#ff6b00`
 - Animationen: Easing `cubic-bezier(.22,1,.36,1)`, immer `prefers-reduced-motion` beachten. Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
 - Kachel-Schild „In Entwicklung“ (`.badge`) am Trainingstracker – vorübergehend, später in `index.html` löschen

@@ -33,6 +33,16 @@ label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mute)}
 .link{color:var(--accent-ink);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
 
 /* Kopf */
+/* Zurück zu One@Alex: schlichte Pille mit dem App-Symbol, Pfeil gleitet beim Drüberfahren nach links */
+.home-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 10px;border:1px solid var(--line);border-radius:999px;
+  background:rgb(21 21 21 / .75);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;
+  transition:border-color .25s,transform .2s}
+.home-btn svg{width:14px;height:14px;flex:none;color:var(--mute);transition:transform .3s cubic-bezier(.22,1,.36,1),color .25s}
+.home-btn img{width:24px;height:24px;border-radius:7px;flex:none}
+.home-btn:hover{border-color:rgb(255 107 0 / .5)}
+.home-btn:hover svg{transform:translateX(-3px);color:var(--accent-ink)}
+.home-btn:active{transform:scale(.96)}
+
 .top{padding-top:calc(clamp(16px,4vw,36px) + env(safe-area-inset-top))}
 .top-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
 .back{padding:0 16px 0 10px;background:var(--card);min-height:40px}
@@ -201,10 +211,9 @@ label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mute)}
 .sess-prog{display:flex;align-items:center;gap:12px;margin:-4px 0 14px;color:var(--mute);font-size:13px}
 .track{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .track span{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ff8f3d,var(--accent));transition:width .7s var(--soft)}
-/* Übung mit Sätzen: orange Kante links und Haken */
+/* Übung mit Sätzen: dezent orange Umrandung und Haken */
 .ex-card{position:relative;overflow:hidden;transition:border-color .3s}
 .ex-card.started{border-color:rgb(255 107 0 / .35)}
-.ex-card.started::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--accent),#e04e00)}
 .check{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:8px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:12px;vertical-align:2px}
 .set-form .btn{transition:transform .15s}
 

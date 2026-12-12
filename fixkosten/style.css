@@ -97,6 +97,16 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .back{gap:8px;padding:0 18px 0 12px;margin-bottom:clamp(16px,2.5vw,24px);background:var(--card)}
 .back svg{width:16px;height:16px;flex:none;transition:transform .2s cubic-bezier(.22,1,.36,1)}
 .back:hover svg{transform:translateX(-3px)} /* Pfeil zuckt beim Drüberfahren kurz nach links */
+/* Zurück zu One@Alex: schlichte Pille mit dem App-Symbol, Pfeil gleitet beim Drüberfahren nach links */
+.home-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 10px;border:1px solid var(--line);border-radius:999px;
+  background:rgb(21 21 21 / .75);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;
+  transition:border-color .25s,transform .2s}
+.home-btn svg{width:14px;height:14px;flex:none;color:var(--mute);transition:transform .3s cubic-bezier(.22,1,.36,1),color .25s}
+.home-btn img{width:24px;height:24px;border-radius:7px;flex:none}
+.home-btn:hover{border-color:rgb(255 107 0 / .5)}
+.home-btn:hover svg{transform:translateX(-3px);color:var(--accent-ink)}
+.home-btn:active{transform:scale(.96)}
+.top .home-btn{margin-bottom:clamp(16px,2.5vw,24px)}
 .btn:disabled{opacity:.45;cursor:default}
 
 /* Ganz unten: Daten sichern */
