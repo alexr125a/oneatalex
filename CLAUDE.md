@@ -46,4 +46,5 @@ Fixkosten erfassen (monatlich/vierteljährlich/jährlich), Optimieren-Ansicht mi
 optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSON.
 
 ## Veröffentlichung
-Geplant: neues öffentliches GitHub-Repository `alex-toolkit`, veröffentlicht über **GitHub Pages**.
+Öffentliches GitHub-Repository `alexr125a/alex-toolkit`, veröffentlicht über **GitHub Pages** (jeder Push auf `main` geht live).
+Online: https://alexr125a.github.io/alex-toolkit/
