@@ -23,6 +23,8 @@ training/               Trainingstracker (index.html, style.css, app.js, logo.sv
 - Die Startseite verlinkt nur auf die Ordner (keine iframes)
 - Jedes Tool hat oben einen „← One@Alex“-Knopf (`href="../"`), meldet `../sw.js` an und nutzt `../manifest.json` und `../icon-*.png`
 - Gemeinsame Optik: Name **One@Alex**, Schrift Figtree, **immer dunkel** (Schwarz `#0a0a0a`, Karten `#151515`), Akzentfarbe Orange `#ff6b00`
+- Animationen: Easing `cubic-bezier(.22,1,.36,1)`, immer `prefers-reduced-motion` beachten. Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
+- Kachel-Schild „In Entwicklung“ (`.badge`) am Trainingstracker – vorübergehend, später in `index.html` löschen
 - Hintergrund: zwei schlichte Linienpaare aus `bg.svg` (je eine orange Welle + kaum sichtbare graue Begleitlinie), eingebunden per `body::before` am Ende jeder `style.css` – in neue Tools mitkopieren (Pfad `../bg.svg`)
 - Fixkosten behält in seiner Überschrift sein eigenes Symbol `fixkosten/logo.png`
 
@@ -55,8 +57,14 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Gleicher Name (Groß/klein egal) = gleiche Übung
 - Training: Plan wählen → „Welcher Tag ist heute?“ → pro Übung „Letztes Mal …“, Sätze, Eingabe (Vorschlag aus letztem Satz). Übung zum Tag hinzufügen geht direkt im Training
 - Kalender: Monatsansicht, Trainingstage orange mit Tagesname; Tag antippen → Sätze, Volumen, Bearbeiten/Löschen
+- Ruhetage: vergangene Tage ohne Training (ab `since`) gelten automatisch als Ruhetag; im Kalender änderbar auf „Ausgelassen“ (`marks`), dort auch „Training nachtragen“
+- Im Training: **Pausen-Timer** nach jedem Satz (Zeit wählbar, ±15 s; Ende = Vibration + Piepton – am iPhone nur per Schalter-Trick ab iOS 18 und nicht bei gesperrtem Bildschirm),
+  **Trainingsuhr** ab dem ersten Satz, optionale **Aufwärmsätze** (`warm:true`, zählen nirgends in Statistik/Volumen/Bestwert),
+  Satz antippen = ändern, „Sätze vom letzten Mal übernehmen“, „⋯“ pro Übung: Muskelgruppe, **Ziel** (Sätze × Wdh. von–bis → Hinweis +2,5 kg), **Notiz**, „Nur heute ersetzen“ (`session.swap`)
+- Fortschritt zusätzlich: **Sätze pro Muskelgruppe** pro Woche und **Körpergewicht** mit Diagramm
+- Startansicht zeigt „Diese Woche“ (Mo–So mit Status, Trainings, Volumen); Bestwert → kurze Meldung (Toast)
 - Fortschritt: Übung / Wert (schwerster Satz, geschätztes Maximum nach Epley, Volumen) / Zeitraum, Kennzahlen, SVG-Liniendiagramm (keine Bibliothek)
-- Daten (`training-v2`): `{exercises:[{id,name}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName}], sets:[{id,wid,ex,kg,reps,t}], session}`;
+- Daten (`training-v2`): `{exercises:[{id,name,group,note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,warm}, session}`;
   Trainings ohne Sätze werden entfernt; Plan/Tag löschen lässt Trainingsdaten stehen (Namen stehen im workout)
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
 

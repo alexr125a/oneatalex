@@ -227,3 +227,6 @@ body{background-image:radial-gradient(ellipse 75% 100% at 0 0,color-mix(in srgb,
    Liegen fest hinter der Seite (scrollen nicht mit) und füllen immer den ganzen Bildschirm. */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:url("../bg.svg") 0 0/100% 100% no-repeat}
+
+/* Weicher Übergang zwischen den Seiten (Startseite ↔ Tools), wo der Browser es kann */
+@view-transition{navigation:auto}

@@ -29,6 +29,7 @@
 
   <!-- Die drei Bereiche. Die Adresse endet auf #training, #kalender oder #fortschritt -->
   <nav class="seg" aria-label="Bereich">
+    <span class="seg-ind" aria-hidden="true"></span><!-- orange Fläche, die zum gewählten Bereich gleitet -->
     <a href="#training" id="tab-training">Training</a>
     <a href="#kalender" id="tab-kalender">Kalender</a>
     <a href="#fortschritt" id="tab-fortschritt">Fortschritt</a>
@@ -39,6 +40,9 @@
 
 <!-- ===== Training: Plan wählen, dann den heutigen Tag ===== -->
 <section id="v-training">
+  <!-- Diese Woche: Mo–So als Punkte (Training / Ruhetag / ausgelassen) und zwei Kennzahlen -->
+  <div class="card week" id="week"></div>
+
   <div class="plan-bar">
     <label class="plan-pick">Dein Plan<select id="planSel"></select></label>
     <a class="btn ghost" href="#plaene">Pläne bearbeiten</a>
@@ -60,6 +64,19 @@
       <span id="sPlan"></span>
     </div>
     <label class="sess-date">Datum<input type="date" id="sDate"></label>
+  </div>
+
+  <!-- Fortschritt dieser Einheit: wie viele Übungen schon Sätze haben -->
+  <div class="sess-prog"><div class="track"><span id="sBar"></span></div><span id="sProg" class="num"></span></div>
+
+  <!-- Einstellungen fürs Training: Pausenzeit und ob Aufwärmsätze getrackt werden -->
+  <div class="sess-opts">
+    <span class="clock num" id="sClock" hidden></span>
+    <label class="mini">Pause<select id="restSel">
+      <option value="0">aus</option><option value="30">0:30</option><option value="45">0:45</option><option value="60">1:00</option>
+      <option value="90">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option>
+      <option value="240">4:00</option><option value="300">5:00</option></select></label>
+    <label class="switch"><input type="checkbox" id="warmTg"><span>Aufwärmsätze</span></label>
   </div>
 
   <div id="sList"></div>
@@ -112,6 +129,36 @@
     </div>
     <p class="hint" id="chartHint"></p>
   </div>
+
+  <!-- Sätze pro Muskelgruppe in einer Woche -->
+  <div class="card">
+    <div class="mg-head">
+      <h2>Sätze pro Muskelgruppe</h2>
+      <div class="mg-nav">
+        <button class="icon-btn" id="mgPrev" type="button" aria-label="Woche davor">‹</button>
+        <span id="mgWeek"></span>
+        <button class="icon-btn" id="mgNext" type="button" aria-label="Woche danach">›</button>
+      </div>
+    </div>
+    <div id="mgBars"></div>
+    <p class="hint">Zählt deine Arbeitssätze (ohne Aufwärmsätze). Die Muskelgruppe einer Übung änderst du im Training über „⋯“.</p>
+  </div>
+
+  <!-- Körpergewicht -->
+  <div class="card">
+    <h2 id="bwTitle">Körpergewicht</h2>
+    <form class="bw-form" id="bwForm" autocomplete="off">
+      <label>Datum<input type="date" id="bwDate"></label>
+      <label>Gewicht<input id="bwKg" inputmode="decimal" placeholder="kg"></label>
+      <button class="btn">Eintragen</button>
+    </form>
+    <p class="hint" id="bwInfo"></p>
+    <div class="chart" id="bwBox">
+      <svg id="bwChart" role="img" aria-labelledby="bwTitle"></svg>
+      <div class="tip" id="bwTip" hidden></div>
+    </div>
+    <div class="chips bw-list" id="bwList"></div>
+  </div>
 </section>
 
 <!-- ===== Pläne bearbeiten ===== -->
@@ -152,6 +199,18 @@
   </div>
   <p class="hint" id="exportInfo" aria-live="polite"></p>
 </footer>
+
+<!-- kurze Meldung unten, z. B. bei einem neuen Bestwert -->
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Pausen-Timer: erscheint nach jedem Satz unten am Bildschirm -->
+<div class="rest" id="rest" role="timer" aria-live="off" hidden>
+  <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle id="restRing" cx="18" cy="18" r="15" pathLength="100"/></svg>
+  <div class="rest-txt"><small id="restLbl">Pause</small><b class="num" id="restTime">0:00</b></div>
+  <button type="button" data-rest="-15">−15</button>
+  <button type="button" data-rest="15">+15</button>
+  <button type="button" data-rest="x" aria-label="Pause beenden">✕</button>
+</div>
 
 <script src="app.js"></script>
 </body>

@@ -1,7 +1,7 @@
 /* Aussehen der One@Alex-Startseite – gleiche Farben und Schrift wie im Fixkosten Optimierer,
    damit sich alles wie eine App anfühlt. Jedes Tool hat zusätzlich sein eigenes style.css. */
 /* Immer dunkel: Schwarz mit orangen Akzenten */
-:root{color-scheme:dark;--bg:#0a0a0a;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2a2a2a;--card:#151515;--accent:#ff6b00;--accent-ink:#ff8a3d;--on-accent:#1a1206}
+:root{--soft:cubic-bezier(.22,1,.36,1);color-scheme:dark;--bg:#0a0a0a;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2a2a2a;--card:#151515;--accent:#ff6b00;--accent-ink:#ff8a3d;--on-accent:#1a1206}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;
   /* dezenter oranger Schimmer oben links – wie im Fixkosten Optimierer */
@@ -23,8 +23,8 @@ h1 span{color:var(--accent-ink);font-weight:400}   /* „@Alex“: Orange und et
 
 /* Kacheln: am Handy untereinander, auf breiten Bildschirmen zwei nebeneinander */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:clamp(24px,4vw,40px) 0}
-.tile{display:flex;align-items:center;gap:16px;padding:18px;border:1.5px solid var(--line);border-radius:18px;background:var(--card);
-  color:inherit;text-decoration:none;box-shadow:0 1px 2px rgb(0 0 0 / .06);transition:transform .15s,border-color .15s}
+.tile{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:18px;border:1.5px solid var(--line);border-radius:18px;background:var(--card);
+  color:inherit;text-decoration:none;box-shadow:0 1px 2px rgb(0 0 0 / .06);transition:transform .35s var(--soft),border-color .2s,box-shadow .35s,opacity .35s}
 a.tile:hover{border-color:var(--accent)}
 a.tile:active{transform:scale(.98)}  /* Drück-Effekt */
 a.tile:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -38,8 +38,14 @@ a.tile:hover .ico{transform:scale(1.06) rotate(-3deg)}   /* kleines Wackeln beim
 .txt{display:grid;gap:2px;flex:1}
 .txt b{font-size:18px;font-weight:800}
 .txt span{color:var(--mute);font-size:14px}
-.go{color:var(--accent-ink);font-size:22px;font-weight:700;transition:transform .2s}
+.go{color:var(--accent-ink);font-size:22px;font-weight:700;transition:transform .35s var(--soft)}
 a.tile:hover .go{transform:translateX(3px)}
+
+/* Schild „In Entwicklung“ an einer Kachel: kleiner oranger Rahmen mit pulsierendem Punkt */
+.badge{display:flex;width:fit-content;align-items:center;gap:5px;margin:5px 0 3px;padding:2px 8px;border:1px solid rgb(255 107 0 / .5);border-radius:999px;
+  color:var(--accent-ink);font-size:11px;font-weight:700;letter-spacing:.02em;vertical-align:middle;white-space:nowrap}
+.badge i{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
 
 /* Platzhalter-Kachel: blass und gestrichelt */
 .soon{border-style:dashed;background:none;box-shadow:none}
@@ -47,7 +53,30 @@ a.tile:hover .go{transform:translateX(3px)}
 
 .foot{color:var(--mute);font-size:13px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- Animationen ---------- */
+/* Beim Öffnen: Titel-Karte, Kacheln und Fußzeile gleiten nacheinander von unten herein */
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.hero,.tiles>*,.foot{animation:rise .7s var(--soft) backwards}
+.tiles>:nth-child(1){animation-delay:.08s}.tiles>:nth-child(2){animation-delay:.16s}.tiles>:nth-child(3){animation-delay:.24s}
+.tiles>:nth-child(4){animation-delay:.32s}.tiles>:nth-child(5){animation-delay:.4s}.tiles>:nth-child(n+6){animation-delay:.48s}
+.foot{animation-delay:.4s}
+
+/* Beim Antippen einer Kachel (Klassen setzt das kleine Skript in index.html):
+   1. ein oranger Lichtkreis breitet sich von der Fingerstelle aus („.ink“)
+   2. die Kachel hebt sich leicht an und leuchtet, das Symbol dreht sich, der Pfeil schießt nach rechts
+   3. alles andere tritt zurück – dann öffnet sich das Tool */
+.ink{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgb(255 107 0 / .5),rgb(255 107 0 / 0) 70%);animation:ink .65s var(--soft) forwards}
+@keyframes ink{from{transform:scale(0);opacity:1}to{transform:scale(36);opacity:0}}
+.tile.launch{transform:scale(1.03);border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 22px 50px -14px rgb(255 107 0 / .55)}
+.tile.launch .ico{transform:scale(1.18) rotate(-8deg)}
+.tile.launch .go{transform:translateX(10px)}
+body.leaving .hero,body.leaving .tiles>:not(.launch),body.leaving .foot{opacity:.2;transform:scale(.97);transition:opacity .35s,transform .35s var(--soft)}
+
+/* Weicher Übergang zwischen den Seiten (Startseite ↔ Tools), wo der Browser es kann */
+@view-transition{navigation:auto}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- Hintergrund-Linien (gleich in One@Alex und allen Tools) ---------- */
 /* Feine, geschwungene Linien aus bg.svg – grau kaum sichtbar, je eine in Orange.

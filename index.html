@@ -61,7 +61,8 @@
         </svg>
       </span>
       <span class="txt">
-        <b>Trainingstracker</b>
+        <!-- Schild „In Entwicklung“ – später einfach diese Zeile löschen -->
+        <b>Trainingstracker <span class="badge"><i aria-hidden="true"></i>In Entwicklung</span></b>
         <span>Trainingspläne, Sätze tracken, Kalender und Fortschritt im Diagramm.</span>
       </span>
       <span class="go" aria-hidden="true">→</span>
@@ -79,6 +80,28 @@
 <footer class="wrap foot">Alle Daten bleiben auf deinem Gerät – keine Konten, kein Server.</footer>
 
 <script>
+  /* Kachel antippen: erst schön animieren, dann das Tool öffnen.
+     Bei „Bewegung reduzieren“ (iPhone-Einstellung) oder Cmd/Strg-Klick geht es sofort weiter. */
+  document.querySelectorAll('a.tile').forEach(tile=>tile.addEventListener('click',e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    e.preventDefault();
+    const r=tile.getBoundingClientRect(), ink=document.createElement('span');
+    ink.className='ink';
+    // Lichtkreis startet dort, wo der Finger war (bei Tastatur: in der Mitte)
+    ink.style.left=(e.clientX?e.clientX-r.left:r.width/2)+'px';
+    ink.style.top=(e.clientY?e.clientY-r.top:r.height/2)+'px';
+    tile.appendChild(ink);
+    tile.classList.add('launch');
+    document.body.classList.add('leaving');
+    setTimeout(()=>location.href=tile.href,430);
+  }));
+  // Zurück aus einem Tool: Startseite wieder normal zeigen (das iPhone merkt sich sonst den „Absprung“-Zustand)
+  addEventListener('pageshow',()=>{
+    document.body.classList.remove('leaving');
+    document.querySelectorAll('.launch').forEach(t=>t.classList.remove('launch'));
+    document.querySelectorAll('.ink').forEach(i=>i.remove());
+  });
+
   /* iPhone-App: Hintergrund-Helfer anmelden (sw.js) – damit One@Alex auch ohne Internet startet. */
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
