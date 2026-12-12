@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alex’ Fixkosten Optimierer</title>
+<!-- iPhone-App: Steckbrief, Symbol und Aussehen auf dem Home-Bildschirm -->
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="One@Alex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+  <!-- Zurück zur Startseite von One@Alex (ein Ordner höher) -->
+  <a class="btn ghost back" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>One@Alex</a>
+  <h1><img class="logo" src="logo.png" alt="" width="56" height="56">Alex’ Fixkosten Optimierer</h1>
+  <p class="status"><span id="saveState"></span><button id="undo" hidden>Rückgängig</button></p>
+</div></header>
+
+<main>
+<!-- Ansicht 1: Kosten eingeben -->
+<section class="band" id="v-erfassen"><div class="wrap grid">
+  <div>
+    <div class="head-row">
+      <h2>Deine Fixkosten</h2>
+      <!-- Schalter: Kategorien ein-/ausblenden -->
+      <label class="tgl"><span class="sw"><input type="checkbox" id="catToggle" checked><span></span></span>Kategorien</label>
+    </div>
+    <form class="add" id="addForm" autocomplete="off">
+      <input class="n" id="fName" placeholder="z. B. Handyvertrag" aria-label="Bezeichnung" required>
+      <input id="fAmt" inputmode="decimal" placeholder="Betrag €" aria-label="Betrag in Euro" required>
+      <select id="fIv" aria-label="Intervall"><option value="m">monatlich</option><option value="q">vierteljährlich</option><option value="y">jährlich</option></select>
+      <select id="fCat" aria-label="Kategorie"></select>
+      <button class="btn">Hinzufügen</button>
+    </form>
+    <div class="list" id="list"></div>
+  </div>
+  <aside class="res" aria-live="polite">
+    <div class="lbl">Kostet dich pro Monat</div>
+    <div class="big" id="tot">0 €</div>
+    <div class="lbl" id="cnt"></div>
+    <div class="bar" id="ivBar"></div>
+    <ul class="legend" id="ivLeg"></ul>
+    <div class="yr"><span>Pro Jahr</span><span class="num" id="totY"></span></div>
+    <!-- Optional: Netto-Einkommen. Leer lassen = Funktion aus -->
+    <div class="inc">
+      <label class="inc-in" for="fInc">Netto-Einkommen pro Monat <span>(optional)</span></label>
+      <input id="fInc" class="num" inputmode="decimal" placeholder="z. B. 2.400 €" autocomplete="off">
+      <div id="incOut" hidden>
+        <div class="track inc-track"><span id="incBar"></span></div>
+        <div class="lbl" id="incPct"></div>
+        <div class="yr inc-left"><span id="incLeftLbl">Bleibt dir pro Monat</span><span class="num" id="incLeft"></span></div>
+      </div>
+    </div>
+    <a class="btn wide" href="#optimieren">Kosten optimieren →</a>
+  </aside>
+</div></section>
+
+<!-- Ansicht 2: Optimieren (erreichbar über den Button oben) -->
+<section class="band" id="v-optimieren" hidden>
+<!-- Zurück-Button steht über allem – so ist er auch am Handy ganz oben -->
+<div class="wrap"><a class="btn ghost back" href="#erfassen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Zurück zu deinen Fixkosten</a></div>
+<div class="wrap grid">
+  <div>
+    <h2>Was wäre, wenn …</h2>
+    <p class="hint" style="margin:6px 0 10px">Schalter aus = Posten kündigen. Neuen Betrag eintragen = günstiger machen. Deine erfassten Fixkosten bleiben unverändert, bis du übernimmst.</p>
+    <div id="olist"></div>
+  </div>
+  <aside class="res" aria-live="polite">
+    <div class="lbl">Du sparst pro Monat</div>
+    <div class="big saveBig" id="sMon">0 €</div>
+    <div class="lbl" id="sYr"></div>
+    <div class="cmp">
+      <div><div class="t"><span>Jetzt</span><b class="num" id="cBefore"></b></div><div class="track"><span id="bBefore" style="background:var(--accent);width:100%"></span></div></div>
+      <div><div class="t"><span>Nach Optimierung</span><b class="num" id="cAfter"></b></div><div class="track"><span id="bAfter" style="background:var(--green)"></span></div></div>
+    </div>
+    <!-- nur sichtbar, wenn ein Netto-Einkommen eingetragen ist -->
+    <div class="yr inc-left" id="optInc" hidden><span>Danach bleiben dir</span><span class="num" id="optLeft"></span></div>
+    <div class="acts">
+      <button class="btn" id="apply">Als neue Fixkosten übernehmen</button>
+      <button class="btn ghost" id="resetOpt">Alles zurücksetzen</button>
+    </div>
+  </aside>
+  <!-- Kuchendiagramm: Kosten nach Kategorie, ändert sich live beim Optimieren -->
+  <section class="res cat-card" id="catCard" aria-labelledby="catTitle">
+    <h3 class="lbl" id="catTitle">Nach Kategorien</h3>
+    <div class="lbl">nach deiner Optimierung, pro Monat</div>
+    <div class="donut-wrap">
+      <svg class="donut" viewBox="0 0 160 160" role="img" aria-labelledby="catTitle"><g id="donut" transform="rotate(-90 80 80)"></g></svg>
+      <div class="donut-mid"><b class="num" id="donutTot">0 €</b><span>pro Monat</span></div>
+    </div>
+    <ul class="legend" id="catLeg"></ul>
+  </section>
+</div></section>
+</main>
+
+<!-- Ganz unten, auf jeder Ansicht: Speichern & Laden -->
+<footer class="band foot"><div class="wrap">
+  <div class="backup">
+    <div>
+      <h2>Speichern &amp; Laden</h2>
+      <p class="hint">Deine Fixkosten liegen nur auf diesem Gerät. „Speichern“ lädt sie als Datei herunter, mit „Laden“ holst du sie zurück – auch auf einem anderen Gerät. Zuletzt gespeichert: <b id="bkLast">noch nie</b></p>
+    </div>
+    <div class="acts">
+      <button class="btn ghost" id="exportBtn" type="button">Speichern</button>
+      <button class="btn ghost" id="importBtn" type="button">Laden</button>
+      <!-- unsichtbares Datei-Feld: öffnet die Dateiauswahl, wenn man „Laden“ drückt -->
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <p class="hint" id="exportInfo" aria-live="polite"></p>
+</div></footer>
+
+<script src="app.js"></script>
+</body>
+</html>

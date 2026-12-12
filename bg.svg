@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 800" preserveAspectRatio="none">
+  <!-- Hintergrund für One@Alex: oben und unten je ein Linienpaar –
+       eine orange Welle mit einer kaum sichtbaren grauen Begleitlinie.
+       Die Grafik wird auf jede Bildschirmform gedehnt, die Linien bleiben dabei gleich dünn. -->
+  <defs>
+    <path id="w1" vector-effect="non-scaling-stroke" d="M-60 90 C 40 20, 120 200, 220 130 S 360 40, 470 150"/>
+    <path id="w2" vector-effect="non-scaling-stroke" d="M-60 560 C 60 660, 150 470, 250 540 S 380 680, 470 600"/>
+  </defs>
+  <g fill="none" stroke-width="1.2" stroke-linecap="round">
+    <!-- oben -->
+    <use href="#w1" xlink:href="#w1" stroke="#ff6b00" stroke-opacity=".35"/>
+    <use href="#w1" xlink:href="#w1" transform="translate(0 22)" stroke="#ffffff" stroke-opacity=".06"/>
+    <!-- unten -->
+    <use href="#w2" xlink:href="#w2" stroke="#ff6b00" stroke-opacity=".28"/>
+    <use href="#w2" xlink:href="#w2" transform="translate(0 22)" stroke="#ffffff" stroke-opacity=".05"/>
+  </g>
+</svg>

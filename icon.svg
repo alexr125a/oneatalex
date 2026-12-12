@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- One@Alex App-Symbol: ein „@“, in dessen Mitte eine „1“ steht (One@).
+       Hintergrund geht bis zum Rand – das iPhone rundet die Ecken selbst ab. -->
+  <defs>
+    <radialGradient id="bg" cx="30%" cy="20%" r="95%">
+      <stop offset="0" stop-color="#262626"/>
+      <stop offset="1" stop-color="#070707"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff6b00" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ff6b00" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="or" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb070"/>
+      <stop offset=".5" stop-color="#ff6b00"/>
+      <stop offset="1" stop-color="#e04800"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="220" fill="url(#glow)"/>
+  <!-- „1“ + Schwung + äußerer Bogen des „@“ als EIN Strich -->
+  <path d="M228 212 L286 176 V290 Q286 334 332 334 Q394 334 394 256 A138 138 0 1 0 330 372"
+        fill="none" stroke="url(#or)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

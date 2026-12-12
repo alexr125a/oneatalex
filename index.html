@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>One@Alex</title>
+<!-- iPhone-App: Steckbrief, Symbol und Aussehen auf dem Home-Bildschirm -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="One@Alex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Titel-Karte: Symbol links, Name rechts; „@Alex“ in Orange -->
+<header class="top"><div class="wrap">
+  <div class="hero">
+    <img class="logo" src="icon.svg" alt="" width="56" height="56">
+    <h1>One<span>@Alex</span></h1>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <!-- Die Tool-Kacheln. Neues Tool = eine weitere <a class="tile">…</a> kopieren
+       und href (Ordnername), Symbol, Name und Beschreibung anpassen. -->
+  <nav class="tiles" aria-label="Tools">
+
+    <a class="tile" href="fixkosten/">
+      <!-- Symbol: Balken werden kleiner + Pfeil nach unten = Kosten sinken -->
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="9" width="4.2" height="12" rx="1.4" fill="currentColor"/>
+          <rect x="9.9" y="13" width="4.2" height="8" rx="1.4" fill="currentColor" opacity=".8"/>
+          <rect x="16.8" y="16.5" width="4.2" height="4.5" rx="1.4" fill="currentColor" opacity=".6"/>
+          <path d="M3.5 3.5l6.5 4 3-1.5 6.5 4.5M20.5 7v3.5H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="txt">
+        <b>Fixkosten Optimierer</b>
+        <span>Regelmäßige Kosten erfassen und durchspielen, wo du sparen kannst.</span>
+      </span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+
+    <!-- Platzhalter: zeigt, dass hier bald mehr kommt. Nicht anklickbar. -->
+    <div class="tile soon" aria-hidden="true">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+      <span class="txt"><b>Bald mehr</b><span>Das nächste Tool kommt hierhin.</span></span>
+    </div>
+
+  </nav>
+</main>
+
+<footer class="wrap foot">Alle Daten bleiben auf deinem Gerät – keine Konten, kein Server.</footer>
+
+<script>
+  /* iPhone-App: Hintergrund-Helfer anmelden (sw.js) – damit One@Alex auch ohne Internet startet. */
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

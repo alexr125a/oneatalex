@@ -1,0 +1,43 @@
+/* Hintergrund-Helfer („Service Worker“) für das ganze Toolkit:
+   legt die Dateien ALLER Tools auf dem Gerät ab, damit sie auch ohne Internet starten.
+   Regel: Mit Internet immer die neueste Version holen (und ablegen),
+   ohne Internet die abgelegte Version nehmen. So kommen Updates automatisch an.
+   Die Daten der Tools (z. B. deine Fixkosten) liegen NICHT hier, sondern im localStorage.
+
+   Neues Tool? → seine Dateien unten in FILES ergänzen. */
+const CACHE = 'alex-toolkit';   // eigener Name, damit er nicht mit der alten Fixkosten-App kollidiert
+const FILES = [
+  // Startseite
+  './', 'index.html', 'style.css', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon.svg', 'bg.svg',
+  // Fixkosten Optimierer
+  'fixkosten/', 'fixkosten/index.html', 'fixkosten/style.css', 'fixkosten/app.js', 'fixkosten/logo.png',
+];
+
+// Beim ersten Öffnen: alle Dateien einmal ablegen
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Schrift von Google: einmal holen, danach aus der Ablage (ändert sich nie)
+  if (url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com')) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(req, copy));
+      return res;
+    })));
+    return;
+  }
+  if (url.origin !== location.origin) return;
+
+  // Eigene Dateien: erst Internet, sonst Ablage (sonst Startseite als Notlösung)
+  e.respondWith(fetch(req).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    return res;
+  }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./'))));
+});

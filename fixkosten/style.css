@@ -1,0 +1,229 @@
+/* Aussehen: ruhig, sachlich, ein Werkzeug für die eigenen Finanzen
+   Farben: Orange ist die Akzentfarbe (Knöpfe, Schalter, monatliche Kosten),
+   Türkis/Violett für vierteljährlich/jährlich, Grün für Ersparnis. Schrift: Figtree.
+   Aufbau: Kopf, darunter zwei Spalten (Liste | Ergebnis), unter 900px gestapelt, ganz unten „Daten sichern“. */
+/* Immer dunkel (wie One@Alex): color-scheme:dark sorgt dafür, dass überall die dunkle Farbe aus light-dark(hell,dunkel) genommen wird */
+:root{color-scheme:dark;--bg:#0a0a0a;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2a2a2a;--card:#151515;--accent:#ff6b00;--accent-ink:light-dark(#c2410c,#ff8a3d);--on-accent:#1a1206;--teal:#0ea5a4;--violet:#7c4dff;--red:#e6261f;--green:#00a05a}
+/* --accent = Orange für Flächen · --accent-ink = Orange für Schrift (dunkler, damit gut lesbar) · --on-accent = Schrift auf orangen Knöpfen */
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important} /* „hidden“ gewinnt immer – auch gegen display:flex */
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:800;line-height:1.05;text-wrap:balance;margin:0}h2{font-size:22px}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;width:100%}
+/* Auswahlfelder: Safari zeichnet sie sonst im eigenen Apple-Stil (kleiner, anderer Rahmen).
+   appearance:none schaltet das ab → sie sehen aus wie die Eingabefelder.
+   Den Pfeil nach unten malen wir dann selbst als kleines Bild rechts im Feld. */
+select{appearance:none;-webkit-appearance:none;height:44px;padding-right:28px;cursor:pointer;text-overflow:ellipsis;
+  background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a929e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{padding-bottom:0}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.status{display:flex;gap:10px;align-items:center;min-height:32px;margin:10px 0 0;font-size:13px;color:var(--mute)}
+.status button{background:none;border:0;color:var(--accent-ink);font-weight:700;cursor:pointer;padding:6px 0;font-size:13px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+.res{position:sticky;top:16px;background:var(--card);border-radius:18px;padding:clamp(20px,3vw,32px)}
+@media(max-width:900px){.res{position:static}}
+.big{font-size:clamp(40px,7vw,64px);font-weight:800;line-height:1;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.lbl{color:var(--mute);font-size:14px;font-weight:500}
+.bar{display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--line);margin:22px 0 16px}
+.bar span{height:100%;transition:width .6s cubic-bezier(.22,1,.36,1)}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.legend li{display:flex;align-items:center;gap:10px;font-size:15px}
+.legend li b{margin-left:auto;font-weight:700}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.yr{display:flex;justify-content:space-between;border-top:1.5px solid var(--line);margin-top:16px;padding-top:12px;font-weight:700}
+.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr) auto;gap:8px;margin:16px 0 24px}
+.btn{min-height:44px;border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);font-weight:700;padding:0 18px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:none;color:var(--accent-ink);border:1.5px solid var(--line)}
+@media(max-width:700px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add .n{grid-column:1/-1}.add .btn{grid-column:1/-1}}
+.list{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:6px minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr) 44px;gap:8px;align-items:center}
+.row .tag{align-self:stretch;border-radius:3px}
+.row .del{width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--mute);cursor:pointer;font-size:22px}
+.row .del:hover{color:var(--red);background:var(--card)}
+.row .pm{grid-column:2/-1;font-size:13px;color:var(--mute);margin:-4px 0 6px}
+/* Handy: jeder Posten über 3 Zeilen, jedes Feld bekommt einen festen Platz
+   Zeile 1: Bezeichnung        | ×
+   Zeile 2: Betrag | Intervall
+   Zeile 3: Kategorie                                      */
+@media(max-width:700px){
+  .row{grid-template-columns:6px minmax(0,.8fr) minmax(0,1.2fr) 44px;padding-bottom:8px;border-bottom:1.5px solid var(--line)}
+  .row .tag{grid-column:1;grid-row:1/4}
+  .row .nm{grid-column:2/4;grid-row:1}
+  .row .del{grid-column:4;grid-row:1}
+  .row [data-f=amt]{grid-column:2;grid-row:2}
+  .row [data-f=iv]{grid-column:3;grid-row:2}
+  .row .ct{grid-column:2/4;grid-row:3}
+  .row .pm{grid-column:2/-1;grid-row:4}
+}
+/* Leerer Zustand: hinterlegte Fläche mit kleinem Bild statt gestricheltem Kasten */
+.empty{background:var(--card);border-radius:18px;padding:clamp(28px,5vw,44px) 24px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;font-weight:800;margin-top:14px}
+.empty p{margin:6px auto 18px;max-width:40ch}
+.empty-ico{width:64px;height:64px;margin:0 auto;border-radius:18px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.empty-ico svg{width:44px;height:44px;fill:var(--accent)}
+.hint{font-size:13px;color:var(--mute);margin:12px 0 0}
+.orow{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,9em) minmax(0,7.5em);gap:12px;align-items:center;padding:12px 0;border-bottom:1.5px solid var(--line)}
+.orow .meta{font-size:13px;color:var(--mute)}
+.orow.off .nm2{text-decoration:line-through;color:var(--mute)}
+.sw{position:relative;width:52px;height:30px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;min-height:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:15px;background:var(--line);transition:background .2s}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
+.sw input:checked+span{background:var(--accent)}.sw input:checked+span::after{transform:translateX(22px)}
+.sw input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.sv{font-weight:700;color:var(--green)}.sv.z{color:var(--mute);font-weight:500}
+@media(max-width:600px){.orow{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}.orow .sv{grid-column:3;grid-row:2}.orow .oi{grid-column:2;grid-row:2}}
+.cmp{display:grid;gap:14px;margin:22px 0 6px}
+.cmp .t{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-bottom:4px}
+.cmp .t b{color:var(--ink)}
+.track{height:22px;border-radius:11px;background:var(--line);overflow:hidden}
+.track span{display:block;height:100%;border-radius:11px;transition:width .6s cubic-bezier(.22,1,.36,1)}
+.saveBig{color:var(--green)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+
+
+/* Knopf „Kosten optimieren“ unter der Summe und „Zurück“-Link */
+.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.wide{width:100%;margin-top:20px}
+/* Zurück-Button: umrandeter Knopf mit Pfeil, steht über dem Inhalt der Optimieren-Ansicht */
+.back{gap:8px;padding:0 18px 0 12px;margin-bottom:clamp(16px,2.5vw,24px);background:var(--card)}
+.back svg{width:16px;height:16px;flex:none;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.back:hover svg{transform:translateX(-3px)} /* Pfeil zuckt beim Drüberfahren kurz nach links */
+.btn:disabled{opacity:.45;cursor:default}
+
+/* Ganz unten: Daten sichern */
+.foot{border-top:1.5px solid var(--line)}
+.backup{display:flex;gap:16px 32px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.backup .hint{max-width:60ch;margin-top:6px}
+.backup .acts{margin-top:0}
+
+/* ---------- Kategorien ---------- */
+/* Feste Farbe pro Kategorie (Reihenfolge wie in app.js → CATS). Geprüft auf
+   Farbsehschwäche, im hellen und im dunklen Modus. Sonstiges = neutrales Grau. */
+:root{
+  --cat-1:light-dark(#257de0,#338ced); /* Wohnen */
+  --cat-2:light-dark(#f47230,#e76624); /* Mobilität */
+  --cat-3:light-dark(#00b894,#00a888); /* Versicherung */
+  --cat-4:light-dark(#f2a600,#d28e05); /* Abo & Medien */
+  --cat-5:light-dark(#ee7fac,#e24d8b); /* Handy & Internet */
+  --cat-6:light-dark(#008a17,#0aac23); /* Sport & Freizeit */
+  --cat-7:light-dark(#8a929e,#737a86); /* Sonstiges */
+}
+
+/* Schalter „Kategorien“ neben der Überschrift */
+.head-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tgl{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:var(--mute);cursor:pointer;min-height:44px}
+.tgl .sw{display:inline-block}
+
+/* Kategorien aus: Kategorie-Felder und Diagramm verschwinden, Raster ohne Kategorie-Spalte */
+.no-cats #fCat,.no-cats .row .ct,.no-cats #catCard,.no-cats .ico{display:none}
+/* Kategorie-Symbole */
+.ico{display:inline-block;width:1.4em;text-align:center;margin-right:4px;font-size:1.05em}
+.legend .ico{margin-right:-4px}
+.no-cats .add{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) auto}
+.no-cats .row{grid-template-columns:6px minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) 44px}
+@media(max-width:700px){
+  .no-cats .add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .no-cats .row{grid-template-columns:6px minmax(0,.8fr) minmax(0,1.2fr) 44px}
+  .no-cats .row .tag{grid-row:1/3}
+  .no-cats .row .pm{grid-row:3}
+}
+
+/* Diagramm rechts unter „Du sparst pro Monat“ – am Handy direkt darunter */
+#v-optimieren .grid{grid-template-rows:auto 1fr}
+#v-optimieren .grid>div:first-child{grid-row:1/3}
+#catCard{grid-column:2;grid-row:2}
+#v-optimieren .res{position:static} /* nicht „kleben“, sonst schiebt sich der Kasten übers Diagramm */
+@media(max-width:900px){
+  #v-optimieren .grid{grid-template-rows:none}
+  #v-optimieren .grid>div:first-child,#catCard{grid-row:auto;grid-column:auto}
+}
+.cat-card h3{margin:0;font-weight:700;color:var(--ink);font-size:15px}
+.donut-wrap{position:relative;width:200px;max-width:100%;margin:18px auto 20px}
+.donut{display:block;width:100%;height:auto}
+.donut circle{transition:stroke-dasharray .6s cubic-bezier(.22,1,.36,1),stroke-dashoffset .6s cubic-bezier(.22,1,.36,1)}
+.donut-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.donut-mid b{font-size:20px;font-weight:800}
+.donut-mid span{font-size:12px;color:var(--mute)}
+#catLeg .pct{width:3.2em;text-align:right;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+
+/* ---------- Netto-Einkommen (optional) ---------- */
+.inc{border-top:1.5px solid var(--line);margin-top:16px;padding-top:14px}
+.inc-in{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+.inc-in span{color:var(--mute);font-weight:500}
+.inc input{text-align:left}
+.inc-track{margin:14px 0 6px}
+.inc-left{border-top:0;margin-top:8px;padding-top:0}
+.inc-left .num{color:var(--green)}
+.neg .inc-left .num,.inc-left.neg .num{color:var(--red)}
+
+/* ---------- iPhone-App (Home-Bildschirm) ---------- */
+/* Die App reicht bis unter die Statusleiste (Uhrzeit, Akku) und an die abgerundeten Ecken.
+   env(safe-area-…) = so viel Platz, wie das iPhone dort braucht – am Computer ist das 0. */
+.top{padding-top:calc(clamp(24px,4vw,56px) + env(safe-area-inset-top))}
+.foot{padding-bottom:calc(clamp(24px,4vw,56px) + env(safe-area-inset-bottom))}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
+
+/* ---------- Feinschliff: Karten mit Tiefe ---------- */
+/* Feiner Rand + weicher Schatten, damit die Kästen sich vom Hintergrund abheben.
+   Im dunklen Modus sieht man Schatten kaum – dort macht der Rand und ein
+   heller Lichtstreifen an der Oberkante (inset) die Arbeit. */
+.res{
+  border:1px solid #262626;
+  box-shadow:
+    inset 0 1px 0 light-dark(#fff,#ffffff0d),
+    0 1px 2px light-dark(#1018280a,#0006),
+    0 12px 32px -8px light-dark(#10182814,#0008);
+}
+
+/* ---------- Feinschliff: Kopfbereich ---------- */
+/* Dezenter oranger Schimmer oben links, läuft nach unten ins Normale aus */
+/* liegt auf der ganzen Seite (nicht nur im Kopf), damit er ohne Kante ausläuft */
+body{background-image:radial-gradient(ellipse 75% 100% at 0 0,color-mix(in srgb,var(--accent) 15%,transparent),transparent);
+  background-size:100% 380px;background-repeat:no-repeat}
+/* App-Symbol neben dem Titel */
+.top h1{display:flex;align-items:center;gap:clamp(12px,2vw,18px)}
+.logo{width:clamp(40px,5.5vw,56px);height:auto;aspect-ratio:1;border-radius:22%;flex:none;
+  box-shadow:0 6px 16px -4px color-mix(in srgb,var(--accent) 55%,transparent)}
+
+/* ---------- Feinschliff: ruhigere Liste ---------- */
+/* Jeder Posten ist eine leicht hinterlegte Zeile. Die Felder darin sind „unsichtbar“,
+   bis man mit der Maus drüberfährt oder hineintippt – so wirkt die Liste wie eine Tabelle,
+   bleibt aber direkt bearbeitbar. */
+.row{background:var(--card);border-radius:12px;padding:6px 6px 6px 8px}
+.row .pm{margin:-2px 0 4px}
+.row .del:hover{background:var(--bg)}
+@media(hover:hover){ /* nur mit Maus – am Handy bleiben die Felder sichtbar umrandet */
+  .row input,.row select{border-color:transparent;background-color:transparent}
+  .row input:hover,.row select:hover{border-color:var(--line);background-color:var(--bg)}
+  .row input:focus,.row select:focus{border-color:var(--line);background-color:var(--bg)}
+}
+@media(max-width:700px){.row{border-bottom:0;padding:8px 6px 8px 8px}}
+
+/* ---------- Feinschliff: Drück-Effekt ---------- */
+/* Knöpfe werden beim Drücken kurz etwas kleiner – fühlt sich an wie ein echter Knopf */
+.btn,.row .del,.status button{transition:transform .15s cubic-bezier(.22,1,.36,1),filter .15s,background-color .15s}
+.btn:hover:not(:disabled){filter:brightness(1.06)}
+.btn:active:not(:disabled),.row .del:active{transform:scale(.96)}
+.sw:active span::after{width:28px} /* Schalter-Knubbel wird beim Drücken etwas breiter */
+.sw input:checked:active+span::after{transform:translateX(18px)}
+
+/* ---------- Alle Fixkosten löschen ---------- */
+.list-foot{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-top:4px}
+.list-foot .hint{margin:0}
+.btn.danger{color:var(--red)}
+.btn.danger.armed{background:var(--red);border-color:var(--red);color:#fff} /* zweiter Tipp = wirklich löschen */
+
+/* ---------- Hintergrund-Linien (gleich in One@Alex und allen Tools) ---------- */
+/* Feine, geschwungene Linien aus bg.svg – grau kaum sichtbar, je eine in Orange.
+   Liegen fest hinter der Seite (scrollen nicht mit) und füllen immer den ganzen Bildschirm. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:url("../bg.svg") 0 0/100% 100% no-repeat}
