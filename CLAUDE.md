@@ -3,7 +3,7 @@
 ## Worum es geht
 Eine Sammlung kleiner Web-Tools unter einem Dach. Die Startseite zeigt eine Kachel pro Tool,
 damit man schnell an jedes Tool kommt. Erstes Tool: der **Fixkosten Optimierer**
-(früher eigenes Repository `Alex-fixkosten-optimierer`, das für Freunde weiter online bleibt).
+(früher eigenes Repository `Alex-fixkosten-optimierer` – dessen GitHub-Pages-Seite ist seit 12.12.2026 abgeschaltet, der Code bleibt dort als Archiv).
 
 ## So arbeiten wir
 - Auf **Deutsch** antworten, jede Code-Änderung kurz und einsteigerfreundlich erklären (was und warum)
@@ -46,5 +46,5 @@ Fixkosten erfassen (monatlich/vierteljährlich/jährlich), Optimieren-Ansicht mi
 optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSON.
 
 ## Veröffentlichung
-Öffentliches GitHub-Repository `alexr125a/alex-toolkit`, veröffentlicht über **GitHub Pages** (jeder Push auf `main` geht live).
-Online: https://alexr125a.github.io/alex-toolkit/
+Öffentliches GitHub-Repository `alexr125a/oneatalex`, veröffentlicht über **GitHub Pages** (jeder Push auf `main` geht live).
+Online: https://alexr125a.github.io/oneatalex/
