@@ -32,6 +32,7 @@
     <span class="seg-ind" aria-hidden="true"></span><!-- orange Fläche, die zum gewählten Bereich gleitet -->
     <a href="#training" id="tab-training">Training</a>
     <a href="#kalender" id="tab-kalender">Kalender</a>
+    <a href="#woche" id="tab-woche">Woche</a>
     <a href="#fortschritt" id="tab-fortschritt">Fortschritt</a>
   </nav>
 </header>
@@ -41,6 +42,9 @@
 <!-- ===== Training: Plan wählen, dann den heutigen Tag ===== -->
 <section id="v-training">
   <!-- Diese Woche: Mo–So als Punkte (Training / Ruhetag / ausgelassen) und zwei Kennzahlen -->
+  <!-- Läuft gerade ein Training? Dann oben ein Hinweis zum Weitermachen -->
+  <a class="card live" id="live" href="#einheit" hidden></a>
+
   <div class="card week" id="week"></div>
 
   <div class="plan-bar">
@@ -67,6 +71,12 @@
   </div>
 
   <!-- Fortschritt dieser Einheit: wie viele Übungen schon Sätze haben -->
+  <!-- Training starten: ab hier läuft die Uhr, „Training beenden“ hält sie an → Trainingsdauer -->
+  <div class="card start-box" id="sStart" hidden>
+    <div><b>Bereit?</b><p class="hint">Starte die Uhr, dann wird die Dauer deines Trainings gemessen. Der erste Satz startet sie auch automatisch.</p></div>
+    <button class="btn start-btn" id="sGo" type="button"><span aria-hidden="true">▶</span> Training starten</button>
+  </div>
+
   <div class="sess-prog"><div class="track"><span id="sBar"></span></div><span id="sProg" class="num"></span></div>
 
   <!-- Einstellungen fürs Training: Pausenzeit und ob Aufwärmsätze getrackt werden -->
@@ -104,6 +114,33 @@
   <div id="calDetail"></div>
 </section>
 
+<!-- ===== Woche: Übersicht über eine Trainingswoche ===== -->
+<section id="v-woche" hidden>
+  <div class="wk-nav">
+    <button class="icon-btn" id="woPrev" type="button" aria-label="Woche davor">‹</button>
+    <div><h2 id="woTitle"></h2><span class="hint" id="woRange"></span></div>
+    <button class="icon-btn" id="woNext" type="button" aria-label="Woche danach">›</button>
+  </div>
+  <div class="stats" id="woStats"></div>
+
+  <div class="card">
+    <h2>Volumen pro Tag</h2>
+    <div class="day-bars" id="woDays"></div>
+  </div>
+
+  <!-- Muskel-Übersicht: Figur färbt sich nach den Sätzen pro Muskel -->
+  <div class="card mus-card">
+    <div class="mus-head"><h2>Muskeln <span class="beta">Beta</span><!-- „Beta“ später einfach löschen (auch in app.js bei „Trainierte Muskeln“) --></h2>
+      <span class="mus-key"><i class="w1"></i>unter 4 <i class="w2"></i>4–9 <i class="w3"></i>ab 10 Sätze</span></div>
+    <div id="musMap"></div>
+    <p class="hint" id="musInfo" aria-live="polite"></p>
+    <div id="mgBars"></div>
+    <p class="hint">Zählt Arbeitssätze: Wird ein Muskel stark trainiert, zählt der Satz voll, wird er leicht mittrainiert, zählt er halb. Welche Muskeln eine Übung trainiert, legst du im Training über „⋯“ oder unter „Pläne bearbeiten“ fest.</p>
+  </div>
+
+  <div class="card list" id="woList"></div>
+</section>
+
 <!-- ===== Fortschritt: Diagramm pro Übung ===== -->
 <section id="v-fortschritt" hidden>
   <div class="filters">
@@ -128,20 +165,6 @@
       <div class="tip" id="tip" hidden></div>
     </div>
     <p class="hint" id="chartHint"></p>
-  </div>
-
-  <!-- Sätze pro Muskelgruppe in einer Woche -->
-  <div class="card">
-    <div class="mg-head">
-      <h2>Sätze pro Muskelgruppe</h2>
-      <div class="mg-nav">
-        <button class="icon-btn" id="mgPrev" type="button" aria-label="Woche davor">‹</button>
-        <span id="mgWeek"></span>
-        <button class="icon-btn" id="mgNext" type="button" aria-label="Woche danach">›</button>
-      </div>
-    </div>
-    <div id="mgBars"></div>
-    <p class="hint">Zählt deine Arbeitssätze (ohne Aufwärmsätze). Die Muskelgruppe einer Übung änderst du im Training über „⋯“.</p>
   </div>
 
   <!-- Körpergewicht -->
@@ -212,6 +235,7 @@
   <button type="button" data-rest="x" aria-label="Pause beenden">✕</button>
 </div>
 
+<script src="muscles.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

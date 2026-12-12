@@ -16,7 +16,7 @@ manifest.json, sw.js    EINE iPhone-App (PWA) für alle Tools, Offline-Start
 icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in der Mitte, Orange auf Schwarz
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
-training/               Trainingstracker (index.html, style.css, app.js, logo.svg)
+training/               Trainingstracker (index.html, style.css, app.js, muscles.js, logo.svg)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -25,6 +25,7 @@ training/               Trainingstracker (index.html, style.css, app.js, logo.sv
 - Gemeinsame Optik: Name **One@Alex**, Schrift Figtree, **immer dunkel** (Schwarz `#0a0a0a`, Karten `#151515`), Akzentfarbe Orange `#ff6b00`
 - Animationen: Easing `cubic-bezier(.22,1,.36,1)`, immer `prefers-reduced-motion` beachten. Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
 - Kachel-Schild „In Entwicklung“ (`.badge`) am Trainingstracker – vorübergehend, später in `index.html` löschen
+- Schild „Beta“ (`.beta`) an der Muskel-Figur – vorübergehend, später löschen in `training/index.html` (Karte „Muskeln“) und `training/app.js` (`musEditor`, „Trainierte Muskeln“)
 - Hintergrund: zwei schlichte Linienpaare aus `bg.svg` (je eine orange Welle + kaum sichtbare graue Begleitlinie), eingebunden per `body::before` am Ende jeder `style.css` – in neue Tools mitkopieren (Pfad `../bg.svg`)
 - Fixkosten behält in seiner Überschrift sein eigenes Symbol `fixkosten/logo.png`
 
@@ -51,7 +52,7 @@ Fixkosten erfassen (monatlich/vierteljährlich/jährlich), Optimieren-Ansicht mi
 optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSON.
 
 ## Trainingstracker
-- Bereiche: **Training** (`#training`), **Kalender** (`#kalender`), **Fortschritt** (`#fortschritt`); dazu `#einheit` (ein Training tracken) und `#plaene` (Pläne bearbeiten)
+- Bereiche: **Training** (`#training`), **Kalender** (`#kalender`), **Woche** (`#woche`), **Fortschritt** (`#fortschritt`); dazu `#einheit` (ein Training tracken) und `#plaene` (Pläne bearbeiten)
 - **Pläne** mit Tagen und Übungen; Vorlagen **Push Pull Legs** und **Upper Lower** (beim ersten Start beide angelegt, beim neuen Plan wählbar)
 - **Übungen gibt es nur einmal** (`exercises` mit id); Pläne/Tage verweisen nur auf die id → Daten zu einer Übung sind planübergreifend.
   Gleicher Name (Groß/klein egal) = gleiche Übung
@@ -60,11 +61,19 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - Ruhetage: vergangene Tage ohne Training (ab `since`) gelten automatisch als Ruhetag; im Kalender änderbar auf „Ausgelassen“ (`marks`), dort auch „Training nachtragen“
 - Im Training: **Pausen-Timer** nach jedem Satz (Zeit wählbar, ±15 s; Ende = Vibration + Piepton – am iPhone nur per Schalter-Trick ab iOS 18 und nicht bei gesperrtem Bildschirm),
   **Trainingsuhr** ab dem ersten Satz, optionale **Aufwärmsätze** (`warm:true`, zählen nirgends in Statistik/Volumen/Bestwert),
-  Satz antippen = ändern, „Sätze vom letzten Mal übernehmen“, „⋯“ pro Übung: Muskelgruppe, **Ziel** (Sätze × Wdh. von–bis → Hinweis +2,5 kg), **Notiz**, „Nur heute ersetzen“ (`session.swap`)
-- Fortschritt zusätzlich: **Sätze pro Muskelgruppe** pro Woche und **Körpergewicht** mit Diagramm
+  Satz antippen = ändern, „Sätze vom letzten Mal übernehmen“, „⋯“ pro Übung: Muskeln, **Ziel** (Sätze × Wdh. von–bis → Hinweis +2,5 kg), **Notiz**, „Nur heute ersetzen“ (`session.swap`)
+- **Training starten**: Knopf in der Einheit (oder automatisch beim ersten Satz heute) → `session.start`; „Training beenden“ setzt `workout.start/end` → Dauer (`durMin`, ältere Trainings: erster bis letzter Satz). Läuft ein Training, zeigt die Startseite „Training läuft“
+- **Muskeln** (`muscles.js`): eigene stilisierte Figur vorne/hinten (SVG, linke Hälfte gezeichnet, rechte gespiegelt), 13 Muskelgruppen:
+  Obere Brust, Brust, Schultern, Latissimus (Ziehen – Latzug/Klimmzug), Oberer Rücken (Rudern), Unterer Rücken, Bizeps, Trizeps, Bauch, Po, Oberschenkel vorne/hinten, Waden.
+  Pro Übung `muscles:{schlüssel:1|2}` (1 = leicht mittrainiert, 2 = stark). Bekannte Namen werden per `MUSCLE_RULES` erkannt (erste passende Regel gilt).
+  Optik: weiche Kanten per SVG-Filter `musSoft` (Farben deshalb deckend, nicht durchsichtig), Einblenden mit `figIntro`, starke Muskeln „atmen“ leicht
+  Hauptsächlich für den Bereich „Woche“. Bearbeiten: Figur oder Knöpfe antippen (leicht → stark → aus) unter „Pläne bearbeiten“ (Übung antippen) und im Training über „⋯“ –
+  dort zugeklappt als Zeile „Trainierte Muskeln“, Figur ein-/ausblendbar (`settings.showMus`, wird gemerkt); neue Übungen öffnen die Figur automatisch
+- **Woche**: Wochen-Navigation, Kennzahlen mit Vergleich zur Vorwoche, Volumen pro Tag (Säulen), **Muskel-Figur** eingefärbt nach Sätzen (stark = 1 Satz, leicht = ½; unter 4 / 4–9 / ab 10), Muskel antippen → welche Übungen, Liste pro Muskel, Trainings der Woche
+- Fortschritt zusätzlich: **Körpergewicht** mit Diagramm
 - Startansicht zeigt „Diese Woche“ (Mo–So mit Status, Trainings, Volumen); Bestwert → kurze Meldung (Toast)
 - Fortschritt: Übung / Wert (schwerster Satz, geschätztes Maximum nach Epley, Volumen) / Zeitraum, Kennzahlen, SVG-Liniendiagramm (keine Bibliothek)
-- Daten (`training-v2`): `{exercises:[{id,name,group,note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,warm}, session}`;
+- Daten (`training-v2`): `{exercises:[{id,name,muscles:{chest:2,upback:1,…},note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName,start?,end?}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,warm,showMus}, session}`;
   Trainings ohne Sätze werden entfernt; Plan/Tag löschen lässt Trainingsdaten stehen (Namen stehen im workout)
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
 

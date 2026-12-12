@@ -50,7 +50,7 @@ function countTo(el,value,fmt){
   if(!moving()||Math.abs(value-from)<0.01){el.textContent=fmt(value);return}
   const start=performance.now(), dur=800;
   const step=now=>{
-    const t=Math.min((now-start)/dur,1), ease=1-Math.pow(1-t,4);
+    const t=Math.min(Math.max(0,(now-start)/dur),1), ease=1-Math.pow(1-t,4);
     el.textContent=fmt(from+(value-from)*ease);
     if(t<1)el._raf=requestAnimationFrame(step);
   };
@@ -84,24 +84,18 @@ const TEMPLATES={
    plans:     [{id, name, days:[{id, name, ex:[Übungs-ids]}]}]
    workouts:  ein Training an einem Datum {id, date, planId, dayId, planName, dayName}
    sets:      ein Satz {id, wid (welches Training), ex (Übungs-id), kg, reps, t (Reihenfolge)}
-   exercises bekommen dazu: group (Muskelgruppe), note (Notiz), target {sets, lo, hi} (Ziel z. B. 3 × 8–10)
+   exercises bekommen dazu: muscles {muskel: 1 = leicht | 2 = stark} (siehe muscles.js), note (Notiz), target {sets, lo, hi} (Ziel z. B. 3 × 8–10)
    sets:      warm:true = Aufwärmsatz – zählt nicht in Statistik, Volumen und Bestwert
    body:      Körpergewicht [{date, kg}]
-   settings:  {rest: Pausenzeit in Sekunden (0 = aus), warm: Aufwärmsätze tracken ja/nein}
+   settings:  {rest: Pausenzeit in Sekunden (0 = aus), warm: Aufwärmsätze tracken ja/nein, showMus: Muskel-Figur im Training offen}
    marks:     Tage ohne Training, von Hand festgelegt: {"2026-12-10":"rest" oder "skip"}
    since:     ab diesem Tag werden leere Tage automatisch als Ruhetag gezeigt (= erster Start)
-   session:   gerade geöffnetes Training {planId, dayId, date, swap:{alt:neu}, rest:{end,dur}} oder null */
+   workouts bekommen start/end (Zeitstempel), wenn das Training über „Training starten“ lief
+   session:   gerade geöffnetes Training {planId, dayId, date, start, swap:{alt:neu}, rest:{end,dur}} oder null */
 let state=blank();
-function blank(){return {exercises:[],plans:[],activePlan:null,workouts:[],sets:[],marks:{},since:today(),body:[],settings:{rest:90,warm:false},session:null}}
+function blank(){return {exercises:[],plans:[],activePlan:null,workouts:[],sets:[],marks:{},since:today(),body:[],settings:{rest:90,warm:false,showMus:false},session:null}}
 const work=s=>!s.warm;   // Arbeitssatz = kein Aufwärmsatz
 
-/* Muskelgruppen – bei bekannten Namen rät die App die Gruppe selbst (änderbar im Training über „⋯“) */
-const GROUPS=['Brust','Rücken','Schultern','Bizeps','Trizeps','Beine','Po','Waden','Bauch'];
-const GUESS=[[/wade/i,'Waden'],[/bein|knie|squat|ausfall|lunge|kreuzheb|deadlift|hackenschmidt/i,'Beine'],[/hip|glute|abdukt/i,'Po'],
-  [/trizeps|dips|french|skull/i,'Trizeps'],[/bizeps|curl|hammer/i,'Bizeps'],[/schulter|seitheb|frontheb|face ?pull|military|overhead/i,'Schultern'],
-  [/bank|brust|fliegend|butterfly|chest|liegestütz|push.?up/i,'Brust'],[/rudern|lat|klimm|pull.?up|row|rücken|hyperext/i,'Rücken'],
-  [/bauch|crunch|plank|sit.?up/i,'Bauch']];
-const guessGroup=name=>GUESS.find(([re])=>re.test(name))?.[1]||'';
 
 // Übung über den Namen finden – gibt es sie noch nicht, wird sie angelegt
 function exId(name){
@@ -109,10 +103,40 @@ function exId(name){
   if(!name)return null;
   let e=state.exercises.find(x=>x.name.toLowerCase()===name.toLowerCase());
   // neue Übung: erster Buchstabe groß („dips“ → „Dips“)
-  if(!e){const n=name[0].toUpperCase()+name.slice(1);e={id:uid(),name:n,group:guessGroup(n)};state.exercises.push(e)}
+  if(!e){const n=name[0].toUpperCase()+name.slice(1);e={id:uid(),name:n,muscles:guessMuscles(n)};state.exercises.push(e)}
   return e.id;
 }
 const exById=id=>state.exercises.find(e=>e.id===id);
+const isKnownEx=name=>state.exercises.some(e=>e.name.toLowerCase()===String(name).trim().toLowerCase());
+// Kurzbeschreibung „Brust, Trizeps“ – starke Muskeln zuerst
+const musSummary=m=>Object.entries(m||{}).sort((a,b)=>b[1]-a[1]).map(([k])=>MUSCLES[k]).join(', ');
+
+/* ---------- Muskel-Editor: Figur antippen → leicht → stark → aus ---------- */
+// Alle Muskeln als Knöpfe (am Handy leichter zu treffen als die Figur): Punkte zeigen die Stufe
+const musChips=m=>Object.keys(MUSCLES).map(k=>{const v=m[k]||0;
+  return `<button type="button" class="mchip l${v}" data-mu="${k}" aria-label="${MUSCLES[k]}: ${['aus','leicht','stark'][v]}"><span>${MUSCLES[k]}</span><i aria-hidden="true"><b></b><b></b></i></button>`}).join('');
+function musEditor(id){
+  const m=exById(id)?.muscles||{};
+  return `<div class="mus-ed" data-mus-ed="${id}">
+    <div class="mus-head"><span class="lbl">Trainierte Muskeln<span class="beta">Beta</span></span><span class="mus-key"><i class="k1"></i>leicht <i class="k2"></i>stark</span></div>
+    ${figureSVG(k=>'l'+(m[k]||0),{small:true,label:'Muskeln von '+exName(id)})}
+    <p class="hint tap-hint">Auf der Figur oder unten antippen: 1× leicht · 2× stark · 3× aus</p>
+    <div class="mus-chips">${musChips(m)}</div></div>`;
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('.mus-ed [data-mu]');if(!t)return;
+  const box=t.closest('.mus-ed'), ex=exById(box.dataset.musEd);if(!ex)return;
+  const k=t.dataset.mu, m=ex.muscles=ex.muscles||{}, lv=(m[k]||0)+1;
+  if(lv>2)delete m[k];else m[k]=lv;
+  // nur diese Figur neu einfärben, nicht alles neu zeichnen
+  box.querySelectorAll(`.mu[data-mu="${k}"]`).forEach(el=>{
+    el.setAttribute('class','mu l'+(m[k]||0));
+    if(moving())el.animate([{transform:'scale(1)'},{transform:'scale(1.14)',offset:.35},{transform:'scale(1)'}],{duration:420,easing:SOFT});
+  });
+  box.querySelector('.mus-chips').innerHTML=musChips(m);
+  document.querySelectorAll(`[data-mus-sum="${ex.id}"]`).forEach(el=>el.textContent=musSummary(m)||'Muskeln eintragen');
+  buzz();save();
+});
 const exName=id=>exById(id)?.name??'Unbekannte Übung';
 function addPlan(tpl,name){
   const t=TEMPLATES[tpl];
@@ -129,8 +153,15 @@ function datedSets(){
   const date=new Map(state.workouts.map(w=>[w.id,w.date]));
   return state.sets.filter(s=>work(s)&&date.has(s.wid)).map(s=>({...s,date:date.get(s.wid)}));
 }
-// Trainingsdauer in Minuten: vom ersten bis zum letzten Satz
-const durMin=sets=>sets.length>1?Math.round((Math.max(...sets.map(s=>s.t))-Math.min(...sets.map(s=>s.t)))/6e4):0;
+// Trainingsdauer in Minuten: von „Training starten“ bis „beenden“ – bei älteren Trainings vom ersten bis zum letzten Satz
+function durMin(w){
+  if(w.start&&w.end)return Math.round((w.end-w.start)/6e4);
+  const sets=setsOfW(w.id);
+  return sets.length>1?Math.round((Math.max(...sets.map(s=>s.t))-Math.min(...sets.map(s=>s.t)))/6e4):0;
+}
+const durTxt=m=>m<60?m+' min':Math.floor(m/60)+' h '+pad(m%60)+' min';
+// Laufende Uhr „0:23:41“
+const clockTxt=ms=>{const t=Math.max(0,Math.floor(ms/1000));return Math.floor(t/3600)+':'+pad(Math.floor(t/60)%60)+':'+pad(t%60)};
 // Trainings ohne Sätze werden nicht aufgehoben
 function dropEmptyWorkouts(){
   const used=new Set(state.sets.map(s=>s.wid));
@@ -173,7 +204,7 @@ function renderWeek(){
   const box=$('week');
   // Aufbau nur einmal erstellen – danach nur die Zahlen ändern, damit sie hochzählen können
   if(!box.dataset.ready){
-    box.innerHTML=`<div class="week-top"><h2>Diese Woche</h2><div class="week-nums">
+    box.innerHTML=`<div class="week-top"><h2>Diese Woche <a class="link" href="#woche">Details ›</a></h2><div class="week-nums">
       <span><b class="num" id="wkCount">0</b> Trainings</span><span><b class="num" id="wkVol">0 kg</b> Volumen</span></div></div>
       <div class="week-days" id="wkDays"></div>`;
     box.dataset.ready='1';
@@ -190,7 +221,7 @@ function renderWeek(){
 }
 
 function renderHome(){
-  renderWeek();
+  renderWeek();updateClock();
   const p=activePlan();
   $('planSel').innerHTML=state.plans.map(x=>`<option value="${x.id}"${x===p?' selected':''}>${esc(x.name)}</option>`).join('');
   if(!p){$('dayTiles').innerHTML=`<div class="card empty">${EMPTY_ICO}<b>Noch kein Plan</b><p>Leg unter „Pläne bearbeiten“ einen Plan an – z. B. aus einer Vorlage.</p></div>`}
@@ -292,12 +323,29 @@ function exCard(id,sets,before){
   </div>`;
 }
 
-// „⋯“-Bereich einer Übung: Muskelgruppe, Ziel, Notiz, heute tauschen
+/* Muskeln im Training: zusammengeklappt nur eine Zeile („Brust, Trizeps“), aufgeklappt die Figur.
+   Ob sie offen ist, merkt sich die App (settings.showMus). Neue Übungen zeigen sie immer. */
+let musForce=null;   // Übung, bei der die Figur gerade erzwungen offen ist (neu angelegt)
+function musToggle(id,e){
+  const on=state.settings.showMus||musForce===id;
+  return `<button type="button" class="mus-toggle${on?' on':''}" data-mustg="${id}" aria-expanded="${on}">
+      <span class="mt-txt"><b>Trainierte Muskeln<span class="beta">Beta</span></b><small data-mus-sum="${id}">${esc(musSummary(e?.muscles))||'Muskeln eintragen'}</small></span>
+      <span class="mt-act">${on?'Figur ausblenden':'Figur zeigen'}<i aria-hidden="true">›</i></span></button>
+    ${on?musEditor(id):''}`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-mustg]');if(!b)return;
+  const id=b.dataset.mustg, on=state.settings.showMus||musForce===id;
+  state.settings.showMus=!on;musForce=null;save();renderSession();
+  if(!on)figIntro(document.querySelector('.ex-opts'));
+});
+
+// „⋯“-Bereich einer Übung: Muskeln, Ziel, Notiz, heute tauschen
 function exOpts(id,e){
   const t=e?.target||{};
   return `<div class="ex-opts" data-for="${id}">
+    ${musToggle(id,e)}
     <div class="opt-row">
-      <label>Muskelgruppe<select data-group="${id}"><option value="">– keine –</option>${GROUPS.map(g=>`<option${e?.group===g?' selected':''}>${g}</option>`).join('')}</select></label>
       <div class="goal-in"><span class="lbl">Ziel (Sätze × Wdh. von–bis)</span>
         <div><input data-goal="sets" inputmode="numeric" placeholder="3" value="${t.sets??''}" aria-label="Ziel: Anzahl Sätze"><span>×</span>
         <input data-goal="lo" inputmode="numeric" placeholder="8" value="${t.lo??''}" aria-label="Ziel: Wiederholungen von"><span>–</span>
@@ -314,8 +362,10 @@ function exOpts(id,e){
 // Neuen Satz anlegen (legt das Training an, falls es noch keins gibt)
 function addSet(ex,kgv,reps,warm,t=Date.now()){
   const s=state.session, f=findDay(s.planId,s.dayId);
+  if(!s.start&&s.date===today())startTraining(true);   // erster Satz heute startet die Uhr automatisch
   let w=curWorkout();
   if(!w){w={id:uid(),date:s.date,planId:f.p.id,dayId:f.d.id,planName:f.p.name,dayName:f.d.name};state.workouts.push(w)}
+  if(s.start&&!w.start)w.start=s.start;
   const set={id:uid(),wid:w.id,ex,kg:kgv,reps,t};
   if(warm)set.warm=true;
   state.sets.push(set);
@@ -363,12 +413,11 @@ document.addEventListener('submit',e=>{
   toast(`↔ Heute <b>${esc(exName(id))}</b> statt ${esc(exName(orig))}`);
 });
 
-// Muskelgruppe, Ziel und Notiz werden beim Verlassen des Feldes gespeichert
+// Ziel und Notiz werden beim Verlassen des Feldes gespeichert
 $('sList').addEventListener('change',e=>{
   const t=e.target, box=t.closest('.ex-opts');if(!box)return;
   const ex=exById(box.dataset.for);if(!ex)return;
-  if(t.dataset.group!==undefined)ex.group=t.value;
-  else if(t.dataset.note!==undefined)ex.note=t.value.trim().slice(0,200);
+  if(t.dataset.note!==undefined)ex.note=t.value.trim().slice(0,200);
   else if(t.dataset.goal){
     const v=k=>parseInt(box.querySelector(`[data-goal="${k}"]`).value,10);
     let [n,lo,hi]=[v('sets'),v('lo'),v('hi')];
@@ -387,31 +436,60 @@ $('sDate').addEventListener('change',()=>{if(state.session&&$('sDate').value){st
 // Übung dauerhaft zum Tag hinzufügen – gleicher Name = gleiche Übung, auch aus anderen Plänen
 $('sAdd').addEventListener('submit',e=>{
   e.preventDefault();
-  const s=state.session, f=s&&findDay(s.planId,s.dayId), id=exId($('sAddName').value);
+  const s=state.session, f=s&&findDay(s.planId,s.dayId), known=isKnownEx($('sAddName').value), id=exId($('sAddName').value);
   if(!f||!f.d||!id){shake($('sAddName'));return}
   const isNew=!f.d.ex.includes(id);
   if(isNew)f.d.ex.push(id);
+  if(!known){openOpts=id;musForce=id}   // ganz neue Übung → gleich die Muskeln eintragen lassen
   $('sAddName').value='';
   renderAll();save();
-  if(isNew)rise([[...document.querySelectorAll('#sList .ex-card')].pop()]);
+  const card=document.querySelector(`.set-form[data-ex="${id}"]`)?.closest('.ex-card');
+  if(isNew)rise([card]);
+  if(!known){figIntro(card);card?.scrollIntoView({behavior:moving()?'smooth':'auto',block:'start'});toast('💪 Tipp auf der Figur an, welche Muskeln die Übung trainiert')}
 });
 
+/* Training starten: merkt sich die Startzeit → daraus wird die Dauer */
+function startTraining(quiet){
+  const s=state.session;if(!s||s.start)return;
+  s.start=Date.now();
+  const w=curWorkout();if(w&&!w.start)w.start=s.start;
+  if(quiet)return;
+  save();renderSession();buzz();
+  toast('▶ Training läuft – viel Erfolg!');
+  pop($('sClock'));
+}
+$('sGo').addEventListener('click',()=>startTraining());
+
 $('sDone').addEventListener('click',()=>{
-  const d=state.session?.date;
+  const s=state.session, d=s?.date, w=curWorkout();
+  if(w&&s.start){w.start=w.start||s.start;w.end=Date.now()}
+  const sets=w?setsOfW(w.id).filter(work):[];
   stopRest();state.session=null;editSet=openOpts=null;save();
-  if(d&&state.workouts.some(w=>w.date===d)){calSel=d;calMonth=new Date(parseDay(d).getFullYear(),parseDay(d).getMonth(),1);location.hash='#kalender'}
+  if(w&&sets.length){
+    // kurze Zusammenfassung
+    const m=durMin(w), vol=sets.reduce((a,x)=>a+x.kg*x.reps,0);
+    toast(`<span class="trophy" aria-hidden="true">💪</span> Geschafft! ${m>=1?durTxt(m)+' · ':''}${plural(sets.length,'Satz','Sätze')} · ${kg(vol)}`);
+  }
+  if(d&&state.workouts.some(x=>x.date===d)){calSel=d;calMonth=new Date(parseDay(d).getFullYear(),parseDay(d).getMonth(),1);location.hash='#kalender'}
   else location.hash='#training';
 });
 
-// Trainingsuhr: läuft ab dem ersten Satz von heute mit
+// Trainingsuhr: läuft ab „Training starten“ (bzw. dem ersten Satz) sekundengenau mit
 function updateClock(){
-  const s=state.session, w=s&&s.date===today()&&curWorkout(), sets=w?setsOfW(w.id):[];
+  const s=state.session, on=!!(s&&s.start);
   const el=$('sClock');
-  if(!sets.length){el.hidden=true;return}
-  const m=Math.floor((Date.now()-Math.min(...sets.map(x=>x.t)))/6e4);
-  el.hidden=false;el.textContent=`⏱ ${m<60?m+' min':Math.floor(m/60)+' h '+pad(m%60)+' min'}`;
+  el.hidden=!on;
+  if(on)el.textContent='⏱ '+clockTxt(Date.now()-s.start);
+  // Startknopf nur heute und solange das Training noch nicht läuft
+  $('sStart').hidden=!s||on||s.date!==today();
+  $('sDone').textContent=on?'■ Training beenden':'Fertig';
+  $('sDone').classList.toggle('ghost',!on);
+  // Hinweis auf der Startseite: „Training läuft“
+  const live=$('live'), f=on&&findDay(s.planId,s.dayId);
+  live.hidden=!f?.d;
+  if(f?.d)live.innerHTML=`<span class="pulse" aria-hidden="true"></span><div><b>Training läuft · ${esc(f.d.name)}</b><span class="num">${clockTxt(Date.now()-s.start)}</span></div><i aria-hidden="true">Weiter ›</i>`;
 }
-setInterval(()=>{if(current==='einheit')updateClock()},15000);
+setInterval(()=>{if(current==='einheit'||current==='training')updateClock()},1000);
 
 /* ---------- Pausen-Timer ---------- */
 const mmss=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+':'+pad(t%60)};
@@ -527,7 +605,7 @@ function renderCalDetail(ws,st){
     return;
   }
   $('calDetail').innerHTML=ws.map(w=>{
-    const sets=setsOfW(w.id), vol=sets.filter(work).reduce((a,s)=>a+s.kg*s.reps,0), dur=durMin(sets);
+    const sets=setsOfW(w.id), vol=sets.filter(work).reduce((a,s)=>a+s.kg*s.reps,0), dur=durMin(w);
     const canEdit=findDay(w.planId,w.dayId)?.d;
     const groups=[...new Set(sets.map(s=>s.ex))].map(id=>{
       const list=sets.filter(s=>s.ex===id);
@@ -535,7 +613,7 @@ function renderCalDetail(ws,st){
         <div class="chips">${list.map(s=>`<span class="chip num${s.warm?' warm':''}">${s.warm?'A · ':''}${setTxt(s)}</span>`).join('')}</div></div>`;
     }).join('');
     return `<div class="card">
-      <div class="wo-head"><div><h2>${esc(w.dayName)}</h2><span class="hint">${dayLong(w.date)} · ${esc(w.planName)}${dur>=5?` · ⏱ ${dur} min`:''}</span></div>
+      <div class="wo-head"><div><h2>${esc(w.dayName)}</h2><span class="hint">${dayLong(w.date)} · ${esc(w.planName)}${dur>=1?` · ⏱ ${durTxt(dur)}`:''}${w.start?` · ${new Date(w.start).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr`:''}</span></div>
         <span class="vol num"><b data-vol="${vol}">${kg(vol)}</b><small>Volumen</small></span></div>
       ${groups}
       <div class="acts">${canEdit?`<button class="btn ghost" type="button" data-edit="${w.id}">Bearbeiten</button>`:''}<button class="btn ghost danger" type="button" data-wdel="${w.id}">Löschen</button></div>
@@ -672,23 +750,103 @@ function hideTip(e){const svg=e.currentTarget;if(svg._c)svg._c.tip.hidden=true;s
   $(id).addEventListener('pointerleave',hideTip);
 });
 
-/* ---------- Sätze pro Muskelgruppe (eine Woche) ---------- */
-let mgOff=0;   // 0 = diese Woche, -1 = letzte Woche …
-function renderMuscles(){
-  const mon=addDays(today(),-((parseDay(today()).getDay()+6)%7)+mgOff*7), sun=addDays(mon,6);
-  $('mgWeek').textContent=mgOff===0?'Diese Woche':mgOff===-1?'Letzte Woche':`${dayShort(mon).slice(4)} – ${dayShort(sun).slice(4)}`;
-  $('mgNext').disabled=mgOff>=0;
-  const cnt=new Map();
-  datedSets().filter(x=>x.date>=mon&&x.date<=sun).forEach(x=>{const g=exById(x.ex)?.group||'Ohne Gruppe';cnt.set(g,(cnt.get(g)||0)+1)});
-  const rows=[...cnt].sort((a,b)=>b[1]-a[1]), max=Math.max(1,...cnt.values());
-  $('mgBars').innerHTML=rows.length?rows.map(([g,n])=>`<div class="mg-row${g==='Ohne Gruppe'?' none':''}"><span>${esc(g)}</span>
-    <div class="mg-track"><i style="--w:${n/max*100}%"></i></div><b class="num">${n}</b></div>`).join('')
-    :'<p class="hint">In dieser Woche noch keine Sätze.</p>';
-  // Balken wachsen nacheinander von links
-  if(moving())$('mgBars').querySelectorAll('.mg-track i').forEach((el,i)=>el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:700,delay:i*60,easing:SOFT,fill:'backwards'}));
+/* ---------- Woche: Übersicht über eine Trainingswoche ---------- */
+let woOff=0;   // 0 = diese Woche, -1 = letzte Woche …
+const weekStart=off=>addDays(addDays(today(),-((parseDay(today()).getDay()+6)%7)),off*7);
+// Kennzahlen einer Woche
+function weekData(mon){
+  const sun=addDays(mon,6);
+  const ws=state.workouts.filter(w=>w.date>=mon&&w.date<=sun).sort((a,b)=>a.date.localeCompare(b.date)||(a.start||0)-(b.start||0));
+  const ids=new Set(ws.map(w=>w.id));
+  const sets=state.sets.filter(x=>ids.has(x.wid)&&work(x));
+  return {mon,sun,ws,sets,vol:sets.reduce((a,x)=>a+x.kg*x.reps,0),min:ws.reduce((a,w)=>a+durMin(w),0)};
 }
-$('mgPrev').addEventListener('click',()=>{mgOff--;renderMuscles()});
-$('mgNext').addEventListener('click',()=>{if(mgOff<0){mgOff++;renderMuscles()}});
+function renderWoche(){
+  const cur=weekData(weekStart(woOff)), prev=weekData(weekStart(woOff-1));
+  const kw=d=>{const t=parseDay(d);t.setDate(t.getDate()+3-(t.getDay()+6)%7);const y=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-y)/864e5-3+(y.getDay()+6)%7)/7)};
+  $('woTitle').textContent=woOff===0?'Diese Woche':woOff===-1?'Letzte Woche':'KW '+kw(cur.mon);
+  $('woRange').textContent=`KW ${kw(cur.mon)} · ${dayShort(cur.mon).slice(4)} – ${dayShort(cur.sun).slice(4)}`;
+  $('woNext').disabled=woOff>=0;
+  // Vergleich mit der Woche davor
+  const cmp=(a,b,f)=>b?`${a>=b?'▲':'▼'} ${f(Math.abs(a-b))} zur Vorwoche`:a?'Vorwoche: –':'';
+  const tile=(lbl,n,f,sub)=>`<div class="stat"><div class="lbl">${lbl}</div><div class="val num" data-n="${n}" data-f="${f}"></div><div class="sub">${sub}</div></div>`;
+  $('woStats').innerHTML=
+    tile('Trainings',cur.ws.length,'int',cmp(cur.ws.length,prev.ws.length,String))+
+    tile('Trainingszeit',cur.min,'dur',cmp(cur.min,prev.min,durTxt))+
+    tile('Arbeitssätze',cur.sets.length,'int',cmp(cur.sets.length,prev.sets.length,String))+
+    tile('Volumen',cur.vol,'kg',cmp(cur.vol,prev.vol,v=>kgFmt.format(Math.round(v))+' kg'));
+  const FMT={int:v=>String(Math.round(v)),dur:v=>durTxt(Math.round(v)),kg:v=>kgFmt.format(Math.round(v))+' kg'};
+  document.querySelectorAll('#woStats [data-n]').forEach(el=>countTo(el,+el.dataset.n,FMT[el.dataset.f]));
+
+  // Volumen pro Tag als Säulen
+  const byDate=workoutsByDate(), days=[...Array(7)].map((_,i)=>addDays(cur.mon,i));
+  const vols=days.map(d=>cur.sets.filter(x=>byDate.get(d)?.some(w=>w.id===x.wid)).reduce((a,x)=>a+x.kg*x.reps,0));
+  const max=Math.max(1,...vols);
+  $('woDays').innerHTML=days.map((d,i)=>{
+    const st=dayStatus(d,byDate), w=byDate.get(d)?.[0];
+    return `<button type="button" class="dbar ${st||'none'}${d===today()?' today':''}" data-cal="${d}" aria-label="${dayLong(d)}: ${vols[i]?kg(vols[i]):st==='skip'?'ausgelassen':'kein Training'}">
+      <span class="dv num">${vols[i]?kgFmt.format(Math.round(vols[i]/100)/10)+' t':''}</span>
+      <span class="dcol"><i style="height:${vols[i]?Math.max(6,vols[i]/max*100):0}%"></i></span>
+      <span class="wd-name">${parseDay(d).toLocaleDateString('de-DE',{weekday:'short'}).slice(0,2)}</span>
+      <span class="wd-tag">${w?esc(w.dayName):st?STATUS_TAG[st]:''}</span></button>`;
+  }).join('');
+  if(moving())$('woDays').querySelectorAll('.dcol i').forEach((el,i)=>el.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:700,delay:i*50,easing:SOFT,fill:'backwards'}));
+
+  renderMuscleMap(cur);
+
+  // Trainings der Woche
+  $('woList').innerHTML=cur.ws.length?cur.ws.map(w=>{
+    const sets=setsOfW(w.id).filter(work), m=durMin(w);
+    return `<button class="list-row" type="button" data-cal="${w.date}"><b>${esc(w.dayName)}</b><span>${dayShort(w.date)}${m>=1?' · ⏱ '+durTxt(m):''} · ${plural(sets.length,'Satz','Sätze')} · ${kg(sets.reduce((a,x)=>a+x.kg*x.reps,0))}</span><i aria-hidden="true">›</i></button>`;
+  }).join(''):'<p class="hint pad">In dieser Woche kein Training.</p>';
+}
+/* Muskel-Übersicht: wie viele Sätze hat jeder Muskel diese Woche bekommen?
+   Stark trainiert = 1 Satz, leicht mittrainiert = ½ Satz */
+let musSel=null;   // angetippter Muskel
+const MUS_LVL=n=>n<=0?'w0':n<4?'w1':n<10?'w2':'w3';
+function muscleScores(sets){
+  const sc={}, by={};   // by[muskel][übung] = Punkte
+  sets.forEach(x=>Object.entries(exById(x.ex)?.muscles||{}).forEach(([k,v])=>{
+    const pt=v===2?1:.5;sc[k]=(sc[k]||0)+pt;
+    (by[k]=by[k]||{})[x.ex]=(by[k][x.ex]||0)+pt;
+  }));
+  return {sc,by};
+}
+function renderMuscleMap(cur){
+  const {sc,by}=muscleScores(cur.sets);
+  const cls=k=>MUS_LVL(sc[k]||0)+(k===musSel?' sel':'');
+  // Figur nur einmal zeichnen – danach nur die Farben ändern, damit sie weich überblenden
+  if(!$('musMap').querySelector('svg'))$('musMap').innerHTML=figureSVG(cls,{label:'Muskeln dieser Woche'});
+  else $('musMap').querySelectorAll('.mu').forEach(el=>el.setAttribute('class','mu '+cls(el.dataset.mu)));
+  const fmt=n=>kgFmt.format(n);
+  if(musSel){
+    const ex=Object.entries(by[musSel]||{}).sort((a,b)=>b[1]-a[1]);
+    $('musInfo').innerHTML=`<b>${MUSCLES[musSel]}</b>: ${fmt(sc[musSel]||0)} Sätze${ex.length?' · '+ex.map(([id,n])=>`${esc(exName(id))} ${fmt(n)}`).join(' · '):' – diese Woche nicht trainiert'}`;
+  }else $('musInfo').textContent='Tipp einen Muskel an, um zu sehen, welche Übungen ihn trainiert haben.';
+  // Liste: alle Muskeln mit Sätzen, darunter die nicht trainierten
+  const rows=Object.keys(MUSCLES).filter(k=>sc[k]>0).sort((a,b)=>sc[b]-sc[a]), mx=Math.max(10,...rows.map(k=>sc[k]));
+  const none=Object.keys(MUSCLES).filter(k=>!sc[k]);
+  $('mgBars').innerHTML=(rows.length?rows.map(k=>`<button type="button" class="mg-row ${MUS_LVL(sc[k])}${k===musSel?' sel':''}" data-musel="${k}"><span>${MUSCLES[k]}</span>
+    <div class="mg-track"><i style="--w:${sc[k]/mx*100}%"></i></div><b class="num">${fmt(sc[k])}</b></button>`).join('')
+    :'<p class="hint">In dieser Woche noch keine Sätze.</p>')
+    +(none.length&&rows.length?`<p class="hint">Nicht trainiert: ${none.map(k=>MUSCLES[k]).join(', ')}</p>`:'');
+  if(moving())$('mgBars').querySelectorAll('.mg-track i').forEach((el,i)=>el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:700,delay:i*50,easing:SOFT,fill:'backwards'}));
+}
+// Muskel antippen (auf der Figur oder in der Liste)
+document.addEventListener('click',e=>{
+  const t=e.target.closest('#musMap [data-mu], [data-musel]');if(!t)return;
+  const k=t.dataset.mu||t.dataset.musel;
+  musSel=musSel===k?null:k;
+  renderMuscleMap(weekData(weekStart(woOff)));
+  if(musSel&&moving())document.querySelectorAll(`#musMap .mu[data-mu="${musSel}"]`).forEach(el=>el.animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.35},{transform:'scale(1)'}],{duration:420,easing:SOFT}));
+  if(musSel&&moving())$('musInfo').animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:300,easing:SOFT});
+});
+function woGo(dir){
+  woOff+=dir;renderWoche();
+  if(moving())['woStats','woDays','musMap','mgBars'].forEach(id=>$(id).animate([{opacity:0,transform:`translateX(${dir*24}px)`},{opacity:1,transform:'none'}],{duration:420,easing:SOFT}));
+}
+$('woPrev').addEventListener('click',()=>woGo(-1));
+$('woNext').addEventListener('click',()=>{if(woOff<0)woGo(1)});
 
 /* ---------- Körpergewicht ---------- */
 function renderBody(anim){
@@ -716,7 +874,7 @@ $('bwForm').addEventListener('submit',e=>{
 function renderProg(anim=true){
   if(current!=='fortschritt')return;   // Diagramm nur zeichnen, wenn es sichtbar ist (braucht die Breite)
   const all=datedSets();
-  renderMuscles();renderBody(anim);
+  renderBody(anim);
   renderExFilter(all);
   if(!progEx){
     $('stats').innerHTML='';$('chart').innerHTML='';$('chart')._xy=null;$('chartBox').hidden=true;
@@ -737,6 +895,7 @@ $('aEx').addEventListener('change',()=>{progEx=$('aEx').value;renderProg()});
 let resizeT;window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>renderProg(false),150)});
 
 /* ---------- Pläne bearbeiten ---------- */
+let openPMus=null;   // „Tag-id|Übungs-id“ – bei dieser Übung ist der Muskel-Editor offen
 function renderPlans(){
   $('plans').innerHTML=state.plans.map(p=>`<div class="card plan">
     <div class="plan-head"><label>Name des Plans<input value="${esc(p.name)}" data-pname="${p.id}" maxlength="40"></label>
@@ -744,9 +903,11 @@ function renderPlans(){
     ${p.days.map(d=>`<div class="pday">
       <div class="pday-head"><input value="${esc(d.name)}" data-dname="${p.id}|${d.id}" maxlength="30" aria-label="Name des Tages">
         <button class="icon-btn" type="button" data-ddel="${p.id}|${d.id}" aria-label="Tag ${esc(d.name)} löschen">×</button></div>
-      <ul class="pex">${d.ex.map((id,i)=>`<li><span>${esc(exName(id))}</span>
+      <ul class="pex">${d.ex.map((id,i)=>`<li><button type="button" class="pex-name${openPMus===d.id+'|'+id?' on':''}" data-pmus="${d.id}|${id}" aria-expanded="${openPMus===d.id+'|'+id}">
+          <span>${esc(exName(id))}</span><small data-mus-sum="${id}">${esc(musSummary(exById(id)?.muscles))||'Muskeln eintragen'}</small></button>
         ${i?`<button class="icon-btn" type="button" data-xup="${p.id}|${d.id}|${i}" aria-label="Nach oben">↑</button>`:'<span></span>'}
-        <button class="icon-btn" type="button" data-xdel="${p.id}|${d.id}|${i}" aria-label="${esc(exName(id))} entfernen">×</button></li>`).join('')}</ul>
+        <button class="icon-btn" type="button" data-xdel="${p.id}|${d.id}|${i}" aria-label="${esc(exName(id))} entfernen">×</button></li>
+        ${openPMus===d.id+'|'+id?`<li class="pmus">${musEditor(id)}</li>`:''}`).join('')}</ul>
       <form class="xadd" data-day="${p.id}|${d.id}" autocomplete="off"><input name="ex" list="exNames" maxlength="60" placeholder="Übung hinzufügen" aria-label="Übung zu ${esc(d.name)} hinzufügen"><button class="btn ghost">＋</button></form>
     </div>`).join('')}
     <button class="btn ghost" type="button" data-dadd="${p.id}">＋ Tag hinzufügen</button>
@@ -775,14 +936,16 @@ $('plans').addEventListener('change',e=>{
 $('plans').addEventListener('submit',e=>{
   const f=e.target.closest('.xadd');if(!f)return;
   e.preventDefault();
-  const key=f.dataset.day, {d}=planDay(key), id=exId(f.ex.value);
+  const key=f.dataset.day, {d}=planDay(key), known=isKnownEx(f.ex.value), id=exId(f.ex.value);
   if(!id){shake(f.ex);return}
   const isNew=!d.ex.includes(id);
   if(isNew)d.ex.push(id);
+  if(!known)openPMus=d.id+'|'+id;   // ganz neue Übung → Muskel-Editor gleich öffnen
   renderAll();save();
   const form=document.querySelector(`.xadd[data-day="${key}"]`);
-  if(isNew)rise([form?.previousElementSibling?.lastElementChild],0,8);
-  form?.querySelector('input').focus(); // gleich die nächste eintippen
+  if(isNew)rise([...form.previousElementSibling.querySelectorAll(`[data-pmus="${d.id}|${id}"], .pmus`)].map(el=>el.closest('li')),0,8);
+  if(known)form?.querySelector('input').focus(); // gleich die nächste eintippen
+  else{figIntro(document.querySelector('.pmus'));toast('💪 Tipp auf der Figur an, welche Muskeln die Übung trainiert')}
 });
 
 // Element erst weich ausblenden, dann die eigentliche Änderung ausführen
@@ -793,16 +956,21 @@ function leave(el,done){
 
 /* ---------- Ein Klick-Empfänger für alle Knöpfe in den Listen ---------- */
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-start],[data-del],[data-cal],[data-date],[data-edit],[data-wdel],[data-prog],[data-pdel],[data-ddel],[data-dadd],[data-xdel],[data-xup],[data-mark],[data-backfill],[data-set],[data-copy],[data-opts],[data-unswap],[data-bwdel]');
+  const b=e.target.closest('[data-start],[data-del],[data-cal],[data-date],[data-edit],[data-wdel],[data-prog],[data-pdel],[data-ddel],[data-dadd],[data-xdel],[data-xup],[data-mark],[data-backfill],[data-set],[data-copy],[data-opts],[data-unswap],[data-bwdel],[data-pmus]');
   if(!b)return;
   const ds=b.dataset;
   if(ds.start){
-    if(state.session?.dayId!==ds.start||state.session?.date!==today()){stopRest();editSet=openOpts=null;state.session={planId:activePlan().id,dayId:ds.start,date:today()}}
+    if(state.session?.dayId!==ds.start||state.session?.date!==today()){
+      if(state.session?.start&&!confirm('Es läuft noch ein Training. Trotzdem ein neues beginnen?\n\nDas laufende wird ohne Endzeit gespeichert.'))return;
+      stopRest();editSet=openOpts=null;state.session={planId:activePlan().id,dayId:ds.start,date:today()}}
     save();
     // Kachel leuchtet kurz auf und hebt sich, dann geht's ins Training
     if(moving()){b.classList.add('launch');setTimeout(()=>location.hash='#einheit',280)}else location.hash='#einheit';
     return;
   }
+  if(ds.pmus){openPMus=openPMus===ds.pmus?null:ds.pmus;renderPlans();
+    const ed=document.querySelector('.pmus');if(ed&&moving())ed.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:350,easing:SOFT});
+    figIntro(ed);return}
   if(ds.set){editSet=editSet===ds.set?null:ds.set;renderSession();   // Satz antippen = ändern (nochmal antippen = abbrechen)
     if(editSet)document.querySelector(`.set-form[data-edit-set="${editSet}"] [name=kg]`)?.focus();return}
   if(ds.copy){
@@ -815,8 +983,9 @@ document.addEventListener('click',e=>{
     document.querySelectorAll(`.set-form[data-ex="${ds.copy}"]`).forEach(f=>pop(f.closest('.ex-card').querySelector('.sets')));
     toast(`↺ ${plural(list.length,'Satz','Sätze')} übernommen – antippen zum Anpassen`);return;
   }
-  if(ds.opts){openOpts=openOpts===ds.opts?null:ds.opts;renderSession();
-    const box=document.querySelector('.ex-opts');if(box&&moving())box.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:350,easing:SOFT});return}
+  if(ds.opts){openOpts=openOpts===ds.opts?null:ds.opts;musForce=null;renderSession();
+    const box=document.querySelector('.ex-opts');if(box&&moving())box.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:350,easing:SOFT});
+    figIntro(box);return}
   if(ds.unswap){delete state.session.swap?.[ds.unswap];renderAll();save();return}
   if(ds.bwdel){leave(b.closest('.chip'),()=>{snapshot();state.body=state.body.filter(x=>x.date!==ds.bwdel);renderAll();save()});return}
   if(ds.del){if(editSet===ds.del)editSet=null;leave(b.closest('.set'),()=>{snapshot();state.sets=state.sets.filter(s=>s.id!==ds.del);dropEmptyWorkouts();renderAll();save()});return}
@@ -861,12 +1030,13 @@ document.addEventListener('click',e=>{
 function renderAll(){
   $('exNames').innerHTML=state.exercises.map(e=>`<option value="${esc(e.name)}">`).join('');
   renderHome();renderSession();renderCal();renderPlans();renderBackup();renderProg(false);
+  if(current==='woche')renderWoche();
 }
 
 /* ---------- Bereiche: #training, #einheit, #kalender, #fortschritt, #plaene ---------- */
-const VIEWS=['training','einheit','plaene','kalender','fortschritt'];
-const TAB={training:'training',einheit:'training',plaene:'training',kalender:'kalender',fortschritt:'fortschritt'};
-const TABS=['training','kalender','fortschritt'];
+const VIEWS=['training','einheit','plaene','kalender','woche','fortschritt'];
+const TAB={training:'training',einheit:'training',plaene:'training',kalender:'kalender',woche:'woche',fortschritt:'fortschritt'};
+const TABS=['training','kalender','woche','fortschritt'];
 let current=null;
 function route(){
   let v=location.hash.slice(1);
@@ -881,9 +1051,11 @@ function route(){
   if(v==='training')renderHome();
   if(v==='einheit')renderSession();
   if(v==='kalender')renderCal();
+  if(v==='woche')renderWoche();
   if(v==='fortschritt')renderProg(true);
   if(prev===v)return;
   window.scrollTo(0,0);
+  if(v==='woche')figIntro($('musMap'));
   // Neuer Bereich: kommt aus der Richtung, in der er liegt; die Karten gleiten nacheinander herein
   const sec=$('v-'+v);
   if(prev&&moving()){
@@ -944,7 +1116,9 @@ function cleanImport(b){
   const str=(v,n)=>String(v??'').trim().slice(0,n);
   const isDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(v);
   const exercises=b.exercises.filter(e=>e&&e.id&&str(e.name,60)).map(e=>{
-    const x={id:String(e.id),name:str(e.name,60),group:GROUPS.includes(e.group)?e.group:e.group===undefined?guessGroup(str(e.name,60)):''};
+    const x={id:String(e.id),name:str(e.name,60),muscles:{}};
+    if(e.muscles&&typeof e.muscles==='object')Object.entries(e.muscles).forEach(([k,v])=>{if(MUSCLES[k]&&(v===1||v===2))x.muscles[k]=v});
+    else x.muscles=GROUP_TO_MUSCLES[e.group]?{...GROUP_TO_MUSCLES[e.group]}:guessMuscles(x.name);
     if(str(e.note,200))x.note=str(e.note,200);
     const t=e.target,n=+t?.sets,lo=+t?.lo,hi=+t?.hi;
     if(n>=1&&n<=20&&lo>=1&&hi>=lo&&hi<=100)x.target={sets:n,lo,hi};
@@ -954,13 +1128,14 @@ function cleanImport(b){
   const plans=(b.plans||[]).filter(p=>p&&p.id).map(p=>({id:String(p.id),name:str(p.name,40)||'Plan',
     days:(p.days||[]).filter(d=>d&&d.id).map(d=>({id:String(d.id),name:str(d.name,30)||'Tag',ex:(d.ex||[]).map(String).filter(id=>ex.has(id))}))}));
   const workouts=b.workouts.filter(w=>w&&w.id&&isDay(w.date)).map(w=>({id:String(w.id),date:w.date,
-    planId:String(w.planId??''),dayId:String(w.dayId??''),planName:str(w.planName,40),dayName:str(w.dayName,30)||'Training'}));
+    planId:String(w.planId??''),dayId:String(w.dayId??''),planName:str(w.planName,40),dayName:str(w.dayName,30)||'Training',
+    ...(+w.start>0&&+w.end>=+w.start?{start:+w.start,end:+w.end}:+w.start>0?{start:+w.start}:{})}));
   const wids=new Set(workouts.map(w=>w.id));
   const sets=b.sets.map(s=>({id:String(s?.id||uid()),wid:String(s?.wid),ex:String(s?.ex),kg:num(s?.kg),reps:parseInt(s?.reps,10),t:+s?.t||0,...(s?.warm?{warm:true}:{})}))
     .filter(s=>wids.has(s.wid)&&ex.has(s.ex)&&!isNaN(s.kg)&&s.reps>=1);
   const body=[...new Map((b.body||[]).filter(x=>x&&isDay(x.date)&&num(x.kg)>0).map(x=>[x.date,{date:x.date,kg:num(x.kg)}])).values()];
   const r=parseInt(b.settings?.rest,10);
-  const settings={rest:r>=0&&r<=600?r:90,warm:!!b.settings?.warm};
+  const settings={rest:r>=0&&r<=600?r:90,warm:!!b.settings?.warm,showMus:!!b.settings?.showMus};
   const marks={};
   Object.entries(b.marks||{}).forEach(([d,m])=>{if(isDay(d)&&(m==='rest'||m==='skip'))marks[d]=m});
   const since=isDay(b.since)?b.since:(workouts.map(w=>w.date).sort()[0]||today());
@@ -996,7 +1171,12 @@ function load(){
       if(!saved.since)state.since=state.workouts.map(w=>w.date).sort()[0]||today();
       if(!saved.marks)state.marks={};
       // ältere Daten: Muskelgruppe raten, Einstellungen ergänzen
-      state.exercises.forEach(e=>{if(e.group===undefined)e.group=guessGroup(e.name)});
+      // ältere Daten: Muskeln aus dem Namen (oder der früheren Muskelgruppe) ableiten
+      state.exercises.forEach(e=>{
+        if(!e.muscles){const g=guessMuscles(e.name);e.muscles=Object.keys(g).length?g:{...(GROUP_TO_MUSCLES[e.group]||{})}}
+        else Object.keys(e.muscles).forEach(k=>{if(!MUSCLES[k])delete e.muscles[k]});   // nicht mehr vorhandene Muskeln weg
+        delete e.group;
+      });
       state.settings={...blank().settings,...saved.settings};
       setS('');return true;
     }
@@ -1007,7 +1187,8 @@ function load(){
 
 /* ---------- Start ---------- */
 // Beim allerersten Öffnen: beide Vorlagen als fertige Pläne anlegen
-if(!load()){addPlan('ppl');addPlan('ul');state.activePlan=state.plans[0].id;save()}
+if(!load()){addPlan('ppl');addPlan('ul');state.activePlan=state.plans[0].id}
+save();   // auch umgestellte ältere Daten gleich sichern
 route();
 renderAll();
 tickRest();   // lief beim Schließen noch eine Pause? → weiterlaufen lassen
