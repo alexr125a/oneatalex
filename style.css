@@ -1,7 +1,9 @@
 /* Aussehen der One@Alex-Startseite – gleiche Farben und Schrift wie im Fixkosten Optimierer,
    damit sich alles wie eine App anfühlt. Jedes Tool hat zusätzlich sein eigenes style.css. */
 /* Immer dunkel: Schwarz mit orangen Akzenten */
-:root{--soft:cubic-bezier(.22,1,.36,1);color-scheme:dark;--bg:#0a0a0a;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2a2a2a;--card:#151515;--accent:#ff6b00;--accent-ink:#ff8a3d;--on-accent:#1a1206}
+:root{--soft:cubic-bezier(.22,1,.36,1);color-scheme:dark;--bg:#0a0a0a;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2a2a2a;--card:#151515;--accent:#ff6b00;--accent-ink:#ff8a3d;--on-accent:#1a1206;--hi:#ffffff0d;--shade:#000c}
+/* Heller Modus (in den Einstellungen des Trainingstrackers wählbar, gilt für alle Tools) */
+:root[data-theme=light]{color-scheme:light;--bg:#f4f4f1;--ink:#161616;--mute:#6a6a66;--line:#e0e0dc;--card:#fff;--accent-ink:#c94f00;--hi:#fff;--shade:rgb(0 0 0 / .16)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;
   /* dezenter oranger Schimmer oben links – wie im Fixkosten Optimierer */
@@ -14,7 +16,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,syste
   padding:clamp(20px,3.5vw,28px);border:1px solid var(--line);border-radius:22px;
   /* sanftes oranges Leuchten oben rechts, darunter die Kartenfarbe */
   background:radial-gradient(120% 140% at 100% 0%,rgb(255 107 0 / .22),transparent 55%),var(--card);
-  box-shadow:inset 0 1px 0 #ffffff0d,0 12px 32px -12px #000c}
+  box-shadow:inset 0 1px 0 var(--hi),0 12px 32px -12px var(--shade)}
 /* dünne orange Linie an der Oberkante der Karte */
 .hero::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.7}
 h1{margin:0;font-size:clamp(28px,4.5vw,38px);font-weight:500;letter-spacing:-.02em;line-height:1}

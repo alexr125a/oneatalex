@@ -2,10 +2,12 @@
    Farben: Orange ist die Akzentfarbe (Knöpfe, Schalter, monatliche Kosten),
    Türkis/Violett für vierteljährlich/jährlich, Grün für Ersparnis. Schrift: Figtree.
    Aufbau: Kopf, darunter zwei Spalten (Liste | Ergebnis), unter 900px gestapelt, ganz unten „Daten sichern“. */
-/* Immer dunkel (wie One@Alex): color-scheme:dark sorgt dafür, dass überall die dunkle Farbe aus light-dark(hell,dunkel) genommen wird */
+/* Standard dunkel (wie One@Alex): color-scheme:dark sorgt dafür, dass überall die dunkle Farbe aus light-dark(hell,dunkel) genommen wird */
 :root{color-scheme:dark;--bg:#0a0a0a;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2a2a2a;--card:#151515;--accent:#ff6b00;--accent-ink:light-dark(#c2410c,#ff8a3d);--on-accent:#1a1206;--teal:#0ea5a4;--violet:#7c4dff;--red:#e6261f;--green:#00a05a}
 /* --accent = Orange für Flächen · --accent-ink = Orange für Schrift (dunkler, damit gut lesbar) · --on-accent = Schrift auf orangen Knöpfen */
 :root[data-theme=dark]{color-scheme:dark}
+/* Heller Modus (Einstellungen im Trainingstracker, gilt für ganz One@Alex) – light-dark() nimmt dann überall die helle Farbe */
+:root[data-theme=light]{color-scheme:light;--bg:#f4f4f1;--ink:#161616;--mute:#6a6a66;--line:#e0e0dc;--card:#fff}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important} /* „hidden“ gewinnt immer – auch gegen display:flex */
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -99,7 +101,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .back:hover svg{transform:translateX(-3px)} /* Pfeil zuckt beim Drüberfahren kurz nach links */
 /* Zurück zu One@Alex: schlichte Pille mit dem App-Symbol, Pfeil gleitet beim Drüberfahren nach links */
 .home-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 10px;border:1px solid var(--line);border-radius:999px;
-  background:rgb(21 21 21 / .75);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;
+  background:light-dark(rgb(255 255 255 / .92),rgb(21 21 21 / .92));color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;
   transition:border-color .25s,transform .2s}
 .home-btn svg{width:14px;height:14px;flex:none;color:var(--mute);transition:transform .3s cubic-bezier(.22,1,.36,1),color .25s}
 .home-btn img{width:24px;height:24px;border-radius:7px;flex:none}

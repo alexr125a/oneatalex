@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="One@Alex">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a0a0a">
+<script src="../theme.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -23,7 +24,8 @@
   <div class="top-row">
     <!-- Zurück zur Startseite von One@Alex -->
     <a class="home-btn" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="../icon.svg" alt="" width="24" height="24">One@Alex</a>
-    <p class="status"><span id="saveState"></span><button id="undo" type="button" hidden>Rückgängig</button></p>
+    <p class="status"><span id="saveState"></span><button id="undo" type="button" hidden>Rückgängig</button>
+      <button class="gear" id="setBtn" type="button" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></p>
   </div>
   <h1><img class="logo" src="logo.svg" alt="" width="44" height="44">Trainingstracker</h1>
 
@@ -44,6 +46,9 @@
   <!-- Diese Woche: Mo–So als Punkte (Training / Ruhetag / ausgelassen) und zwei Kennzahlen -->
   <!-- Läuft gerade ein Training? Dann oben ein Hinweis zum Weitermachen -->
   <a class="card live" id="live" href="#einheit" hidden></a>
+
+  <!-- Erinnerung: lange keine Sicherungsdatei mehr angelegt -->
+  <div class="card bk-remind" id="bkRemind" hidden></div>
 
   <div class="card week" id="week"></div>
 
@@ -251,6 +256,43 @@
     <button type="button" class="btn" value="yes" id="askYes">OK</button>
   </div>
 </dialog>
+
+<!-- Einstellungen (Zahnrad oben rechts) -->
+<dialog class="sheet" id="setDlg" aria-labelledby="setTitle">
+  <div class="sheet-head"><h2 id="setTitle">Einstellungen</h2><button type="button" class="btn ghost sheet-x" data-close>Fertig</button></div>
+
+  <h3 class="set-h">Darstellung <small>gilt für ganz One@Alex · Auto = wie am iPhone eingestellt</small></h3>
+  <div class="range theme-seg" role="group" aria-label="Darstellung">
+    <button type="button" data-theme-set="dark">Dunkel</button>
+    <button type="button" data-theme-set="light">Hell</button>
+    <button type="button" data-theme-set="auto">Auto</button>
+  </div>
+
+  <h3 class="set-h">Training</h3>
+  <label class="set-row"><span>Bildschirm anlassen<small id="wakeHint">solange ein Training läuft</small></span>
+    <span class="switch"><input type="checkbox" data-setting="wake"></span></label>
+  <label class="set-row"><span>Pause nach jedem Satz</span>
+    <select data-setting="rest">
+      <option value="0">aus</option><option value="30">0:30</option><option value="45">0:45</option><option value="60">1:00</option>
+      <option value="90">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option>
+      <option value="240">4:00</option><option value="300">5:00</option></select></label>
+  <label class="set-row"><span>Gewicht bei − / +<small>Schritt pro Tipp</small></span>
+    <select data-setting="step"><option value="1">1 kg</option><option value="1.25">1,25 kg</option><option value="2.5">2,5 kg</option><option value="5">5 kg</option></select></label>
+  <label class="set-row"><span>Aufwärmsätze mittracken</span><span class="switch"><input type="checkbox" data-setting="warm"></span></label>
+  <label class="set-row"><span>Muskel-Figur im Training zeigen<small>unter „⋯“ bei jeder Übung</small></span><span class="switch"><input type="checkbox" data-setting="showMus"></span></label>
+
+  <h3 class="set-h">Pausenende &amp; Rückmeldung</h3>
+  <label class="set-row"><span>Vibration</span><span class="switch"><input type="checkbox" data-setting="vib"></span></label>
+  <label class="set-row"><span>Ton<small>nur hörbar, wenn das iPhone nicht stumm ist</small></span><span class="switch"><input type="checkbox" data-setting="sound"></span></label>
+
+  <h3 class="set-h">Sicherung</h3>
+  <label class="set-row"><span>Erinnern, wenn keine Sicherung seit</span>
+    <select data-setting="bkDays"><option value="0">nie erinnern</option><option value="7">1 Woche</option><option value="14">2 Wochen</option><option value="30">1 Monat</option></select></label>
+  <button type="button" class="btn ghost wide" data-backup-now>Jetzt sichern</button>
+</dialog>
+
+<!-- Zusammenfassung nach „Training beenden“ -->
+<dialog class="ask sum" id="sumDlg" aria-labelledby="sumTitle"></dialog>
 
 <!-- kurze Meldung unten, z. B. bei einem neuen Bestwert -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

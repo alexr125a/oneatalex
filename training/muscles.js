@@ -55,34 +55,52 @@ const FIG={
 // feine Linien (Sixpack: 2 Linien = 3 Reihen) – nur Deko
 const FIG_LINES={front:'M86,141 H98 M85,162 H98',back:''};
 
-/* Weiche Kanten: Jede Fläche wird leicht geschrumpft (→ feine Lücke zum Nachbarn),
-   weichgezeichnet und wieder scharf geschnitten – so werden alle Ecken rund. */
-const FIG_FILTER=`<filter id="musSoft" x="-15%" y="-15%" width="130%" height="130%">
-  <feMorphology in="SourceAlpha" operator="erode" radius=".7" result="e"/>
-  <feGaussianBlur in="e" stdDeviation="1.7" result="b"/>
-  <feComponentTransfer in="b" result="m"><feFuncA type="linear" slope="14" intercept="-6"/></feComponentTransfer>
-  <feComposite in="SourceGraphic" in2="m" operator="in"/></filter>`;
+/* Weiche Kanten – schnell gemacht:
+   Früher lag auf jeder der ~70 Flächen ein eigener Weichzeichner-Filter, den das Handy bei jeder Farbänderung
+   und Animation neu berechnen musste. Jetzt wird EINMAL eine Maske gebaut: alle Flächen weiß, leicht geschrumpft
+   (→ feine Lücke zum Nachbarn), weichgezeichnet und wieder scharf geschnitten (→ runde Ecken).
+   Diese Maske liegt als Bild über der Figur – der Browser rechnet sie nur einmal aus und merkt sie sich.
+   Die Figur selbst sind dann nur noch einfache, einfarbige Flächen. */
+const FIG_VIEW='30 4 340 444';
+const figHalf=(side,dx,paint)=>{
+  const half=FIG[side].map(([k,d])=>paint(k,d)).join('');
+  return `<g transform="translate(${dx},0)">${half}<g transform="translate(200,0) scale(-1,1)">${half}</g>`;
+};
+(function figMask(){
+  const filter=`<filter id="s" x="-15%" y="-15%" width="130%" height="130%">
+    <feMorphology in="SourceAlpha" operator="erode" radius=".7" result="e"/>
+    <feGaussianBlur in="e" stdDeviation="1.7" result="b"/>
+    <feComponentTransfer in="b"><feFuncA type="linear" slope="14" intercept="-6"/></feComponentTransfer></filter>`;
+  const white=(k,d)=>`<path d="${d}" fill="#fff" filter="url(#s)"/>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${FIG_VIEW}" width="680" height="888"><defs>${filter}</defs>`
+    +figHalf('front',0,white)+'</g>'+figHalf('back',170,white)+'</g>'
+    +`<rect x="30" y="426" width="340" height="22" fill="#fff"/></svg>`;   // Platz für „Vorne“/„Hinten“
+  const url=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  const st=document.createElement('style');
+  st.textContent=`.fig{-webkit-mask:${url} 0 0/100% 100% no-repeat;mask:${url} 0 0/100% 100% no-repeat}`;
+  document.head.append(st);
+})();
 
 // Figur als SVG. cls(key) liefert die Klasse für jeden Muskel (z. B. „l2“ = stark)
 function figureSVG(cls,opts={}){
-  const view=(side,dx)=>{
-    const half=FIG[side].map(([k,d])=>k?`<path class="mu ${cls(k)}" data-mu="${k}" d="${d}" filter="url(#musSoft)"><title>${MUSCLES[k]}</title></path>`
-      :`<path class="nb" d="${d}" filter="url(#musSoft)"/>`).join('')
-      +(FIG_LINES[side]?`<path class="ln" d="${FIG_LINES[side]}"/>`:'');
-    return `<g transform="translate(${dx},0)">${half}<g transform="translate(200,0) scale(-1,1)">${half}</g>
-      <text class="fig-lbl" x="100" y="440" text-anchor="middle">${side==='front'?'Vorne':'Hinten'}</text></g>`;
-  };
-  return `<svg class="fig${opts.small?' small':''}" viewBox="30 4 340 444" role="img" aria-label="${opts.label||'Muskel-Figur'}"><defs>${FIG_FILTER}</defs>${view('front',0)}${view('back',170)}</svg>`;
+  const paint=(k,d)=>k?`<path class="mu ${cls(k)}" data-mu="${k}" d="${d}"><title>${MUSCLES[k]}</title></path>`:`<path class="nb" d="${d}"/>`;
+  const view=(side,dx)=>figHalf(side,dx,paint)
+    +(FIG_LINES[side]?`<path class="ln" d="${FIG_LINES[side]}"/><path class="ln" transform="translate(200,0) scale(-1,1)" d="${FIG_LINES[side]}"/>`:'')
+    +`<text class="fig-lbl" x="100" y="440" text-anchor="middle">${side==='front'?'Vorne':'Hinten'}</text></g>`;
+  return `<svg class="fig${opts.small?' small':''}" viewBox="${FIG_VIEW}" role="img" aria-label="${opts.label||'Muskel-Figur'}">${view('front',0)}${view('back',170)}</svg>`;
 }
 
-// Figur weich einblenden: Flächen erscheinen von oben nach unten nacheinander
+// Figur weich einblenden – als Ganzes (das kann das Handy direkt über den Grafikchip abspielen)
 function figIntro(box){
   if(!box||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  box.querySelectorAll('.fig .mu, .fig .nb').forEach(el=>{
-    const i=[...el.parentNode.children].indexOf(el);
-    el.animate([{opacity:0,transform:'translateY(8px) scale(.9)'},{opacity:1,transform:'none'}],
-      {duration:600,delay:60+i*28,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});
-  });
+  box.querySelectorAll('.fig').forEach(el=>el.animate([{opacity:0,transform:'translateY(12px) scale(.97)'},{opacity:1,transform:'none'}],
+    {duration:550,easing:'cubic-bezier(.22,1,.36,1)'}));
+}
+
+// Kurzes Aufleuchten eines Muskels nach dem Antippen (nur Helligkeit, keine Bewegung – die Maske bleibt passend)
+function musFlash(els){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  els.forEach(el=>el.animate([{opacity:.35},{opacity:1}],{duration:380,easing:'ease-out'}));
 }
 
 /* Welche Übung trainiert welche Muskeln? Bekannte Namen werden hier erkannt (Reihenfolge wichtig:

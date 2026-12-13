@@ -87,13 +87,15 @@ const TEMPLATES={
    exercises bekommen dazu: muscles {muskel: 1 = leicht | 2 = stark} (siehe muscles.js), note (Notiz), target {sets, lo, hi} (Ziel z. B. 3 × 8–10)
    sets:      warm:true = Aufwärmsatz – zählt nicht in Statistik, Volumen und Bestwert
    body:      Körpergewicht [{date, kg}]
-   settings:  {rest: Pausenzeit in Sekunden (0 = aus), warm: Aufwärmsätze tracken ja/nein, showMus: Muskel-Figur im Training offen}
+   settings:  {rest: Pausenzeit in Sekunden (0 = aus), warm: Aufwärmsätze tracken ja/nein, showMus: Muskel-Figur im Training offen,
+               wake: Bildschirm im Training anlassen, vib/sound: Vibration/Ton, step: kg pro Tipp auf − / +,
+               bkDays: an Sicherung erinnern nach X Tagen (0 = nie), bkSnooze: Erinnerung „später“ bis Datum}
    marks:     Tage ohne Training, von Hand festgelegt: {"2026-12-10":"rest" oder "skip"}
    since:     ab diesem Tag werden leere Tage automatisch als Ruhetag gezeigt (= erster Start)
    workouts bekommen start/end (Zeitstempel), wenn das Training über „Training starten“ lief
    session:   gerade geöffnetes Training {planId, dayId, date, start, swap:{alt:neu}, rest:{end,dur}} oder null */
 let state=blank();
-function blank(){return {exercises:[],plans:[],activePlan:null,workouts:[],sets:[],marks:{},since:today(),body:[],settings:{rest:90,warm:false,showMus:false},session:null}}
+function blank(){return {exercises:[],plans:[],activePlan:null,workouts:[],sets:[],marks:{},since:today(),body:[],settings:{rest:90,warm:false,showMus:false,wake:true,vib:true,sound:true,step:2.5,bkDays:14,bkSnooze:''},session:null}}
 const work=s=>!s.warm;   // Arbeitssatz = kein Aufwärmsatz
 
 
@@ -129,10 +131,9 @@ document.addEventListener('click',e=>{
   const k=t.dataset.mu, m=ex.muscles=ex.muscles||{}, lv=(m[k]||0)+1;
   if(lv>2)delete m[k];else m[k]=lv;
   // nur diese Figur neu einfärben, nicht alles neu zeichnen
-  box.querySelectorAll(`.mu[data-mu="${k}"]`).forEach(el=>{
-    el.setAttribute('class','mu l'+(m[k]||0));
-    if(moving())el.animate([{transform:'scale(1)'},{transform:'scale(1.14)',offset:.35},{transform:'scale(1)'}],{duration:420,easing:SOFT});
-  });
+  const els=box.querySelectorAll(`.mu[data-mu="${k}"]`);
+  els.forEach(el=>el.setAttribute('class','mu l'+(m[k]||0)));
+  musFlash(els);
   box.querySelector('.mus-chips').innerHTML=musChips(m);
   document.querySelectorAll(`[data-mus-sum="${ex.id}"]`).forEach(el=>el.textContent=musSummary(m)||'Muskeln eintragen');
   buzz();save();
@@ -221,7 +222,7 @@ function renderWeek(){
 }
 
 function renderHome(){
-  renderWeek();updateClock();
+  renderWeek();updateClock();renderRemind();
   const p=activePlan();
   $('planSel').innerHTML=state.plans.map(x=>`<option value="${x.id}"${x===p?' selected':''}>${esc(x.name)}</option>`).join('');
   if(!p){$('dayTiles').innerHTML=`<div class="card empty">${EMPTY_ICO}<b>Noch kein Plan</b><p>Leg unter „Pläne bearbeiten“ einen Plan an – z. B. aus einer Vorlage.</p></div>`}
@@ -313,11 +314,16 @@ function exCard(id,sets,before){
     ${t?`<p class="goal"><span class="pill">Ziel ${t.sets} × ${range(t)}</span>${up!=null&&!workDone.length?`<span class="up">💪 Ziel geschafft – heute ${kg(up)}!</span>`:''}</p>`:''}
     ${sets.length?`<ol class="sets">${sets.map(x=>`<li class="set num${x.warm?' warm':''}${x.id===editSet?' editing':''}" data-set="${x.id}" title="Antippen zum Ändern"><i>${x.warm?'A':++n}</i>${setTxt(x)}<button type="button" data-del="${x.id}" aria-label="Satz löschen">×</button></li>`).join('')}</ol>`:''}
     ${!sets.length&&last.length?`<button type="button" class="btn ghost copy" data-copy="${id}">↺ Sätze vom letzten Mal übernehmen</button>`:''}
-    <form class="set-form${state.settings.warm?' has-warm':''}" data-ex="${id}"${editing?` data-edit-set="${editing.id}"`:''} autocomplete="off">
-      ${state.settings.warm?`<label class="warm-tg" title="Aufwärmsatz"><input type="checkbox" name="warm"${warmOn?' checked':''}><span>A</span></label>`:''}
-      <input name="kg" inputmode="decimal" placeholder="kg" aria-label="Gewicht in kg" value="${hint?String(hint.kg).replace('.',','):''}"><span>×</span>
-      <input name="reps" inputmode="numeric" placeholder="Wdh." aria-label="Wiederholungen" value="${hint?hint.reps:''}">
-      <button class="btn">${editing?'✓ Ändern':'＋ Satz'}</button>
+    <form class="set-form" data-ex="${id}"${editing?` data-edit-set="${editing.id}"`:''} autocomplete="off">
+      <div class="stp"><button type="button" data-stp="kg|-1" aria-label="Gewicht weniger">−</button>
+        <input name="kg" inputmode="decimal" placeholder="kg" aria-label="Gewicht in kg" value="${hint?String(hint.kg).replace('.',','):''}">
+        <button type="button" data-stp="kg|1" aria-label="Gewicht mehr">+</button></div>
+      <span class="x">×</span>
+      <div class="stp"><button type="button" data-stp="reps|-1" aria-label="Eine Wiederholung weniger">−</button>
+        <input name="reps" inputmode="numeric" placeholder="Wdh." aria-label="Wiederholungen" value="${hint?hint.reps:''}">
+        <button type="button" data-stp="reps|1" aria-label="Eine Wiederholung mehr">+</button></div>
+      <div class="sf-row">${state.settings.warm?`<label class="warm-tg" title="Aufwärmsatz"><input type="checkbox" name="warm"${warmOn?' checked':''}><span>A</span></label>`:''}
+        <button class="btn">${editing?'✓ Ändern':'＋ Satz'}</button></div>
     </form>
     ${openOpts===id?exOpts(id,e):''}
   </div>`;
@@ -389,11 +395,23 @@ document.addEventListener('submit',e=>{
   // Neuer Bestwert? (nur Arbeitssätze, und nur wenn es schon frühere gab)
   const prev=state.sets.filter(x=>x.ex===form.dataset.ex&&work(x));
   const best=prev.length?Math.max(...prev.map(x=>x.kg)):null;
+  const bodyOnly=prev.length&&best===0&&w8===0, bestReps=bodyOnly?Math.max(...prev.map(x=>x.reps)):null;   // z. B. Klimmzüge ohne Zusatzgewicht
   const set=addSet(form.dataset.ex,w8,reps,warm);
   freshSet=set.id;
   renderAll();save();
   buzz();startRest();
   if(!warm&&best!=null&&w8>best)toast(`<span class="trophy" aria-hidden="true">🏆</span> Neuer Bestwert bei <b>${esc(exName(set.ex))}</b>: ${kg(w8)}`);
+  else if(!warm&&bodyOnly&&reps>bestReps)toast(`<span class="trophy" aria-hidden="true">🏆</span> Neuer Bestwert bei <b>${esc(exName(set.ex))}</b>: ${reps} Wdh.`);
+});
+// − / + neben kg und Wdh.: Gewicht in Schritten (Einstellungen, Standard 2,5 kg), Wiederholungen in 1er-Schritten
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-stp]');if(!b)return;
+  const [name,dir]=b.dataset.stp.split('|'), inp=b.closest('form').elements[name];
+  const step=name==='kg'?state.settings.step:1;
+  let v=name==='kg'?num(inp.value):parseInt(inp.value,10);if(isNaN(v))v=0;
+  v=Math.max(name==='kg'?0:1,Math.round((v+(+dir)*step)*100)/100);
+  inp.value=name==='kg'?String(v).replace('.',','):v;
+  if(moving())inp.animate([{transform:`translateY(${dir>0?-4:4}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:220,easing:SOFT});
 });
 // Falsche Eingabe: Feld wackelt kurz
 function shake(el){
@@ -465,14 +483,43 @@ $('sDone').addEventListener('click',()=>{
   if(w&&s.start){w.start=w.start||s.start;w.end=Date.now()}
   const sets=w?setsOfW(w.id).filter(work):[];
   stopRest();state.session=null;editSet=openOpts=null;save();
-  if(w&&sets.length){
-    // kurze Zusammenfassung
-    const m=durMin(w), vol=sets.reduce((a,x)=>a+x.kg*x.reps,0);
-    toast(`<span class="trophy" aria-hidden="true">💪</span> Geschafft! ${m>=1?durTxt(m)+' · ':''}${plural(sets.length,'Satz','Sätze')} · ${kg(vol)}`);
-  }
   if(d&&state.workouts.some(x=>x.date===d)){calSel=d;calMonth=new Date(parseDay(d).getFullYear(),parseDay(d).getMonth(),1);location.hash='#kalender'}
   else location.hash='#training';
+  if(w&&sets.length)setTimeout(()=>showSummary(w),moving()?350:0);   // nach dem Seitenwechsel
+  updateWake();
 });
+
+/* Zusammenfassung nach „Training beenden“: Dauer, Sätze, Volumen, Vergleich mit dem letzten Mal desselben Tags, neue Bestwerte */
+function showSummary(w){
+  const sets=setsOfW(w.id).filter(work), vol=sets.reduce((a,x)=>a+x.kg*x.reps,0), m=durMin(w);
+  const prevW=state.workouts.filter(x=>x.id!==w.id&&x.dayId===w.dayId&&x.date<w.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const prevVol=prevW?setsOfW(prevW.id).filter(work).reduce((a,x)=>a+x.kg*x.reps,0):0;
+  const pct=prevVol?(vol/prevVol-1)*100:null;
+  const prs=prList(datedSets()).filter(p=>p.date===w.date&&sets.some(x=>x.ex===p.ex));
+  const tile=(lbl,v)=>`<div><b class="num">${v}</b><small>${lbl}</small></div>`;
+  const d=$('sumDlg');
+  d.innerHTML=`<div class="ask-ico sum-ico" aria-hidden="true">💪</div>
+    <h3 id="sumTitle">Geschafft!</h3>
+    <p>${esc(w.dayName)} · ${dayLong(w.date)}</p>
+    <div class="sum-tiles">${tile('Dauer',m>=1?durTxt(m):'–')}${tile('Sätze',sets.length)}${tile('Volumen',tonnes(vol))}</div>
+    ${pct!=null?`<p class="sum-cmp ${trend(pct)}">${pct>=0.5?'▲':pct<=-0.5?'▼':'●'} <b>${pctTxt(pct)}</b> Volumen im Vergleich zum letzten Mal <span>(${dayShort(prevW.date)})</span></p>`
+      :`<p class="sum-cmp">Erstes Training „${esc(w.dayName)}“ – ab dem nächsten Mal siehst du hier den Vergleich.</p>`}
+    ${prs.length?`<div class="sum-prs"><b>${prs.length===1?'Neuer Bestwert':plural(prs.length,'neuer Bestwert','neue Bestwerte')}</b>${prs.slice(0,4).map(p=>`<span>🏆 ${esc(exName(p.ex))} <i class="num">${prTxt(p)}</i></span>`).join('')}</div>`:''}
+    <div class="ask-btns one"><button type="button" class="btn" data-close>Super!</button></div>`;
+  openDlg(d);
+  if(prs.length)buzz(2);
+}
+/* Fenster öffnen/schließen mit Animation – für Einstellungen und Zusammenfassung */
+function openDlg(d){
+  d.classList.remove('out');d.showModal();
+  d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))closeDlg(d)};
+  d.oncancel=e=>{e.preventDefault();closeDlg(d)};
+}
+function closeDlg(d){
+  if(!d.open)return;
+  if(!moving()){d.close();return}
+  d.classList.add('out');setTimeout(()=>{d.close();d.classList.remove('out')},190);
+}
 
 // Trainingsuhr: läuft ab „Training starten“ (bzw. dem ersten Satz) sekundengenau mit
 function updateClock(){
@@ -482,12 +529,29 @@ function updateClock(){
   if(on)el.textContent='⏱ '+clockTxt(Date.now()-s.start);
   // Startknopf nur heute und solange das Training noch nicht läuft
   $('sStart').hidden=!s||on||s.date!==today();
-  $('sDone').textContent=on?'■ Training beenden':'Fertig';
+  const lbl=on?'■ Training beenden':'Fertig';if($('sDone').textContent!==lbl)$('sDone').textContent=lbl;
   $('sDone').classList.toggle('ghost',!on);
   // Hinweis auf der Startseite: „Training läuft“
   const live=$('live'), f=on&&findDay(s.planId,s.dayId);
   live.hidden=!f?.d;
-  if(f?.d)live.innerHTML=`<span class="pulse" aria-hidden="true"></span><div><b>Training läuft · ${esc(f.d.name)}</b><span class="num">${clockTxt(Date.now()-s.start)}</span></div><i aria-hidden="true">Weiter ›</i>`;
+  // nur beim ersten Mal (oder anderem Tag) neu bauen – danach nur die Uhrzeit ändern, sonst startet der Puls-Punkt jede Sekunde neu
+  if(f?.d){
+    if(live.dataset.day!==s.dayId+s.start){live.dataset.day=s.dayId+s.start;live.innerHTML=`<span class="pulse" aria-hidden="true"></span><div><b>Training läuft · ${esc(f.d.name)}</b><span class="num">${clockTxt(Date.now()-s.start)}</span></div><i aria-hidden="true">Weiter ›</i>`;}
+    else live.querySelector('.num').textContent=clockTxt(Date.now()-s.start);
+  }else delete live.dataset.day;
+  updateWake();
+}
+/* Bildschirm anlassen, solange ein Training läuft (Einstellung „Bildschirm anlassen“).
+   Das iPhone gibt die Sperre selbst wieder frei, wenn die App in den Hintergrund geht – beim Zurückkommen holen wir sie neu. */
+let wakeLock=null, wakeBusy=false;
+async function updateWake(){
+  const want=!!(state.settings.wake&&state.session?.start&&!document.hidden);
+  if(!('wakeLock' in navigator)||wakeBusy)return;
+  if(want&&!wakeLock){
+    wakeBusy=true;
+    try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}catch(err){}
+    wakeBusy=false;
+  }else if(!want&&wakeLock){const l=wakeLock;wakeLock=null;l.release().catch(()=>{})}
 }
 setInterval(()=>{if(current==='einheit'||current==='training')updateClock()},1000);
 
@@ -543,6 +607,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){tickRest(
 /* Vibration: Android kann das direkt. Am iPhone (ab iOS 18) klappt nur ein Trick:
    ein unsichtbarer Schalter wird „angetippt“ – das iPhone gibt dabei ein kurzes Klopfen. */
 function buzz(n=1){
+  if(!state.settings.vib)return;
   if(navigator.vibrate&&!/iP(hone|ad)/.test(navigator.userAgent)){navigator.vibrate(n>1?[250,120,250,120,400]:25);return}
   for(let i=0;i<n;i++)setTimeout(()=>{
     const l=document.createElement('label'), c=document.createElement('input');
@@ -560,7 +625,7 @@ function unlockAudio(){   // muss einmal bei einem Tipp passieren, sonst darf di
   }catch(err){}
 }
 function beep(){
-  if(!actx)return;
+  if(!actx||!state.settings.sound)return;
   try{[0,.28,.56].forEach((d,i)=>{
     const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+d;
     o.frequency.value=i===2?1175:880;o.connect(g);g.connect(actx.destination);
@@ -628,7 +693,8 @@ $('calNext').addEventListener('click',()=>{calMonth=new Date(calMonth.getFullYea
 const METRIC={
   max:{name:'Schwerster Satz',hint:'Pro Training der schwerste Satz dieser Übung.'},
   orm:{name:'Geschätztes Maximum',hint:'Was du rechnerisch für 1 Wiederholung schaffen würdest: Gewicht × (1 + Wiederholungen ÷ 30), bester Satz des Tages. So lassen sich Sätze mit unterschiedlich vielen Wiederholungen vergleichen.'},
-  vol:{name:'Volumen',hint:'Pro Training alle Sätze dieser Übung zusammengezählt (Gewicht × Wiederholungen).'}
+  vol:{name:'Volumen',hint:'Pro Training alle Sätze dieser Übung zusammengezählt (Gewicht × Wiederholungen).'},
+  reps:{name:'Meiste Wiederholungen',hint:'Übung ohne Gewicht: pro Training der Satz mit den meisten Wiederholungen.'}
 };
 let progEx=null;
 
@@ -648,10 +714,20 @@ function daily(all,ex,days){
   all.filter(s=>s.ex===ex&&s.date>=from).sort((a,b)=>a.date.localeCompare(b.date)||a.t-b.t)
     .forEach(s=>{if(!by.has(s.date))by.set(s.date,[]);by.get(s.date).push(s)});
   return [...by].map(([date,sets])=>({date,sets,
-    max:Math.max(...sets.map(s=>s.kg)),orm:Math.max(...sets.map(orm)),vol:sets.reduce((a,s)=>a+s.kg*s.reps,0)}));
+    max:Math.max(...sets.map(s=>s.kg)),orm:Math.max(...sets.map(orm)),vol:sets.reduce((a,s)=>a+s.kg*s.reps,0),reps:Math.max(...sets.map(s=>s.reps))}));
 }
 
 function renderStats(all,pts,metric){
+  if(metric==='reps'){   // Übung ohne Gewicht
+    const mine=all.filter(s=>s.ex===progEx), top=mine.reduce((b,s)=>!b||s.reps>b.reps?s:b,null);
+    const first=pts[0], last=pts[pts.length-1], diff=pts.length>1?last.reps-first.reps:null;
+    const tile=(lbl,n,f,sub)=>`<div class="stat"><div class="lbl">${lbl}</div><div class="val num"${n==null?'>–':` data-n="${n}" data-f="${f}">`}</div><div class="sub">${sub}</div></div>`;
+    $('stats').innerHTML=tile('Bestwert',top.reps,'r',dayShort(top.date))+tile('Zuletzt',last?last.reps:null,'r','meiste Wdh. beim letzten Training')
+      +tile('Trainings',pts.length,'int','im Zeitraum')+tile('Veränderung',diff,'d',diff==null?'ab 2 Trainings':'erstes → letztes');
+    const FMT={r:v=>Math.round(v)+' Wdh.',int:v=>String(Math.round(v)),d:v=>(v>=0.5?'▲ +':v<=-0.5?'▼ ':'± ')+Math.round(v)+' Wdh.'};
+    document.querySelectorAll('#stats [data-n]').forEach(el=>countTo(el,+el.dataset.n,FMT[el.dataset.f]));
+    return;
+  }
   const best=all.filter(s=>s.ex===progEx).reduce((b,s)=>!b||s.kg>b.kg?s:b,null);
   const first=pts[0], last=pts[pts.length-1], diff=pts.length>1?last[metric]-first[metric]:null;
   // data-n = Zahl, die hochgezählt wird; data-f = wie sie angezeigt wird
@@ -725,7 +801,7 @@ function drawChart(c,anim){
 function renderChart(anim){
   drawChart({svg:$('chart'),box:$('chartBox'),tip:$('tip'),label:METRIC[chartMetric].name,
     pts:chartPts.map(p=>({...p,v:p[chartMetric]})),empty:'In diesem Zeitraum kein Training mit dieser Übung.',
-    tipHtml:p=>`<span>${dayShort(p.date)}</span><b class="num">${kg(p.v)}</b><span class="num">${p.sets.map(setTxt).join(' · ')}</span>`},anim);
+    tipHtml:p=>`<span>${dayShort(p.date)}</span><b class="num">${chartMetric==='reps'?p.v+' Wdh.':kg(p.v)}</b><span class="num">${p.sets.map(setTxt).join(' · ')}</span>`},anim);
 }
 
 // Antippen / Drüberfahren: nächster Punkt wird hervorgehoben, Details im Kästchen
@@ -838,7 +914,7 @@ document.addEventListener('click',e=>{
   const k=t.dataset.mu||t.dataset.musel;
   musSel=musSel===k?null:k;
   renderMuscleMap(weekData(weekStart(woOff)));
-  if(musSel&&moving())document.querySelectorAll(`#musMap .mu[data-mu="${musSel}"]`).forEach(el=>el.animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.35},{transform:'scale(1)'}],{duration:420,easing:SOFT}));
+  if(musSel)musFlash(document.querySelectorAll(`#musMap .mu[data-mu="${musSel}"]`));
   if(musSel&&moving())$('musInfo').animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:300,easing:SOFT});
 });
 function woGo(dir){
@@ -884,30 +960,37 @@ const kwOf=d=>{const t=parseDay(d);t.setDate(t.getDate()+3-(t.getDay()+6)%7);con
 /* Pro Übung: geschätztes Maximum am Anfang und am Ende des Zeitraums.
    Ab 4 Trainings zählt jeweils das bessere der ersten bzw. letzten zwei – ein schlechter Tag verfälscht so weniger. */
 function strengthList(all){
-  const from=rangeFrom(), by=new Map();
-  all.filter(s=>s.date>=from&&s.kg>0).forEach(s=>{
+  const from=rangeFrom(), inR=all.filter(s=>s.date>=from), by=new Map();
+  // Übungen ganz ohne Gewicht (Klimmzüge, Dips, Liegestütze …) vergleichen die meisten Wiederholungen statt kg
+  const weighted=new Set(inR.filter(s=>s.kg>0).map(s=>s.ex));
+  inR.forEach(s=>{
+    const reps=!weighted.has(s.ex);if(!reps&&!(s.kg>0))return;
     if(!by.has(s.ex))by.set(s.ex,new Map());
-    const d=by.get(s.ex);d.set(s.date,Math.max(d.get(s.date)||0,orm(s)));
+    const d=by.get(s.ex);d.set(s.date,Math.max(d.get(s.date)||0,reps?s.reps:orm(s)));
   });
   const out=[];
   by.forEach((days,ex)=>{
     const pts=[...days].sort((a,b)=>a[0].localeCompare(b[0])).map(x=>x[1]);
     if(pts.length<2)return;
     const k=pts.length>=4?2:1, a=Math.max(...pts.slice(0,k)), b=Math.max(...pts.slice(-k));
-    out.push({ex,a,b,pct:(b/a-1)*100,pts});
+    out.push({ex,a,b,pct:(b/a-1)*100,pts,reps:!weighted.has(ex)});
   });
   return out.sort((x,y)=>y.pct-x.pct);
 }
-// Alle Bestwerte (schwerster Satz einer Übung übertroffen), neueste zuerst – pro Übung und Tag nur einer
+/* Alle Bestwerte, neueste zuerst – pro Übung und Tag nur einer.
+   Bestwert = schwerster Satz übertroffen; bei Übungen bisher ganz ohne Gewicht: mehr Wiederholungen als je zuvor */
 function prList(all){
-  const best=new Map(), out=new Map();
+  const best=new Map(), bestR=new Map(), out=new Map();
   [...all].sort((a,b)=>a.date.localeCompare(b.date)||a.t-b.t).forEach(s=>{
-    const b=best.get(s.ex);
-    if(b!=null&&s.kg>b){const k=s.ex+'|'+s.date, o=out.get(k);out.set(k,{ex:s.ex,date:s.date,kg:s.kg,reps:s.reps,before:o?o.before:b})}
+    const b=best.get(s.ex), r=bestR.get(s.ex), k=s.ex+'|'+s.date, o=out.get(k);
+    if(b!=null&&s.kg>b)out.set(k,{ex:s.ex,date:s.date,kg:s.kg,reps:s.reps,before:o&&!o.bw?o.before:b});
+    else if(b===0&&s.kg===0&&r!=null&&s.reps>r)out.set(k,{ex:s.ex,date:s.date,kg:0,reps:s.reps,before:o?o.before:r,bw:true});
     if(b==null||s.kg>b)best.set(s.ex,s.kg);
+    if(s.kg===0)bestR.set(s.ex,Math.max(r||0,s.reps));
   });
   return [...out.values()].sort((a,b)=>b.date.localeCompare(a.date));
 }
+const prTxt=p=>p.bw?`${p.reps} Wdh.`:setTxt(p);
 // Wie viele Wochen hintereinander mit mindestens einem Training (laufende Woche zählt mit, sobald trainiert)
 function weekStreak(dates){
   const has=off=>{const m=weekStart(off),e=addDays(m,6);return dates.some(d=>d>=m&&d<=e)};
@@ -938,7 +1021,7 @@ function renderOverview(all,anim){
       <div class="pg-big num ${t}" data-pct="${avg}"></div>
       <div class="pg-sub">${t==='t-up'?'stärker':t==='t-down'?'schwächer':'gleich stark'} als ${RANGE_TXT[progRange]}</div>
       <div class="pg-split"><span><b>${n('up')}</b> ▲ stärker</span><span><b>${n('flat')}</b> ● gleich</span><span><b>${n('down')}</b> ▼ schwächer</span></div>
-      <p class="hint">Durchschnitt aus ${plural(list.length,'Übung','Übungen')} (geschätztes Maximum)</p>`;
+      <p class="hint">Durchschnitt aus ${plural(list.length,'Übung','Übungen')} (geschätztes Maximum, ohne Gewicht: Wiederholungen)</p>`;
     countTo($('pgHero').querySelector('[data-pct]'),avg,pctTxt);
   }
 
@@ -955,13 +1038,13 @@ function renderOverview(all,anim){
   document.querySelectorAll('#pgTiles [data-n]').forEach(el=>countTo(el,+el.dataset.n,FMT[el.dataset.f]));
   $('pgPrs').hidden=!(prsOpen&&prsR.length);
   $('pgPrs').innerHTML=`<h3>Neueste Bestwerte</h3>`+prsR.slice(0,5).map(p=>`<button type="button" class="pr-row" data-pgex="${p.ex}">
-      <span class="pr-ico" aria-hidden="true">🏆</span><span><b>${esc(exName(p.ex))}</b><small>${dayShort(p.date)} · vorher ${kg(p.before)}</small></span>
-      <span class="num">${setTxt(p)}</span></button>`).join('');
+      <span class="pr-ico" aria-hidden="true">🏆</span><span><b>${esc(exName(p.ex))}</b><small>${dayShort(p.date)} · vorher ${p.bw?p.before+' Wdh.':kg(p.before)}</small></span>
+      <span class="num">${prTxt(p)}</span></button>`).join('');
 
   // B – Stärker geworden
   const show=upAll?list:list.slice(0,5);
   $('pgUp').innerHTML=list.length?show.map(x=>`<button type="button" class="pg-row" data-pgex="${x.ex}">
-      <span><b>${esc(exName(x.ex))}</b><small class="num">${kg(x.a)} → ${kg(x.b)}</small></span>
+      <span><b>${esc(exName(x.ex))}</b><small class="num">${x.reps?`${x.a} → ${x.b} Wdh.`:`${kg(x.a)} → ${kg(x.b)}`}</small></span>
       ${spark(x.pts)}<span class="pct num ${trend(x.pct)}">${pctTxt(x.pct)}</span></button>`).join('')
       +(list.length>5?`<button type="button" class="pg-more" data-upall>${upAll?'Weniger zeigen':`Alle ${list.length} Übungen zeigen`}</button>`:'')
     :`<p class="hint">Noch kein Vergleich möglich – dafür braucht eine Übung mindestens 2 Trainings im Zeitraum.</p>`;
@@ -1007,7 +1090,10 @@ function renderProg(anim=true){
     return;
   }
   $('chartBox').hidden=false;
-  chartMetric=$('aMetric').value;
+  // Übung immer ohne Gewicht? Dann zählen Wiederholungen – die Auswahl „Wert“ braucht es dann nicht
+  const bodyOnly=!all.some(s=>s.ex===progEx&&s.kg>0);
+  $('aMetric').closest('label').hidden=bodyOnly;
+  chartMetric=bodyOnly?'reps':$('aMetric').value;
   chartPts=daily(all,progEx,progRange);
   $('chartTitle').textContent=`${exName(progEx)} · ${METRIC[chartMetric].name}`;
   $('chartHint').textContent=METRIC[chartMetric].hint+(chartPts.length===1?' Ab dem zweiten Training siehst du hier eine Linie.':'');
@@ -1224,6 +1310,19 @@ function renderBackup(){
   $('bkLast').textContent=last?new Date(last).toLocaleDateString('de-DE'):'noch nie';
 }
 
+// Erinnerung, wenn lange keine Sicherungsdatei angelegt wurde (Einstellungen → Sicherung)
+function renderRemind(){
+  const el=$('bkRemind'), days=state.settings.bkDays;
+  let last=null;try{last=localStorage.getItem(LAST_KEY)}catch(err){}
+  const since=last?Math.floor((Date.now()-new Date(last))/864e5):null;
+  const due=days&&state.workouts.length>=(last?1:3)&&(since==null||since>=days)&&!(state.settings.bkSnooze>today());
+  el.hidden=!due;if(!due)return;
+  el.innerHTML=`<span class="bk-ico" aria-hidden="true">💾</span>
+    <div><b>${since==null?'Noch keine Sicherung':`Letzte Sicherung vor ${since} Tagen`}</b>
+    <span>Deine Trainings liegen nur auf diesem Gerät. Eine Sicherungsdatei schützt sie, falls etwas passiert.</span></div>
+    <div class="bk-acts"><button type="button" class="btn" data-backup-now>Jetzt sichern</button><button type="button" class="txt-btn" data-bk-later>Später</button></div>`;
+}
+
 /* Sicherungsdatei ablegen.
    iPhone/Handy: öffnet das Teilen-Menü → „In Dateien sichern“ → z. B. iCloud Drive.
    Computer: normaler Download in den Downloads-Ordner.
@@ -1257,7 +1356,7 @@ $('exportBtn').addEventListener('click',async()=>{
   const how=await saveFile(name,JSON.stringify(backup,null,2));
   if(how==='abgebrochen'){$('exportInfo').textContent='Sichern abgebrochen.';return}
   try{localStorage.setItem(LAST_KEY,new Date().toISOString())}catch(err){}
-  renderBackup();
+  renderBackup();renderRemind();
   $('exportInfo').textContent=SAVED_MSG[how](name);
 });
 $('importBtn').addEventListener('click',()=>$('importFile').click());
@@ -1286,7 +1385,9 @@ function cleanImport(b){
     .filter(s=>wids.has(s.wid)&&ex.has(s.ex)&&!isNaN(s.kg)&&s.reps>=1);
   const body=[...new Map((b.body||[]).filter(x=>x&&isDay(x.date)&&num(x.kg)>0).map(x=>[x.date,{date:x.date,kg:num(x.kg)}])).values()];
   const r=parseInt(b.settings?.rest,10);
-  const settings={rest:r>=0&&r<=600?r:90,warm:!!b.settings?.warm,showMus:!!b.settings?.showMus};
+  const bs=b.settings||{}, def=blank().settings, bool=(k)=>typeof bs[k]==='boolean'?bs[k]:def[k];
+  const settings={rest:r>=0&&r<=600?r:90,warm:!!bs.warm,showMus:!!bs.showMus,wake:bool('wake'),vib:bool('vib'),sound:bool('sound'),
+    step:[1,1.25,2.5,5].includes(+bs.step)?+bs.step:2.5,bkDays:[0,7,14,30].includes(+bs.bkDays)?+bs.bkDays:14,bkSnooze:isDay(bs.bkSnooze)?bs.bkSnooze:''};
   const marks={};
   Object.entries(b.marks||{}).forEach(([d,m])=>{if(isDay(d)&&(m==='rest'||m==='skip'))marks[d]=m});
   const since=isDay(b.since)?b.since:(workouts.map(w=>w.date).sort()[0]||today());
@@ -1304,6 +1405,35 @@ $('importFile').addEventListener('change',async()=>{
   if(!await ask({title:'Gespeicherte Daten laden?',text:`Sicherung${when}: ${plural(next.plans.length,'Plan','Pläne')}, ${plural(next.workouts.length,'Training','Trainings')}.\nDeine aktuellen Daten werden dabei ersetzt.`,ok:'Laden',icon:'⤓'})){info.textContent='Laden abgebrochen – nichts geändert.';return}
   snapshot();state=next;dropEmptyWorkouts();renderAll();route();save();
   info.textContent=`Daten aus „${file.name}“ geladen. Oben auf „Rückgängig“ tippen, um den vorherigen Stand zurückzuholen.`;
+});
+
+/* ---------- Einstellungen (Zahnrad oben rechts) ---------- */
+function renderSettings(){
+  const d=$('setDlg');
+  d.querySelectorAll('[data-setting]').forEach(el=>{
+    const v=state.settings[el.dataset.setting];
+    if(el.type==='checkbox')el.checked=!!v;else el.value=String(v);
+  });
+  d.querySelectorAll('[data-theme-set]').forEach(b=>{const on=b.dataset.themeSet===getTheme();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  if(!('wakeLock' in navigator))$('wakeHint').textContent='wird von diesem Gerät/Browser leider nicht unterstützt';
+}
+$('setBtn').addEventListener('click',()=>{renderSettings();openDlg($('setDlg'))});
+$('setDlg').addEventListener('change',e=>{
+  const el=e.target.closest('[data-setting]');if(!el)return;
+  const k=el.dataset.setting;
+  state.settings[k]=el.type==='checkbox'?el.checked:+el.value;
+  save();
+  if(k==='warm'||k==='showMus'||k==='rest'){musForce=null;renderSession()}
+  if(k==='bkDays')renderRemind();
+  if(k==='wake')updateWake();
+  if(k==='vib'&&el.checked)buzz();
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-theme-set]');
+  if(t){setTheme(t.dataset.themeSet);renderSettings();if(current==='fortschritt')renderProg(false);return}
+  if(e.target.closest('[data-backup-now]')){$('exportBtn').click();return}
+  if(e.target.closest('[data-bk-later]')){state.settings.bkSnooze=addDays(today(),3);save();
+    const el=$('bkRemind');if(moving())el.animate([{opacity:1},{opacity:0,transform:'scale(.97)'}],{duration:220}).onfinish=renderRemind;else renderRemind()}
 });
 
 /* ---------- Speichern im Browser (localStorage) ---------- */

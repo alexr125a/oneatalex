@@ -22,8 +22,12 @@ training/               Trainingstracker (index.html, style.css, app.js, muscles
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
 - Die Startseite verlinkt nur auf die Ordner (keine iframes)
 - Jedes Tool hat oben einen „← One@Alex“-Knopf (`class="home-btn"`, Pille mit `../icon.svg`, `href="../"`), meldet `../sw.js` an und nutzt `../manifest.json` und `../icon-*.png`
-- Gemeinsame Optik: Name **One@Alex**, Schrift Figtree, **immer dunkel** (Schwarz `#0a0a0a`, Karten `#151515`), Akzentfarbe Orange `#ff6b00`
-- Animationen: Easing `cubic-bezier(.22,1,.36,1)`, immer `prefers-reduced-motion` beachten. Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
+- Gemeinsame Optik: Name **One@Alex**, Schrift Figtree, Standard **dunkel** (Schwarz `#0a0a0a`, Karten `#151515`), Akzentfarbe Orange `#ff6b00`
+- **Hell/Dunkel** für alle Tools: `theme.js` (im `<head>` jedes Tools, vor dem CSS) liest `oneatalex-theme` ('dark' Standard / 'light' / 'auto') und setzt `data-theme` am `<html>`;
+  jede `style.css` hat `:root[data-theme=light]{…}` – Farben deshalb immer als Variablen, nie fest eintragen. Umschalten im Trainingstracker unter Einstellungen
+- Animationen: Easing `cubic-bezier(.22,1,.36,1)`, immer `prefers-reduced-motion` beachten.
+  Flüssig halten: nur `transform` und `opacity` animieren (Leuchten/Schatten über eine `::after`-Ebene, deren Durchsichtigkeit sich ändert),
+  keine `backdrop-filter`-Unschärfe, keine SVG-Filter auf vielen Flächen, Dauer-Animationen nicht jede Sekunde neu bauen Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
 - Kachel-Schild „In Entwicklung“ (`.badge`) am Trainingstracker – vorübergehend, später in `index.html` löschen
 - Schild „Beta“ (`.beta`) an der Muskel-Figur – vorübergehend, später löschen in `training/index.html` (Karte „Muskeln“) und `training/app.js` (`musEditor`, „Trainierte Muskeln“)
 - Hintergrund: zwei schlichte Linienpaare aus `bg.svg` (je eine orange Welle + kaum sichtbare graue Begleitlinie), eingebunden per `body::before` am Ende jeder `style.css` – in neue Tools mitkopieren (Pfad `../bg.svg`)
@@ -39,7 +43,7 @@ training/               Trainingstracker (index.html, style.css, app.js, muscles
 ## Wichtig: Daten
 - Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
-  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`
+  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `oneatalex-theme` (gemeinsam)
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
   kommen per Export → Import ins Toolkit
 - Jedes Tool speichert **nach jeder Änderung automatisch** und fordert beim Start dauerhaften Speicher an (`navigator.storage.persist()`)
@@ -66,11 +70,16 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Muskeln** (`muscles.js`): eigene stilisierte Figur vorne/hinten (SVG, linke Hälfte gezeichnet, rechte gespiegelt), 13 Muskelgruppen:
   Obere Brust, Brust, Schultern, Latissimus (Ziehen – Latzug/Klimmzug), Oberer Rücken (Rudern), Unterer Rücken, Bizeps, Trizeps, Bauch, Po, Oberschenkel vorne/hinten, Waden.
   Pro Übung `muscles:{schlüssel:1|2}` (1 = leicht mittrainiert, 2 = stark). Bekannte Namen werden per `MUSCLE_RULES` erkannt (erste passende Regel gilt).
-  Optik: weiche Kanten per SVG-Filter `musSoft` (Farben deshalb deckend, nicht durchsichtig), Einblenden mit `figIntro`, starke Muskeln „atmen“ leicht
+  Optik: weiche Kanten über EINE Maske (`figMask` in `muscles.js`: Filter wird einmal in ein Maskenbild gerechnet, liegt per CSS `mask` auf `.fig`) –
+  die Flächen selbst ohne Filter. Deshalb Muskeln nicht verschieben/vergrößern (passt sonst nicht zur Maske), Rückmeldung nur per Farbe/`musFlash`; Einblenden mit `figIntro` (ganze Figur)
   Hauptsächlich für den Bereich „Woche“. Bearbeiten: Figur oder Knöpfe antippen (leicht → stark → aus) unter „Pläne bearbeiten“ (Übung antippen) und im Training über „⋯“ –
   dort zugeklappt als Zeile „Trainierte Muskeln“, Figur ein-/ausblendbar (`settings.showMus`, wird gemerkt); neue Übungen öffnen die Figur automatisch
 - **Woche**: Wochen-Navigation, Kennzahlen mit Vergleich zur Vorwoche, Volumen pro Tag (Säulen), **Muskel-Figur** eingefärbt nach Sätzen (stark = 1 Satz, leicht = ½; unter 4 / 4–9 / ab 10), Muskel antippen → welche Übungen, Liste pro Muskel, Trainings der Woche
 - Fortschritt zusätzlich: **Körpergewicht** mit Diagramm
+- **Einstellungen** (Zahnrad oben rechts, `<dialog class="sheet">`): Darstellung, Bildschirm anlassen (Wake Lock, nur während `session.start`), Pause, kg-Schritt für − / +,
+  Aufwärmsätze, Muskel-Figur, Vibration, Ton, Sicherungs-Erinnerung (`bkDays`, „Später“ = `bkSnooze` +3 Tage → Karte auf der Startseite)
+- Satz-Eingabe mit **− / +** (kg im Schritt aus den Einstellungen, Wdh. ±1); **Zusammenfassung** nach „Training beenden“ (Dauer, Sätze, Volumen, Vergleich mit dem letzten Mal desselben Tags, neue Bestwerte)
+- **Übungen ohne Gewicht** (nur 0-kg-Sätze, z. B. Klimmzüge): Fortschritt/Bestwerte über Wiederholungen (Wert „Meiste Wiederholungen“)
 - Startansicht zeigt „Diese Woche“ (Mo–So mit Status, Trainings, Volumen); Bestwert → kurze Meldung (Toast)
 - Fortschritt: oben Zeitraum (4 Wochen / 3 Monate / 1 Jahr / Alles, gilt für die ganze Seite), dann **Überblick**:
   Kraft-Zahl (Durchschnitt der Veränderung des geschätzten Maximums aller Übungen mit ≥ 2 Trainings im Zeitraum; ab 4 Trainings das bessere der ersten/letzten zwei),
@@ -78,7 +87,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Volumen pro Woche (letzte 12 Wochen, Säule antippen → Bereich Woche).
   Darunter „Einzelne Übung“: Übung / Wert (schwerster Satz, geschätztes Maximum nach Epley, Volumen), Kennzahlen, SVG-Liniendiagramm (keine Bibliothek)
 - Abfragen („Wirklich löschen?“) über `ask()` (eigenes `<dialog>` im App-Stil), nie `confirm()`
-- Daten (`training-v2`): `{exercises:[{id,name,muscles:{chest:2,upback:1,…},note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName,start?,end?}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,warm,showMus}, session}`;
+- Daten (`training-v2`): `{exercises:[{id,name,muscles:{chest:2,upback:1,…},note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName,start?,end?}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,warm,showMus,wake,vib,sound,step,bkDays,bkSnooze}, session}`;
   Trainings ohne Sätze werden entfernt; Plan/Tag löschen lässt Trainingsdaten stehen (Namen stehen im workout)
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
 

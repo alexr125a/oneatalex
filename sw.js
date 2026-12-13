@@ -8,7 +8,7 @@
 const CACHE = 'alex-toolkit';   // eigener Name, damit er nicht mit der alten Fixkosten-App kollidiert
 const FILES = [
   // Startseite
-  './', 'index.html', 'style.css', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon.svg', 'bg.svg',
+  './', 'index.html', 'style.css', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon.svg', 'bg.svg', 'theme.js',
   // Fixkosten Optimierer
   'fixkosten/', 'fixkosten/index.html', 'fixkosten/style.css', 'fixkosten/app.js', 'fixkosten/logo.png',
   // Trainingstracker
