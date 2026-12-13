@@ -72,7 +72,12 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Woche**: Wochen-Navigation, Kennzahlen mit Vergleich zur Vorwoche, Volumen pro Tag (Säulen), **Muskel-Figur** eingefärbt nach Sätzen (stark = 1 Satz, leicht = ½; unter 4 / 4–9 / ab 10), Muskel antippen → welche Übungen, Liste pro Muskel, Trainings der Woche
 - Fortschritt zusätzlich: **Körpergewicht** mit Diagramm
 - Startansicht zeigt „Diese Woche“ (Mo–So mit Status, Trainings, Volumen); Bestwert → kurze Meldung (Toast)
-- Fortschritt: Übung / Wert (schwerster Satz, geschätztes Maximum nach Epley, Volumen) / Zeitraum, Kennzahlen, SVG-Liniendiagramm (keine Bibliothek)
+- Fortschritt: oben Zeitraum (4 Wochen / 3 Monate / 1 Jahr / Alles, gilt für die ganze Seite), dann **Überblick**:
+  Kraft-Zahl (Durchschnitt der Veränderung des geschätzten Maximums aller Übungen mit ≥ 2 Trainings im Zeitraum; ab 4 Trainings das bessere der ersten/letzten zwei),
+  Kacheln (Trainings, bewegtes Gewicht, Bestwerte – antippen → neueste 5, Wochen in Folge), „Stärker geworden“ (Top 5, antippen → Einzel-Diagramm),
+  Volumen pro Woche (letzte 12 Wochen, Säule antippen → Bereich Woche).
+  Darunter „Einzelne Übung“: Übung / Wert (schwerster Satz, geschätztes Maximum nach Epley, Volumen), Kennzahlen, SVG-Liniendiagramm (keine Bibliothek)
+- Abfragen („Wirklich löschen?“) über `ask()` (eigenes `<dialog>` im App-Stil), nie `confirm()`
 - Daten (`training-v2`): `{exercises:[{id,name,muscles:{chest:2,upback:1,…},note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName,start?,end?}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,warm,showMus}, session}`;
   Trainings ohne Sätze werden entfernt; Plan/Tag löschen lässt Trainingsdaten stehen (Namen stehen im workout)
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte

@@ -763,7 +763,7 @@ function weekData(mon){
 }
 function renderWoche(){
   const cur=weekData(weekStart(woOff)), prev=weekData(weekStart(woOff-1));
-  const kw=d=>{const t=parseDay(d);t.setDate(t.getDate()+3-(t.getDay()+6)%7);const y=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-y)/864e5-3+(y.getDay()+6)%7)/7)};
+  const kw=kwOf;
   $('woTitle').textContent=woOff===0?'Diese Woche':woOff===-1?'Letzte Woche':'KW '+kw(cur.mon);
   $('woRange').textContent=`KW ${kw(cur.mon)} · ${dayShort(cur.mon).slice(4)} – ${dayShort(cur.sun).slice(4)}`;
   $('woNext').disabled=woOff>=0;
@@ -871,10 +871,134 @@ $('bwForm').addEventListener('submit',e=>{
   pop($('bwList').firstElementChild);
 });
 
+/* ---------- Fortschritt: Überblick (oben auf der Seite) ---------- */
+let progRange=90, prsOpen=false, upAll=false;   // Zeitraum in Tagen (0 = alles)
+const rangeFrom=()=>progRange?addDays(today(),-progRange):'';
+const RANGE_TXT={30:'vor 4 Wochen',90:'vor 3 Monaten',365:'vor einem Jahr',0:'zu Beginn'};
+const tonnes=v=>v>=1000?kgFmt.format(Math.round(v/100)/10)+' t':kgFmt.format(Math.round(v))+' kg';
+const pctTxt=v=>(v>=0.5?'+':v<=-0.5?'−':'± ')+kgFmt.format(Math.abs(Math.round(v)))+' %';
+const trend=v=>v>=0.5?'t-up':v<=-0.5?'t-down':'t-flat';
+// Kalenderwoche (ISO) eines Datums
+const kwOf=d=>{const t=parseDay(d);t.setDate(t.getDate()+3-(t.getDay()+6)%7);const y=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-y)/864e5-3+(y.getDay()+6)%7)/7)};
+
+/* Pro Übung: geschätztes Maximum am Anfang und am Ende des Zeitraums.
+   Ab 4 Trainings zählt jeweils das bessere der ersten bzw. letzten zwei – ein schlechter Tag verfälscht so weniger. */
+function strengthList(all){
+  const from=rangeFrom(), by=new Map();
+  all.filter(s=>s.date>=from&&s.kg>0).forEach(s=>{
+    if(!by.has(s.ex))by.set(s.ex,new Map());
+    const d=by.get(s.ex);d.set(s.date,Math.max(d.get(s.date)||0,orm(s)));
+  });
+  const out=[];
+  by.forEach((days,ex)=>{
+    const pts=[...days].sort((a,b)=>a[0].localeCompare(b[0])).map(x=>x[1]);
+    if(pts.length<2)return;
+    const k=pts.length>=4?2:1, a=Math.max(...pts.slice(0,k)), b=Math.max(...pts.slice(-k));
+    out.push({ex,a,b,pct:(b/a-1)*100,pts});
+  });
+  return out.sort((x,y)=>y.pct-x.pct);
+}
+// Alle Bestwerte (schwerster Satz einer Übung übertroffen), neueste zuerst – pro Übung und Tag nur einer
+function prList(all){
+  const best=new Map(), out=new Map();
+  [...all].sort((a,b)=>a.date.localeCompare(b.date)||a.t-b.t).forEach(s=>{
+    const b=best.get(s.ex);
+    if(b!=null&&s.kg>b){const k=s.ex+'|'+s.date, o=out.get(k);out.set(k,{ex:s.ex,date:s.date,kg:s.kg,reps:s.reps,before:o?o.before:b})}
+    if(b==null||s.kg>b)best.set(s.ex,s.kg);
+  });
+  return [...out.values()].sort((a,b)=>b.date.localeCompare(a.date));
+}
+// Wie viele Wochen hintereinander mit mindestens einem Training (laufende Woche zählt mit, sobald trainiert)
+function weekStreak(dates){
+  const has=off=>{const m=weekStart(off),e=addDays(m,6);return dates.some(d=>d>=m&&d<=e)};
+  let off=has(0)?0:-1,n=0;
+  while(has(off)){n++;off--}
+  return n;
+}
+// kleine Verlaufslinie für die Liste „Stärker geworden“
+function spark(pts){
+  const W=64,H=26,lo=Math.min(...pts),hi=Math.max(...pts),r=hi-lo||1;
+  const xy=pts.map((v,i)=>[i/(pts.length-1)*W,H-3-(v-lo)/r*(H-6)]);
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${xy.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}" pathLength="1"/><circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="2.5"/></svg>`;
+}
+
+function renderOverview(all,anim){
+  const from=rangeFrom(), inR=all.filter(s=>s.date>=from);
+  document.querySelectorAll('#aRange [data-range]').forEach(b=>{const on=+b.dataset.range===progRange;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+
+  // A – Kraft-Zahl: Durchschnitt der Veränderung aller Übungen
+  const list=strengthList(all);
+  const avg=list.length?list.reduce((a,x)=>a+x.pct,0)/list.length:null;
+  if(avg==null){
+    $('pgHero').innerHTML=`<div class="pg-lbl">Deine Kraft</div><div class="pg-big t-flat">–</div>
+      <p class="hint">Sobald du eine Übung im Zeitraum zum zweiten Mal trainierst, siehst du hier, wie viel stärker du geworden bist.</p>`;
+  }else{
+    const n=c=>list.filter(x=>trend(x.pct)==='t-'+c).length, t=trend(avg);
+    $('pgHero').innerHTML=`<div class="pg-lbl">Deine Kraft</div>
+      <div class="pg-big num ${t}" data-pct="${avg}"></div>
+      <div class="pg-sub">${t==='t-up'?'stärker':t==='t-down'?'schwächer':'gleich stark'} als ${RANGE_TXT[progRange]}</div>
+      <div class="pg-split"><span><b>${n('up')}</b> ▲ stärker</span><span><b>${n('flat')}</b> ● gleich</span><span><b>${n('down')}</b> ▼ schwächer</span></div>
+      <p class="hint">Durchschnitt aus ${plural(list.length,'Übung','Übungen')} (geschätztes Maximum)</p>`;
+    countTo($('pgHero').querySelector('[data-pct]'),avg,pctTxt);
+  }
+
+  // C – Kennzahlen (F – Bestwerte: Kachel antippen → Liste)
+  const prs=prList(all), prsR=prs.filter(p=>p.date>=from);
+  const dates=[...new Set(all.map(s=>s.date))];
+  const tile=(lbl,n,f,sub,attr='')=>`<${attr?'button type="button"':'div'} class="stat"${attr}><div class="lbl">${lbl}</div><div class="val num" data-n="${n}" data-f="${f}"></div><div class="sub">${sub}</div></${attr?'button':'div'}>`;
+  $('pgTiles').innerHTML=
+    tile('Trainings',new Set(inR.map(s=>s.wid)).size,'int','im Zeitraum')+
+    tile('Bewegtes Gewicht',inR.reduce((a,s)=>a+s.kg*s.reps,0),'t','alle Arbeitssätze')+
+    tile('Bestwerte',prsR.length,'int',prsR.length?`<i>${prsOpen?'ausblenden':'anzeigen'} ›</i>`:'im Zeitraum',` data-prs aria-expanded="${prsOpen}"`)+
+    tile('Wochen in Folge',weekStreak(dates),'int','mit Training');
+  const FMT={int:v=>String(Math.round(v)),t:tonnes};
+  document.querySelectorAll('#pgTiles [data-n]').forEach(el=>countTo(el,+el.dataset.n,FMT[el.dataset.f]));
+  $('pgPrs').hidden=!(prsOpen&&prsR.length);
+  $('pgPrs').innerHTML=`<h3>Neueste Bestwerte</h3>`+prsR.slice(0,5).map(p=>`<button type="button" class="pr-row" data-pgex="${p.ex}">
+      <span class="pr-ico" aria-hidden="true">🏆</span><span><b>${esc(exName(p.ex))}</b><small>${dayShort(p.date)} · vorher ${kg(p.before)}</small></span>
+      <span class="num">${setTxt(p)}</span></button>`).join('');
+
+  // B – Stärker geworden
+  const show=upAll?list:list.slice(0,5);
+  $('pgUp').innerHTML=list.length?show.map(x=>`<button type="button" class="pg-row" data-pgex="${x.ex}">
+      <span><b>${esc(exName(x.ex))}</b><small class="num">${kg(x.a)} → ${kg(x.b)}</small></span>
+      ${spark(x.pts)}<span class="pct num ${trend(x.pct)}">${pctTxt(x.pct)}</span></button>`).join('')
+      +(list.length>5?`<button type="button" class="pg-more" data-upall>${upAll?'Weniger zeigen':`Alle ${list.length} Übungen zeigen`}</button>`:'')
+    :`<p class="hint">Noch kein Vergleich möglich – dafür braucht eine Übung mindestens 2 Trainings im Zeitraum.</p>`;
+
+  // D – Volumen pro Woche, die letzten 12 Wochen
+  const weeks=[...Array(12)].map((_,i)=>{const off=i-11,mon=weekStart(off),sun=addDays(mon,6);
+    return {off,mon,vol:all.filter(s=>s.date>=mon&&s.date<=sun).reduce((a,s)=>a+s.kg*s.reps,0)}});
+  const max=Math.max(1,...weeks.map(w=>w.vol)), done=weeks.slice(0,11).filter(w=>w.vol);
+  const avgW=done.length?done.reduce((a,w)=>a+w.vol,0)/done.length:0;
+  $('pgWkInfo').innerHTML=`Letzte 12 Wochen${avgW?` · Ø <b class="num">${tonnes(avgW)}</b> pro Trainingswoche`:''} · diese Woche <b class="num">${tonnes(weeks[11].vol)}</b>. Säule antippen → Woche ansehen.`;
+  $('pgWeeks').innerHTML=weeks.map(w=>`<button type="button" class="dbar${w.off===0?' cur':''}" data-wo="${w.off}" aria-label="KW ${kwOf(w.mon)}: ${w.vol?kg(w.vol):'kein Training'}">
+      <span class="dcol"><i style="height:${w.vol?Math.max(5,w.vol/max*100):0}%"></i></span><span class="wd-name">${kwOf(w.mon)}</span></button>`).join('');
+
+  if(anim&&moving()){
+    $('pgWeeks').querySelectorAll('.dcol i').forEach((el,i)=>el.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:700,delay:i*35,easing:SOFT,fill:'backwards'}));
+    $('pgUp').querySelectorAll('.spark polyline').forEach((el,i)=>el.animate([{strokeDasharray:'1',strokeDashoffset:1},{strokeDasharray:'1',strokeDashoffset:0}],{duration:900,delay:200+i*60,easing:SOFT,fill:'backwards'}));
+    rise($('pgUp').children,40,10);
+  }
+}
+$('v-fortschritt').addEventListener('click',e=>{
+  const b=e.target.closest('[data-range],[data-pgex],[data-prs],[data-upall],[data-wo]');if(!b)return;
+  const ds=b.dataset;
+  if(ds.range!=null){if(+ds.range===progRange)return;progRange=+ds.range;renderProg(true);rise([$('pgHero'),$('pgTiles'),$('pgUp').closest('.card')],50,10);return}
+  if(ds.prs!=null){const i=b.querySelector('i');if(!i)return;   // ohne Bestwerte im Zeitraum gibt's nichts aufzuklappen
+    prsOpen=!prsOpen;$('pgPrs').hidden=!prsOpen;i.textContent=(prsOpen?'ausblenden':'anzeigen')+' ›';b.setAttribute('aria-expanded',prsOpen);
+    if(prsOpen)rise($('pgPrs').children,40,8);return}
+  if(ds.upall!=null){upAll=!upAll;renderProg(false);return}
+  if(ds.wo!=null){woOff=+ds.wo;location.hash='#woche';return}
+  if(ds.pgex){progEx=ds.pgex;$('aMetric').value='orm';renderProg(false);
+    $('exSec').scrollIntoView({behavior:moving()?'smooth':'auto',block:'start'});pop($('chartBox'));}
+});
+
 function renderProg(anim=true){
   if(current!=='fortschritt')return;   // Diagramm nur zeichnen, wenn es sichtbar ist (braucht die Breite)
   const all=datedSets();
   renderBody(anim);
+  renderOverview(all,anim);
   renderExFilter(all);
   if(!progEx){
     $('stats').innerHTML='';$('chart').innerHTML='';$('chart')._xy=null;$('chartBox').hidden=true;
@@ -884,14 +1008,14 @@ function renderProg(anim=true){
   }
   $('chartBox').hidden=false;
   chartMetric=$('aMetric').value;
-  chartPts=daily(all,progEx,+$('aRange').value);
+  chartPts=daily(all,progEx,progRange);
   $('chartTitle').textContent=`${exName(progEx)} · ${METRIC[chartMetric].name}`;
   $('chartHint').textContent=METRIC[chartMetric].hint+(chartPts.length===1?' Ab dem zweiten Training siehst du hier eine Linie.':'');
   renderStats(all,chartPts,chartMetric);
   renderChart(anim);
 }
 $('aEx').addEventListener('change',()=>{progEx=$('aEx').value;renderProg()});
-['aMetric','aRange'].forEach(id=>$(id).addEventListener('change',()=>renderProg()));
+$('aMetric').addEventListener('change',()=>renderProg());
 let resizeT;window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>renderProg(false),150)});
 
 /* ---------- Pläne bearbeiten ---------- */
@@ -954,6 +1078,29 @@ function leave(el,done){
   el.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.6)'}],{duration:220,easing:'ease-in',fill:'forwards'}).onfinish=done;
 }
 
+/* ---------- Eigene Abfrage im App-Stil (statt des grauen Browser-Fensters) ----------
+   ask({title,text,ok,danger}) gibt ein Promise zurück:
+   true = bestätigt, false = Abbrechen / daneben getippt / Esc. Beispiel: if(await ask({...})) … */
+function ask({title,text='',ok='OK',danger=false,icon}){
+  const d=$('ask');
+  $('askTitle').textContent=title;$('askText').textContent=text;$('askText').hidden=!text;
+  $('askYes').textContent=ok;$('askIco').textContent=icon||(danger?'🗑':'?');
+  d.classList.toggle('danger',danger);d.classList.remove('out');
+  d.showModal();$('askNo').focus();
+  return new Promise(res=>{
+    const done=v=>{
+      d.onclick=d.oncancel=null;
+      const close=()=>{d.close();d.classList.remove('out');res(v)};
+      if(moving()){d.classList.add('out');setTimeout(close,190)}else close();
+    };
+    d.oncancel=e=>{e.preventDefault();done(false)};             // Esc-Taste
+    d.onclick=e=>{
+      if(e.target===$('askYes'))done(true);
+      else if(e.target===$('askNo')||e.target===d)done(false);  // d selbst = Klick auf den dunklen Rand
+    };
+  });
+}
+
 /* ---------- Ein Klick-Empfänger für alle Knöpfe in den Listen ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-start],[data-del],[data-cal],[data-date],[data-edit],[data-wdel],[data-prog],[data-pdel],[data-ddel],[data-dadd],[data-xdel],[data-xup],[data-mark],[data-backfill],[data-set],[data-copy],[data-opts],[data-unswap],[data-bwdel],[data-pmus]');
@@ -961,7 +1108,10 @@ document.addEventListener('click',e=>{
   const ds=b.dataset;
   if(ds.start){
     if(state.session?.dayId!==ds.start||state.session?.date!==today()){
-      if(state.session?.start&&!confirm('Es läuft noch ein Training. Trotzdem ein neues beginnen?\n\nDas laufende wird ohne Endzeit gespeichert.'))return;
+      if(state.session?.start){
+        ask({title:'Es läuft noch ein Training',text:'Trotzdem ein neues beginnen? Das laufende wird ohne Endzeit gespeichert.',ok:'Neu beginnen',icon:'⏱'})
+          .then(ok=>{if(ok){stopRest();editSet=openOpts=null;state.session={planId:activePlan().id,dayId:ds.start,date:today()};save();location.hash='#einheit'}});
+        return}
       stopRest();editSet=openOpts=null;state.session={planId:activePlan().id,dayId:ds.start,date:today()}}
     save();
     // Kachel leuchtet kurz auf und hebt sich, dann geht's ins Training
@@ -997,8 +1147,8 @@ document.addEventListener('click',e=>{
   }
   if(ds.edit){const w=state.workouts.find(x=>x.id===ds.edit);stopRest();editSet=openOpts=null;state.session={planId:w.planId,dayId:w.dayId,date:w.date};save();location.hash='#einheit';return}
   if(ds.wdel){const w=state.workouts.find(x=>x.id===ds.wdel);
-    if(!confirm(`Training „${w.dayName}“ vom ${dayShort(w.date)} mit allen Sätzen löschen?`))return;
-    leave(b.closest('.card'),()=>{snapshot();state.sets=state.sets.filter(s=>s.wid!==w.id);dropEmptyWorkouts();renderAll();save()});return}
+    ask({title:'Training löschen?',text:`„${w.dayName}“ vom ${dayShort(w.date)} mit allen Sätzen.`,ok:'Löschen',danger:true})
+      .then(ok=>ok&&leave(b.closest('.card'),()=>{snapshot();state.sets=state.sets.filter(s=>s.wid!==w.id);dropEmptyWorkouts();renderAll();save()}));return}
   if(ds.mark){
     // Ruhetag / ausgelassen festlegen. „Ruhetag“ an einem vergangenen Tag = wie automatisch → Markierung weg
     const before=dayStatus(calSel,workoutsByDate());
@@ -1012,12 +1162,13 @@ document.addEventListener('click',e=>{
   if(ds.backfill){stopRest();editSet=openOpts=null;state.session={planId:activePlan().id,dayId:ds.backfill,date:calSel};save();location.hash='#einheit';return}
   if(ds.prog){progEx=ds.prog;return}   // der Link führt danach von selbst zu #fortschritt
   if(ds.pdel){const p=state.plans.find(x=>x.id===ds.pdel);
-    if(!confirm(`Plan „${p.name}“ löschen?\n\nDeine bisherigen Trainings und Daten bleiben erhalten.`))return;
-    leave(b.closest('.plan'),()=>{snapshot();state.plans=state.plans.filter(x=>x!==p);if(state.activePlan===p.id)state.activePlan=state.plans[0]?.id??null;renderAll();save()});return}
+    ask({title:`Plan „${p.name}“ löschen?`,text:'Deine bisherigen Trainings und Daten bleiben erhalten.',ok:'Löschen',danger:true})
+      .then(ok=>ok&&leave(b.closest('.plan'),()=>{snapshot();state.plans=state.plans.filter(x=>x!==p);if(state.activePlan===p.id)state.activePlan=state.plans[0]?.id??null;renderAll();save()}));return}
   if(ds.dadd){const p=state.plans.find(x=>x.id===ds.dadd);p.days.push({id:uid(),name:'Tag '+(p.days.length+1),ex:[]});renderAll();save();
     rise([document.querySelector(`[data-dadd="${p.id}"]`)?.previousElementSibling]);return}
-  if(ds.ddel){const {p,d}=planDay(ds.ddel);if(d.ex.length&&!confirm(`Tag „${d.name}“ aus dem Plan löschen?\n\nDeine Trainingsdaten bleiben erhalten.`))return;
-    leave(b.closest('.pday'),()=>{snapshot();p.days=p.days.filter(x=>x!==d);renderAll();save()});return}
+  if(ds.ddel){const {p,d}=planDay(ds.ddel), go=()=>leave(b.closest('.pday'),()=>{snapshot();p.days=p.days.filter(x=>x!==d);renderAll();save()});
+    if(!d.ex.length){go();return}
+    ask({title:`Tag „${d.name}“ löschen?`,text:'Der Tag verschwindet aus dem Plan. Deine Trainingsdaten bleiben erhalten.',ok:'Löschen',danger:true}).then(ok=>ok&&go());return}
   if(ds.xdel){const [pid,did,i]=ds.xdel.split('|'), {d}=planDay(pid+'|'+did);
     leave(b.closest('li'),()=>{snapshot();d.ex.splice(+i,1);renderAll();save()});return}
   if(ds.xup){const [pid,did,i]=ds.xup.split('|'), {d}=planDay(pid+'|'+did);[d.ex[i-1],d.ex[i]]=[d.ex[i],d.ex[i-1]];renderAll();save();
@@ -1150,7 +1301,7 @@ $('importFile').addEventListener('change',async()=>{
     info.textContent=`„${file.name}“ ist keine passende Datei von diesem Tool – nichts geändert.`;return}
   const next=cleanImport(b);
   const when=b.exportiert?` vom ${new Date(b.exportiert).toLocaleDateString('de-DE')}`:'';
-  if(!confirm(`Gespeicherte Daten${when} laden: ${plural(next.plans.length,'Plan','Pläne')}, ${plural(next.workouts.length,'Training','Trainings')}?\n\nDeine aktuellen Daten werden dabei ersetzt.`)){info.textContent='Laden abgebrochen – nichts geändert.';return}
+  if(!await ask({title:'Gespeicherte Daten laden?',text:`Sicherung${when}: ${plural(next.plans.length,'Plan','Pläne')}, ${plural(next.workouts.length,'Training','Trainings')}.\nDeine aktuellen Daten werden dabei ersetzt.`,ok:'Laden',icon:'⤓'})){info.textContent='Laden abgebrochen – nichts geändert.';return}
   snapshot();state=next;dropEmptyWorkouts();renderAll();route();save();
   info.textContent=`Daten aus „${file.name}“ geladen. Oben auf „Rückgängig“ tippen, um den vorherigen Stand zurückzuholen.`;
 });

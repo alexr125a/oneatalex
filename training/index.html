@@ -143,18 +143,36 @@
 
 <!-- ===== Fortschritt: Diagramm pro Übung ===== -->
 <section id="v-fortschritt" hidden>
+  <!-- Zeitraum gilt für alles auf dieser Seite -->
+  <div class="range" id="aRange" role="group" aria-label="Zeitraum">
+    <button type="button" data-range="30">4 Wochen</button>
+    <button type="button" data-range="90" class="on">3 Monate</button>
+    <button type="button" data-range="365">1 Jahr</button>
+    <button type="button" data-range="0">Alles</button>
+  </div>
+
+  <!-- Überblick: Kraft-Zahl, Kennzahlen, stärker gewordene Übungen, Volumen pro Woche -->
+  <div class="card pg-hero" id="pgHero"></div>
+  <div class="stats" id="pgTiles"></div>
+  <div class="card pg-prs" id="pgPrs" hidden></div>
+  <div class="card">
+    <h2>Stärker geworden</h2>
+    <p class="hint">Geschätztes Maximum: erstes → letztes Training im Zeitraum. Antippen für den Verlauf.</p>
+    <div class="pg-up" id="pgUp"></div>
+  </div>
+  <div class="card">
+    <h2>Volumen pro Woche</h2>
+    <p class="hint" id="pgWkInfo"></p>
+    <div class="wk-bars" id="pgWeeks"></div>
+  </div>
+
+  <h2 class="sec" id="exSec">Einzelne Übung</h2>
   <div class="filters">
     <label>Übung<select id="aEx"></select></label>
     <label>Wert<select id="aMetric">
       <option value="max">Schwerster Satz</option>
       <option value="orm">Geschätztes Maximum</option>
       <option value="vol">Volumen</option>
-    </select></label>
-    <label>Zeitraum<select id="aRange">
-      <option value="30">4 Wochen</option>
-      <option value="90" selected>3 Monate</option>
-      <option value="365">1 Jahr</option>
-      <option value="0">Alles</option>
     </select></label>
   </div>
   <div class="stats" id="stats"></div>
@@ -222,6 +240,17 @@
   </div>
   <p class="hint" id="exportInfo" aria-live="polite"></p>
 </footer>
+
+<!-- Eigene Abfrage („Wirklich löschen?“) statt des grauen Browser-Fensters -->
+<dialog class="ask" id="ask" aria-labelledby="askTitle" aria-describedby="askText">
+  <div class="ask-ico" id="askIco" aria-hidden="true"></div>
+  <h3 id="askTitle"></h3>
+  <p id="askText"></p>
+  <div class="ask-btns">
+    <button type="button" class="btn ghost" value="no" id="askNo">Abbrechen</button>
+    <button type="button" class="btn" value="yes" id="askYes">OK</button>
+  </div>
+</dialog>
 
 <!-- kurze Meldung unten, z. B. bei einem neuen Bestwert -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
