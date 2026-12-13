@@ -37,9 +37,13 @@ self.addEventListener('fetch', e => {
   }
   if (url.origin !== location.origin) return;
 
-  // Eigene Dateien: erst Internet, sonst Ablage (sonst Startseite als Notlösung)
+  // Eigene Dateien: erst Internet, sonst Ablage.
+  // Liefert GitHub eine Fehlerseite (z. B. während ein Update veröffentlicht wird), nehmen wir lieber die abgelegte
+  // funktionierende Version – sonst fehlt z. B. die Gestaltung (style.css) und die Seite sieht „nackt“ aus.
+  // Die Startseite als Notlösung nur für ganze Seiten, nie für CSS/JS/Bilder.
+  const stored = () => caches.match(req, { ignoreSearch: true });
   e.respondWith(fetch(req).then(res => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-    return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./'))));
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; }
+    return stored().then(hit => hit || res);
+  }).catch(() => stored().then(hit => hit || (req.mode === 'navigate' ? caches.match('./') : Response.error()))));
 });
