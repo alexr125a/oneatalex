@@ -17,6 +17,7 @@ icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in 
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, muscles.js, logo.svg)
+spiele/                 Alex’ Spielebeibringer (index.html, style.css, app.js, effekte.js, durak-regeln.js, durak.js, logo.svg)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -43,7 +44,7 @@ training/               Trainingstracker (index.html, style.css, app.js, muscles
 ## Wichtig: Daten
 - Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
-  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `oneatalex-theme` (gemeinsam)
+  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `oneatalex-theme` (gemeinsam)
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
   kommen per Export → Import ins Toolkit
 - Jedes Tool speichert **nach jeder Änderung automatisch** und fordert beim Start dauerhaften Speicher an (`navigator.storage.persist()`)
@@ -90,6 +91,18 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - Daten (`training-v2`): `{exercises:[{id,name,muscles:{chest:2,upback:1,…},note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName,start?,end?}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,warm,showMus,wake,vib,sound,step,bkDays,bkSnooze}, session}`;
   Trainings ohne Sätze werden entfernt; Plan/Tag löschen lässt Trainingsdaten stehen (Namen stehen im workout)
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
+
+## Alex’ Spielebeibringer (`spiele/`)
+- Spiele spielerisch lernen, für **komplette Anfänger**. Name vorläufig. Erstes Spiel **Durak**, als Nächstes **Schach** (Platzhalter in `renderStart`)
+- `app.js` = Rahmen (Speichern, Seitenwechsel, Karten zeichnen, Fenster). Jedes Spiel meldet sich mit `addGame({id,name,text,icon,progress,show})` an;
+  neues Spiel = eigene Datei, in `index.html` einbinden und in `sw.js` ergänzen
+- Adressen: `#start`, `#durak` (Übersicht), `#durak/<lektion>`, `#durak/spiel`
+- `durak-regeln.js`: nur Regeln + Computer-Gegner, keine Anzeige. Einfache Grundversion zu zweit (36 Karten, ohne „Schieben“). Der Computer schaut nie in deine Karten
+- `durak.js`: 8 Lektionen (`LESSONS`: Schritte `info` / `pick` / `choice`), Übungsspiel mit Coach, Tipp-Knopf, Erklärung bei nicht erlaubten Karten, Spickzettel
+- **Eigener Look** (bewusst nicht One@Alex-Schwarz/Orange): grüner Spieltisch, Sonnengelb `#ffc93c`, Koralle `#ff6f59`, Schrift Fredoka für Überschriften/Knöpfe, Tasten-Knöpfe mit Kante, Lernpfad aus Spielchips. Hell/Dunkel über dieselbe `theme.js`
+- `effekte.js`: Figuren **Karlo** (Karte, Coach; `karlo(stimmung, narrenkappe)`) und Computer (`robo()`), `confetti()`, fliegende Karten (`spots()` merkt Plätze vor dem Neuzeichnen, `flyFrom()` lässt sie zum neuen Platz fliegen)
+- Karten sind selbst gezeichnet (SVG-Symbole `s-S/H/D/C` in `index.html`), Trumpf immer mit Stern ★
+- Daten (`spiele-v1`): `{durak:{done:{lektion:true}, help, level:'leicht'|'normal', played, safe, game}}`; laufendes Spiel wird gespeichert
 
 ## Veröffentlichung
 Öffentliches GitHub-Repository `alexr125a/oneatalex`, veröffentlicht über **GitHub Pages** (jeder Push auf `main` geht live).
