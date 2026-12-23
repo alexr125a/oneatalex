@@ -1,0 +1,148 @@
+/* Der Baukasten für jedes Spiel: Übersicht mit Lernpfad, Lektionen und Spiel-Einstellungen.
+   Ein Spiel ruft course({...}) auf und bekommt alles fertig zurück (siehe Ende von durak.js).
+
+   Schritte einer Lektion:
+     info   = kurz erklären (title, text)
+     pick   = Karte(n) antippen (hand, ok: richtige Karten; mehrere = alle finden)
+     choice = Frage mit Antworten (opts, ok: Nummer der richtigen)
+     dazu passend Karten zeigen: show (Reihe) · pairs [unten, oben] · attack (Angriff) · table (Karten auf dem Tisch, cap = Überschrift)
+   Weitere Arten bringt ein Spiel selbst mit (kinds), z. B. Schach: move = Zug machen. */
+const pairHtml=(p,trump)=>`<span class="pair">${card(p[0],{trump})}${p[1]?card(p[1],{trump,cls:'on'}):''}</span>`;
+const ROW=112;   // Höhe einer Station im Lernpfad (gleicher Wert in style.css)
+
+function course(o){
+  const {id,name,D,lessons}=o, href=i=>i<lessons.length?`#${id}/${lessons[i].id}`:`#${id}/spiel`;
+
+  /* ---------- Übersicht ---------- */
+  function overview(){
+    const next=lessons.findIndex(l=>!D.done[l.id]), n=lessons.filter(l=>D.done[l.id]).length;
+    main.innerHTML=`<div class="hero-d"><div class="fan" aria-hidden="true">${o.hero}</div>
+        <h2>${name}</h2><p>${o.intro}</p>
+        <a class="btn wide" href="${href(next<0?99:next)}">${next<0?'Übungsspiel starten':n?'Weiterlernen':'Los geht’s'}</a></div>
+      <!-- Lernpfad: Spielchips links und rechts, dazwischen eine gestrichelte Schlangenlinie -->
+      <div class="path-box"><svg class="trail" viewBox="0 0 100 ${lessons.length*ROW}" preserveAspectRatio="none" aria-hidden="true">${lessons.slice(1).map((l,i)=>{
+          const y=i*ROW+ROW/2, a=i%2?86:14, b=100-a;return `<path class="${D.done[lessons[i].id]?'done':''}" d="M${a} ${y}C${a} ${y+ROW*.75} ${b} ${y+ROW*.25} ${b} ${y+ROW}"/>`}).join('')}</svg>
+      <ol class="path">${lessons.map((l,i)=>`<li><a class="step ${D.done[l.id]?'done':i===next?'next':''}" href="${href(i)}">
+          <span class="chip-no"><span>${D.done[l.id]?'✓':i+1}</span></span><span class="g-txt"><b>${l.name}</b><span>${l.sub}</span></span>${i===next?`<span class="here">${karlo()}</span>`:''}</a></li>`).join('')}</ol></div>
+      <a class="card play-card" href="#${id}/spiel"><span class="g-txt"><b>${D.game?'Spiel fortsetzen':'Übungsspiel gegen den Computer'}</b>
+        <span>${D.played?`${D.played===1?'1 Spiel':D.played+' Spiele'} gespielt, ${o.score()}`:'Mit Coach, der dir jeden Schritt erklärt.'}</span></span><span class="go" aria-hidden="true">→</span></a>
+      <button type="button" class="btn ghost wide" data-rules>Spickzettel: alle Regeln auf einen Blick</button>`;
+    main.querySelector('[data-rules]').onclick=o.rules;
+    rise([main.firstElementChild,...main.querySelectorAll('.play-card,.btn.ghost')]);
+    // Karten fächern auf, dann ploppen die Stationen nacheinander herein
+    main.querySelectorAll('.fan>*').forEach((el,i)=>anim(el,[{transform:'translateX('+(1-i)*46+'px) translateY(-60px) rotate(0deg)',opacity:0},{transform:'translateX('+(1-i)*46+'px)',opacity:1,offset:.45}],850,100));
+    main.querySelectorAll('.chip-no').forEach((el,i)=>anim(el,[{transform:'scale(0) rotate(-160deg)'},{transform:'scale(1.15) rotate(10deg)',offset:.7},{transform:'none'}],560,250+i*70));
+    main.querySelectorAll('.step .g-txt,.trail path').forEach((el,i)=>anim(el,[{opacity:0},{}],400,350+i*50));
+    hop(main.querySelector('.here .karlo'));
+  }
+
+  /* ---------- Eine Lektion ---------- */
+  function lesson(i){
+    const L=lessons[i];let at=0;
+    main.innerHTML=`<div class="l-head"><b>${i+1}. ${L.name}</b><span class="bar"><i></i></span></div><div class="card l-card" id="step"></div><div class="talk l-talk"><button type="button" class="buddy" aria-label="Karlo">${karlo()}</button><div class="fb" id="fb" aria-live="polite"></div></div>`;
+    const box=$('step'), fb=$('fb'), talk=main.querySelector('.l-talk');
+    const bar=n=>main.querySelector('.l-head i').style.transform=`scaleX(${n/L.steps.length})`;
+    const nextBtn=()=>`<button type="button" class="btn wide" data-next>${at<L.steps.length-1?'Weiter':'Lektion abschließen'}</button>`;
+    const say=(ok,txt,more)=>{fb.innerHTML=`<div class="bubble say ${ok?'good':'bad'}"><p>${txt}</p></div>${ok&&!more?nextBtn():''}`;
+      mood(talk,ok?'cheer':'oops');pop(fb.firstChild);hopSmall(talk.querySelector('.karlo'),ok);
+      if(ok&&!more){bar(at+1);fb.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})}};
+    const solve=txt=>{box.firstElementChild.classList.add('solved');say(true,txt)};
+    const api={box,say,solve};
+    const kind=s=>o.kinds&&Object.keys(o.kinds).find(k=>s[k]);
+    function draw(){
+      const s=L.steps[at], t=s.trump??o.trump, k=kind(s);bar(at);
+      const cards=a=>a.map(c=>card(c,{trump:t})).join('');
+      const table=(o.view?o.view(s):'')+(s.attack?`<div class="l-row"><span class="cap">Angriff</span>${card(s.attack,{trump:t})}</div>`:s.pairs?`<div class="l-row">${s.pairs.map(p=>pairHtml(p,t)).join('')}</div>`
+        :s.table?`<div class="l-row"><span class="cap">${s.cap||'Auf dem Tisch'}</span>${cards(s.table)}</div>`:'');
+      const show=s.show?`<div class="l-row small">${s.attack||s.table?'<span class="cap">Deine Karten</span>':''}${cards(s.show)}</div>`:'';
+      if(k)box.innerHTML=`<p class="q">${s.q}</p>${o.kinds[k].html(s)}`;
+      else if(s.info)box.innerHTML=`${table}${show}<h2>${s.title}</h2><p>${s.text}</p>`;
+      else if(s.pick)box.innerHTML=`<p class="q">${s.q}</p>${table}<div class="l-row hand"><span class="cap">${s.handCap||'Deine Karten'}</span>${s.hand.map(c=>card(c,{trump:t,btn:1})).join('')}</div>`;
+      else box.innerHTML=`<p class="q">${s.q}</p>${table}${show}<div class="opts">${s.opts.map((x,n)=>`<button type="button" class="opt" data-opt="${n}">${x}</button>`).join('')}</div>`;
+      mood(talk,s.info?'happy':'think');
+      fb.innerHTML=s.info?nextBtn():`<div class="bubble say">${k?o.kinds[k].hint:s.pick?'Tipp auf eine Karte!':'Was meinst du?'}</div>`;
+      // Neue Seite wird wie eine Karte hereingelegt, danach werden die Karten darin ausgeteilt
+      anim(box,[{opacity:0,transform:'translateX(70%) rotate(9deg)'},{opacity:1,transform:'none'}],520);
+      box.querySelectorAll('.pc').forEach((el,n)=>anim(el,el.classList.contains('on')
+        ?[{opacity:0,transform:'translate(50px,-90px) rotate(30deg) scale(1.5)'},{opacity:1,transform:'scale(1.12)',offset:.75},{}]
+        :[{opacity:0,transform:'translateY(-40px) rotate(-14deg) scale(.7)'},{opacity:1}],el.classList.contains('on')?620:420,el.classList.contains('on')?650:220+n*70));
+      if(k&&o.kinds[k].start)o.kinds[k].start(s,api);
+    }
+    box.onclick=e=>{
+      const s=L.steps[at], k=kind(s), c=e.target.closest('[data-card]'), a=e.target.closest('[data-opt]');
+      if(box.querySelector('.solved'))return;                       // schon gelöst
+      if(k)return o.kinds[k].click(e,s,api);
+      if(c&&s.pick&&!c.classList.contains('right')){
+        const cid=c.dataset.card;
+        if(!s.ok.includes(cid)){shake(c);say(false,s.badMap?.[cid]||s.bad||o.whyNot(cid,s));return}
+        c.classList.add('right');
+        const target=s.attack&&box.querySelector('.l-row .pc');
+        if(target){                                                  // Verteidigen: deine Karte fliegt auf den Angriff
+          const dx=target.offsetLeft-c.offsetLeft, dy=target.offsetTop-c.offsetTop, end=`translate(${dx+18}px,${dy+16}px) rotate(5deg)`;
+          c.style.zIndex=3;c.style.transform=end;
+          anim(c,[{transform:'none'},{transform:`translate(${dx/2}px,${dy/2-30}px) rotate(-12deg) scale(1.3)`,offset:.5},{transform:end}],560);
+          setTimeout(()=>confetti(target),calm.matches?0:420);
+        }else{anim(c,[{transform:'none'},{transform:'translateY(-22px) rotate(-6deg) scale(1.15)',offset:.4},{transform:'none'}],480);confetti(c)}
+        const left=s.ok.length-box.querySelectorAll('.right').length;
+        if(left){say(true,`Richtig! ${left===1?'Eine fehlt':`${left} fehlen`} noch.`,true);return}
+        solve(s.good);
+      }
+      if(a&&s.choice){
+        if(+a.dataset.opt!==s.ok){a.classList.add('wrong');shake(a);say(false,s.badMap?.[a.dataset.opt]||s.bad);return}
+        a.classList.add('right');confetti(a);solve(s.good);
+      }
+    };
+    fb.onclick=e=>{
+      if(!e.target.closest('[data-next]'))return;
+      if(++at<L.steps.length){draw();scrollTo(0,0);return}
+      D.done[L.id]=true;save();
+      const last=i===lessons.length-1;
+      main.querySelector('.l-head i').style.transform='none';
+      box.innerHTML=`<div class="stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div><div class="big">${karlo('cheer')}</div><h2>${last?'Du kennst jetzt alle Regeln!':'Geschafft!'}</h2>
+        <p>${last?'Zeit für dein erstes Spiel. Der Coach hilft dir bei jedem Zug.':`Als Nächstes: <b>${lessons[i+1].name}</b>`}</p>`;
+      fb.innerHTML=`<a class="btn wide" href="${href(i+1)}">${last?'Übungsspiel starten':'Nächste Lektion'}</a><a class="btn ghost wide" href="#${id}">Zur Übersicht</a>`;
+      talk.classList.add('end');confetti(null,true);scrollTo(0,0);hop(box.querySelector('.karlo'));
+      box.querySelectorAll('.stars i').forEach((el,n)=>anim(el,[{transform:'scale(0) rotate(-180deg)',opacity:0},{transform:'scale(1.5) rotate(12deg)',opacity:1,offset:.6},{}],600,350+n*200));
+    };
+    draw();
+  }
+
+  return {progress:()=>({done:lessons.filter(l=>D.done[l.id]).length,all:lessons.length}),
+    show([sub]){
+      const i=lessons.findIndex(l=>l.id===sub);
+      if(sub==='spiel')return o.game();
+      if(i>=0)return lesson(i);
+      overview();
+    }};
+}
+
+/* ---------- Bausteine für das Übungsspiel ---------- */
+// Einstellungen (⋯). levels: [[wert,name],…], extra: weitere Zeilen, redraw: neu zeichnen, start: neues Spiel
+function gameOpts({D,levels,levelHint,extra='',redraw,start,bind}){
+  openDlg(`<div class="sheet-head"><h2>Übungsspiel</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
+    <label class="set-row"><span>Hilfe vom Coach<small>zeigt, was erlaubt ist, und erklärt jeden Schritt</small></span><input type="checkbox" id="oHelp" ${D.help?'checked':''}></label>
+    <label class="set-row"><span>Computer<small>${levelHint}</small></span><select id="oLevel">${levels.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label>${extra}
+    <button type="button" class="btn ghost wide" id="oNew">Neues Spiel beginnen</button><p class="hint" id="oSure" hidden>Das laufende Spiel wird beendet. Zum Bestätigen noch einmal tippen.</p>`);
+  $('oLevel').value=D.level;
+  $('oHelp').onchange=e=>{D.help=e.target.checked;save();redraw()};
+  $('oLevel').onchange=e=>{D.level=e.target.value;save()};
+  $('oNew').onclick=()=>{if($('oSure').hidden){$('oSure').hidden=false;return}closeDlg();start()};
+  if(bind)bind();
+}
+// Karlo mit Sprechblase im Spiel
+const coachHtml=({mine,tip,note,head,txt,face})=>`<div class="talk coach ${mine?'you':''}"><button type="button" class="buddy" aria-label="Karlo">${karlo(face||(tip?'cheer':mine?'happy':'think'))}</button>
+  <div class="bubble" aria-live="polite">${note?`<p class="note">${note}</p>`:''}<b>${head}</b>${txt?`<p>${txt}</p>`:''}${tip?`<p class="tip">💡 ${tip}</p>`:''}</div></div>`;
+// Karlo erklärt, warum etwas nicht geht
+function coachNo(txt){
+  const b=main.querySelector('.coach .bubble');mood(main.querySelector('.coach'),'oops');shake(main.querySelector('.karlo'));b.querySelector('.err')?.remove();
+  b.insertAdjacentHTML('beforeend',`<p class="err">${txt}</p>`);
+}
+const toolsHtml='<div class="g-tools"><button type="button" class="chip" data-act="rules">Regeln</button><button type="button" class="chip" data-act="opts" aria-label="Spiel-Einstellungen">⋯</button></div>';
+// Schluss-Seite einer Partie
+function endScreen(id,{pics,title,text,hint,win}){
+  main.innerHTML=`<div class="card l-card end"><div class="big duo">${pics}</div><h2>${title}</h2><p>${text}</p>${hint?`<p class="hint">${hint}</p>`:''}</div>
+    <button type="button" class="btn wide" data-act="again">Nochmal spielen</button><a class="btn ghost wide" href="#${id}">Zur Übersicht</a>`;
+  rise(main.children);main.querySelectorAll('.duo svg').forEach(hop);scrollTo(0,0);
+  if(win)confetti(null,true);
+}
+const listOr=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' oder '+a[a.length-1];

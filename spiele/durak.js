@@ -11,10 +11,7 @@ function whyNotBeat(c,a,trump){
   return `${cardTxt(c)} hat eine andere Farbe als ${cardTxt(a)}${trump?` und ist kein Trumpf (Trumpf ist ${suitTxt(trump)})`:''}. So geht es nicht.`;
 }
 
-/* ---------- Lektionen ----------
-   Schritte:  info  = kurz erklären (title, text, show: Karten oder pairs: [unten, oben])
-              pick  = Karte(n) antippen (hand, ok: richtige Karten; mehrere = alle finden)
-              choice= Frage mit Antworten (opts, ok: Nummer der richtigen) */
+/* ---------- Lektionen (Aufbau der Schritte: siehe lernen.js) ---------- */
 const LESSONS=[
  {id:'ziel',name:'Worum geht’s?',sub:'Das Ziel des Spiels',steps:[
   {info:1,title:'Es gibt keinen Gewinner …',text:'… nur einen Verlierer! „Durak“ ist russisch und heißt <b>Dummkopf</b>. Wer am Ende als Letzter noch Karten hat, ist der Durak.',show:['H7','S11','D14']},
@@ -54,95 +51,6 @@ const LESSONS=[
   {pick:1,q:`Trumpf ist ${suitTxt('D')}. Mit welcher Karte greifst du am besten an?`,trump:'D',hand:['S14','D6','C7','H13'],ok:['C7'],good:'Genau. Niedrig und kein Trumpf.',bad:'Erlaubt wäre es, aber es ist schade um die gute Karte. Such die niedrigste ohne Stern.',badMap:{D6:'Die 6 ist niedrig, aber ein Trumpf ★. Heb sie dir lieber auf.'}},
   {pick:1,q:'Und womit wehrst du am besten ab?',attack:'H8',trump:'D',hand:['H14','H10','D7','S9'],ok:['H10'],good:'Sehr gut! Du bist bereit für dein erstes Spiel.',badMap:{H14:'Geht, aber die 10 reicht auch. Das Ass kannst du später gut brauchen.',D7:'Geht, aber es klappt auch ohne Trumpf.'}}]}
 ];
-const lessonHref=i=>i<LESSONS.length?'#durak/'+LESSONS[i].id:'#durak/spiel';
-
-/* ---------- Übersicht ---------- */
-const ROW=112;   // Höhe einer Station im Lernpfad (gleicher Wert in style.css)
-function overview(){
-  const next=LESSONS.findIndex(l=>!D.done[l.id]), n=LESSONS.filter(l=>D.done[l.id]).length;
-  main.innerHTML=`<div class="hero-d"><div class="fan" aria-hidden="true">${card('S11')}${card('H14')}${card('D7')}</div>
-      <h2>Durak</h2><p>Das beliebte russische Kartenspiel. In etwa 5 Minuten kennst du die Regeln.</p>
-      <a class="btn wide" href="${lessonHref(next<0?99:next)}">${next<0?'Übungsspiel starten':n?'Weiterlernen':'Los geht’s'}</a></div>
-    <!-- Lernpfad: Spielchips links und rechts, dazwischen eine gestrichelte Schlangenlinie -->
-    <div class="path-box"><svg class="trail" viewBox="0 0 100 ${LESSONS.length*ROW}" preserveAspectRatio="none" aria-hidden="true">${LESSONS.slice(1).map((l,i)=>{
-        const y=i*ROW+ROW/2, a=i%2?86:14, b=100-a;return `<path class="${D.done[LESSONS[i].id]?'done':''}" d="M${a} ${y}C${a} ${y+ROW*.75} ${b} ${y+ROW*.25} ${b} ${y+ROW}"/>`}).join('')}</svg>
-    <ol class="path">${LESSONS.map((l,i)=>`<li><a class="step ${D.done[l.id]?'done':i===next?'next':''}" href="${lessonHref(i)}">
-        <span class="chip-no"><span>${D.done[l.id]?'✓':i+1}</span></span><span class="g-txt"><b>${l.name}</b><span>${l.sub}</span></span>${i===next?`<span class="here">${karlo()}</span>`:''}</a></li>`).join('')}</ol></div>
-    <a class="card play-card" href="#durak/spiel"><span class="g-txt"><b>${D.game?'Spiel fortsetzen':'Übungsspiel gegen den Computer'}</b>
-      <span>${D.played?`${D.played===1?'1 Spiel':D.played+' Spiele'} gespielt, ${D.safe}-mal nicht der Durak`:'Mit Coach, der dir jeden Schritt erklärt.'}</span></span><span class="go" aria-hidden="true">→</span></a>
-    <button type="button" class="btn ghost wide" data-rules>Spickzettel: alle Regeln auf einen Blick</button>`;
-  main.querySelector('[data-rules]').onclick=rules;
-  rise([main.firstElementChild,...main.querySelectorAll('.play-card,.btn.ghost')]);
-  // Karten fächern auf, dann ploppen die Stationen nacheinander herein
-  main.querySelectorAll('.fan .pc').forEach((el,i)=>anim(el,[{transform:'translateX('+(1-i)*46+'px) translateY(-60px) rotate(0deg)',opacity:0},{transform:'translateX('+(1-i)*46+'px)',opacity:1,offset:.45}],850,100));
-  main.querySelectorAll('.chip-no').forEach((el,i)=>anim(el,[{transform:'scale(0) rotate(-160deg)'},{transform:'scale(1.15) rotate(10deg)',offset:.7},{transform:'none'}],560,250+i*70));
-  main.querySelectorAll('.step .g-txt,.trail path').forEach((el,i)=>anim(el,[{opacity:0},{}],400,350+i*50));
-  hop(main.querySelector('.here .karlo'));
-}
-
-/* ---------- Eine Lektion ---------- */
-const pairHtml=(p,trump)=>`<span class="pair">${card(p[0],{trump})}${p[1]?card(p[1],{trump,cls:'on'}):''}</span>`;
-function lesson(i){
-  const L=LESSONS[i];let at=0;
-  main.innerHTML=`<div class="l-head"><b>${i+1}. ${L.name}</b><span class="bar"><i></i></span></div><div class="card l-card" id="step"></div><div class="talk l-talk"><button type="button" class="buddy" aria-label="Karlo">${karlo()}</button><div class="fb" id="fb" aria-live="polite"></div></div>`;
-  const box=$('step'), fb=$('fb'), talk=main.querySelector('.l-talk');
-  const bar=n=>main.querySelector('.l-head i').style.transform=`scaleX(${n/L.steps.length})`;
-  const nextBtn=()=>`<button type="button" class="btn wide" data-next>${at<L.steps.length-1?'Weiter':'Lektion abschließen'}</button>`;
-  const say=(ok,txt)=>{fb.innerHTML=`<div class="bubble say ${ok?'good':'bad'}"><p>${txt}</p></div>${ok?nextBtn():''}`;
-    mood(talk,ok?'cheer':'oops');pop(fb.firstChild);hopSmall(talk.querySelector('.karlo'),ok);
-    if(ok){bar(at+1);fb.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})}};
-  function draw(){
-    const s=L.steps[at], t=s.trump;bar(at);
-    const table=s.attack?`<div class="l-row"><span class="cap">Angriff</span>${card(s.attack,{trump:t})}</div>`:s.pairs?`<div class="l-row">${s.pairs.map(p=>pairHtml(p,t)).join('')}</div>`:'';
-    const show=s.show?`<div class="l-row small">${s.attack?'<span class="cap">Deine Karten</span>':''}${s.show.map(c=>card(c,{trump:t})).join('')}</div>`:'';
-    if(s.info)box.innerHTML=`${table}${show}<h2>${s.title}</h2><p>${s.text}</p>`;
-    if(s.pick)box.innerHTML=`<p class="q">${s.q}</p>${table}<div class="l-row hand"><span class="cap">Deine Karten</span>${s.hand.map(c=>card(c,{trump:t,btn:1})).join('')}</div>`;
-    if(s.choice)box.innerHTML=`<p class="q">${s.q}</p>${table}${show}<div class="opts">${s.opts.map((o,n)=>`<button type="button" class="opt" data-opt="${n}">${o}</button>`).join('')}</div>`;
-    mood(talk,s.info?'happy':'think');
-    fb.innerHTML=s.info?nextBtn():`<div class="bubble say">${s.pick?'Tipp auf eine Karte!':'Was meinst du?'}</div>`;
-    // Neue Seite wird wie eine Karte hereingelegt, danach werden die Karten darin ausgeteilt
-    anim(box,[{opacity:0,transform:'translateX(70%) rotate(9deg)'},{opacity:1,transform:'none'}],520);
-    box.querySelectorAll('.pc').forEach((el,n)=>anim(el,el.classList.contains('on')
-      ?[{opacity:0,transform:'translate(50px,-90px) rotate(30deg) scale(1.5)'},{opacity:1,transform:'scale(1.12)',offset:.75},{}]
-      :[{opacity:0,transform:'translateY(-40px) rotate(-14deg) scale(.7)'},{opacity:1}],el.classList.contains('on')?620:420,el.classList.contains('on')?650:220+n*70));
-  }
-  box.onclick=e=>{
-    const s=L.steps[at], c=e.target.closest('[data-card]'), o=e.target.closest('[data-opt]');
-    if(box.querySelector('.solved'))return;                       // schon gelöst
-    if(c&&s.pick&&!c.classList.contains('right')){
-      const id=c.dataset.card;
-      if(!s.ok.includes(id)){shake(c);say(false,s.badMap?.[id]||s.bad||whyNotBeat(id,s.attack,s.trump));return}
-      c.classList.add('right');
-      const target=s.attack&&box.querySelector('.l-row .pc');
-      if(target){                                                  // Verteidigen: deine Karte fliegt auf den Angriff
-        const dx=target.offsetLeft-c.offsetLeft, dy=target.offsetTop-c.offsetTop, end=`translate(${dx+18}px,${dy+16}px) rotate(5deg)`;
-        c.style.zIndex=3;c.style.transform=end;
-        anim(c,[{transform:'none'},{transform:`translate(${dx/2}px,${dy/2-30}px) rotate(-12deg) scale(1.3)`,offset:.5},{transform:end}],560);
-        setTimeout(()=>confetti(target),calm.matches?0:420);
-      }else{anim(c,[{transform:'none'},{transform:'translateY(-22px) rotate(-6deg) scale(1.15)',offset:.4},{transform:'none'}],480);confetti(c)}
-      const found=box.querySelectorAll('.right').length;
-      if(found<s.ok.length){say(true,'Richtig! Eine fehlt noch.');fb.querySelector('[data-next]').remove();bar(at);return}
-      box.firstElementChild.classList.add('solved');say(true,s.good);
-    }
-    if(o&&s.choice){
-      if(+o.dataset.opt!==s.ok){o.classList.add('wrong');shake(o);say(false,s.bad);return}
-      o.classList.add('right');confetti(o);box.firstElementChild.classList.add('solved');say(true,s.good);
-    }
-  };
-  fb.onclick=e=>{
-    if(!e.target.closest('[data-next]'))return;
-    if(++at<L.steps.length){draw();scrollTo(0,0);return}
-    D.done[L.id]=true;save();
-    const last=i===LESSONS.length-1;
-    bar(1e9);main.querySelector('.l-head i').style.transform='none';
-    box.innerHTML=`<div class="stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div><div class="big">${karlo('cheer')}</div><h2>${last?'Du kennst jetzt alle Regeln!':'Geschafft!'}</h2>
-      <p>${last?'Zeit für dein erstes Spiel. Der Coach hilft dir bei jedem Zug.':`Als Nächstes: <b>${LESSONS[i+1].name}</b>`}</p>`;
-    fb.innerHTML=`<a class="btn wide" href="${lessonHref(i+1)}">${last?'Übungsspiel starten':'Nächste Lektion'}</a><a class="btn ghost wide" href="#durak">Zur Übersicht</a>`;
-    talk.classList.add('end');confetti(null,true);scrollTo(0,0);hop(box.querySelector('.karlo'));
-    box.querySelectorAll('.stars i').forEach((el,n)=>anim(el,[{transform:'scale(0) rotate(-180deg)',opacity:0},{transform:'scale(1.5) rotate(12deg)',opacity:1,offset:.6},{}],600,350+n*200));
-  };
-  draw();
-}
 
 /* ---------- Spickzettel ---------- */
 function rules(){
@@ -159,7 +67,6 @@ function rules(){
 /* ---------- Übungsspiel ---------- */
 function game(){
   let g=D.game, timer=null, note='', tip=null, busy=false, alive=true;
-  const lst=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' oder '+a[a.length-1];
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
   // Hand sortieren: nach Farbe und Wert, Trümpfe ganz rechts
   const sorted=h=>[...h].sort((a,b)=>(suit(a)===g.trump)-(suit(b)===g.trump)||'SHCD'.indexOf(suit(a))-'SHCD'.indexOf(suit(b))||rank(a)-rank(b));
@@ -176,7 +83,7 @@ function game(){
     if(!mine)return g.phase==='defend'?['Der Computer überlegt …','Schafft er es, deine Karte zu schlagen?']:g.taking?['Du nimmst auf','Der Computer darf dir noch passende Karten dazulegen.']:g.table.length?['Gut abgewehrt!','Der Computer schaut, ob er nachlegen kann.']:['Der Computer greift an','Gleich siehst du seine Karte.'];
     if(g.phase==='defend')return ['Du musst abwehren',l.length?`Schlag ${cardTxt(o.a)} mit ${suit(o.a)===g.trump?'einem höheren Trumpf':`einer höheren Karte in ${suitTxt(suit(o.a))} oder mit einem Trumpf`}. Oder nimm auf.`:`Keine deiner Karten schlägt ${cardTxt(o.a)}. Tipp auf „Aufnehmen“.`];
     if(!g.table.length)return ['Du greifst an','Leg eine beliebige Karte, am besten eine niedrige.'];
-    const r=lst(Durak.tableRanks(g).map(rankName)), what=g.taking?'Der Computer nimmt auf':'Deine Karte wurde geschlagen';
+    const r=listOr(Durak.tableRanks(g).map(rankName)), what=g.taking?'Der Computer nimmt auf':'Deine Karte wurde geschlagen';
     if(l.length)return [what,`Du darfst nachlegen: ${r}. Oder tipp auf „Fertig“.`];
     return [what,Durak.full(g)?'Mehr Angriffe sind in dieser Runde nicht erlaubt. Tipp auf „Fertig“.':`Zum Nachlegen bräuchtest du ${r}. Hast du nicht, also tipp auf „Fertig“.`];
   }
@@ -187,11 +94,11 @@ function game(){
     const oppN=first?0:main.querySelectorAll('.backs .pc').length;
     const mine=Durak.turn(g)===0&&!busy, l=mine?Durak.legal(g):[], [head,txt]=coach();
     main.innerHTML=`<div class="g-top"><div class="opp">${robo(Durak.turn(g)===1&&!busy)}<span class="backs">${g.hands[1].slice(0,10).map(()=>back()).join('')}</span><b class="cnt">${g.hands[1].length}</b></div>
-        <div class="g-tools"><button type="button" class="chip" data-act="rules">Regeln</button><button type="button" class="chip" data-act="opts" aria-label="Spiel-Einstellungen">⋯</button></div></div>
+        ${toolsHtml}</div>
       <div class="table"><div class="stock"><span class="deck">${g.deck.length?card(g.trumpCard,{trump:g.trump,cls:'tcard'})+(g.deck.length>1?back('top'):''):`<span class="nodeck">${ico(g.trump)}</span>`}</span>
           <small><b>${g.deck.length?`Noch ${g.deck.length}`:'Stapel leer'}</b></small><small>Trumpf ${SUIT_NAME[g.trump]}</small></div>
         <div class="field">${g.table.length?g.table.map(t=>pairHtml([t.a,t.d],g.trump)).join(''):'<span class="empty">Der Tisch ist leer</span>'}</div></div>
-      <div class="talk coach ${mine?'you':''}"><button type="button" class="buddy" aria-label="Karlo">${karlo(tip?'cheer':mine?'happy':'think')}</button><div class="bubble" aria-live="polite">${note?`<p class="note">${note}</p>`:''}<b>${head}</b>${D.help||!mine?`<p>${txt}</p>`:''}${tip?`<p class="tip">💡 ${tip.txt}</p>`:''}</div></div>
+      ${coachHtml({mine,tip:tip?.txt,note,head,txt:D.help||!mine?txt:''})}
       <div class="acts"><button type="button" class="btn ghost" data-act="tip" ${mine?'':'disabled'}>💡 Tipp</button>
         ${mine&&g.phase==='defend'?`<button type="button" class="btn ${l.length?'ghost':''}" data-act="take">Aufnehmen</button>`:`<button type="button" class="btn ${l.length?'ghost':''}" data-act="done" ${mine&&Durak.canDone(g)?'':'disabled'}>Fertig</button>`}</div>
       <div class="hand-h"><span class="who">Deine Karten</span><b class="cnt">${g.hands[0].length}</b></div>
@@ -239,12 +146,10 @@ function game(){
 
   function finish(){
     D.game=null;D.played++;if(g.loser!==0)D.safe++;save();
-    const t=g.loser===null?[karlo('happy')+robo(),'Unentschieden!','Ihr habt gleichzeitig eure letzten Karten gelegt.']:g.loser?[karlo('cheer')+robo(false,true),'Der Computer ist der Durak!','Du bist alle Karten losgeworden. Stark gespielt!']
-      :[karlo('sad',true)+robo(),'Diesmal bist du der Durak',`Dir ${g.hands[0].length===1?'ist 1 Karte':`sind ${g.hands[0].length} Karten`} übrig geblieben. Das passiert jedem, nochmal!`];
-    main.innerHTML=`<div class="card l-card end"><div class="big duo">${t[0]}</div><h2>${t[1]}</h2><p>${t[2]}</p>${g.loser===0?'<p class="hint">Tipp: Heb dir Trümpfe für das Ende auf, wenn der Stapel leer ist.</p>':''}</div>
-      <button type="button" class="btn wide" data-act="again">Nochmal spielen</button><a class="btn ghost wide" href="#durak">Zur Übersicht</a>`;
-    rise(main.children);main.querySelectorAll('.duo svg').forEach(hop);lastHead='';
-    if(g.loser===1)confetti(null,true);
+    lastHead='';
+    endScreen('durak',g.loser===null?{pics:karlo('happy')+robo(),title:'Unentschieden!',text:'Ihr habt gleichzeitig eure letzten Karten gelegt.'}
+      :g.loser?{pics:karlo('cheer')+robo(false,true),title:'Der Computer ist der Durak!',text:'Du bist alle Karten losgeworden. Stark gespielt!',win:true}
+      :{pics:karlo('sad',true)+robo(),title:'Diesmal bist du der Durak',text:`Dir ${g.hands[0].length===1?'ist 1 Karte':`sind ${g.hands[0].length} Karten`} übrig geblieben. Das passiert jedem, nochmal!`,hint:'Tipp: Heb dir Trümpfe für das Ende auf, wenn der Stapel leer ist.'});
   }
 
   const WHY={none:'Du kannst nicht abwehren. Nimm auf.',saveTrump:'Dafür müsstest du einen starken Trumpf opfern. So früh im Spiel ist Aufnehmen oft besser.',full:'Es geht keine Karte mehr. Tipp auf „Fertig“.',nothing:'Du hast nichts zum Nachlegen. Tipp auf „Fertig“.',keep:'Deine passenden Karten sind zu wertvoll. Heb sie auf und tipp auf „Fertig“.'};
@@ -260,19 +165,11 @@ function game(){
     let txt;
     if(busy||Durak.turn(g)!==0)txt='Einen Moment, der Computer ist gerade dran.';
     else if(g.phase==='defend')txt=whyNotBeat(c,Durak.open(g).a,g.trump);
-    else txt=Durak.full(g)?'In dieser Runde sind keine weiteren Angriffe erlaubt. Tipp auf „Fertig“.':`${cardTxt(c)} passt nicht. Zum Nachlegen brauchst du einen Wert vom Tisch: ${lst(Durak.tableRanks(g).map(rankName))}.`;
-    const co=main.querySelector('.bubble');mood(main.querySelector('.coach'),'oops');shake(main.querySelector('.karlo'));co.querySelector('.err')?.remove();
-    co.insertAdjacentHTML('beforeend',`<p class="err">${txt}</p>`);
+    else txt=Durak.full(g)?'In dieser Runde sind keine weiteren Angriffe erlaubt. Tipp auf „Fertig“.':`${cardTxt(c)} passt nicht. Zum Nachlegen brauchst du einen Wert vom Tisch: ${listOr(Durak.tableRanks(g).map(rankName))}.`;
+    coachNo(txt);
   }
   function opts(){
-    openDlg(`<div class="sheet-head"><h2>Übungsspiel</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
-      <label class="set-row"><span>Hilfe vom Coach<small>zeigt spielbare Karten und erklärt jeden Schritt</small></span><input type="checkbox" id="oHelp" ${D.help?'checked':''}></label>
-      <label class="set-row"><span>Computer<small>„Leicht“ macht absichtlich Fehler</small></span><select id="oLevel"><option value="leicht">Leicht</option><option value="normal">Normal</option></select></label>
-      <button type="button" class="btn ghost wide" id="oNew">Neues Spiel beginnen</button><p class="hint" id="oSure" hidden>Das laufende Spiel wird beendet. Zum Bestätigen noch einmal tippen.</p>`);
-    $('oLevel').value=D.level;
-    $('oHelp').onchange=e=>{D.help=e.target.checked;save();if(!busy&&!g.over)draw()};
-    $('oLevel').onchange=e=>{D.level=e.target.value;save()};
-    $('oNew').onclick=()=>{if($('oSure').hidden){$('oSure').hidden=false;return}clearTimeout(timer);closeDlg();start()};
+    gameOpts({D,levels:[['leicht','Leicht'],['normal','Normal']],levelHint:'„Leicht“ macht absichtlich Fehler',redraw:()=>{if(!busy&&!g.over)draw()},start:()=>{clearTimeout(timer);start()}});
   }
 
   main.onclick=e=>{
@@ -293,11 +190,6 @@ function game(){
 
 addGame({id:'durak',name:'Durak',text:'Russisches Kartenspiel: Wer zuletzt Karten hat, verliert.',
   icon:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="10" height="15" rx="2" fill="currentColor" opacity=".55" transform="rotate(-12 8 12)"/><rect x="10" y="4.500" width="10" height="15" rx="2" fill="currentColor" transform="rotate(8 15 12)"/></svg>',
-  progress:()=>({done:LESSONS.filter(l=>D.done[l.id]).length,all:LESSONS.length}),
-  show([sub]){
-    const i=LESSONS.findIndex(l=>l.id===sub);
-    if(sub==='spiel')return game();
-    if(i>=0)return lesson(i);
-    overview();
-  }});
+  ...course({id:'durak',name:'Durak',D,lessons:LESSONS,hero:card('S11')+card('H14')+card('D7'),intro:'Das beliebte russische Kartenspiel. In etwa 5 Minuten kennst du die Regeln.',
+    score:()=>`${D.safe}-mal nicht der Durak`,rules,game,whyNot:(c,s)=>whyNotBeat(c,s.attack,s.trump)})});
 }

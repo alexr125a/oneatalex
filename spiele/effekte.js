@@ -18,11 +18,11 @@ function karlo(mood='happy',hat=false){
       ${mouth}${hat?HAT:''}</g></svg>`;
 }
 /* Der Computer-Gegner */
-function robo(thinking=false,hat=false){
+function robo(thinking=false,hat=false,color='#6cb9e6'){
   return `<svg class="robo ${thinking?'thinking':''}" viewBox="-2 -14 84 98" aria-hidden="true"><g stroke="#17251f" stroke-width="2.600" stroke-linejoin="round">
     ${hat?'':'<path d="M40 16V4" fill="none"/><circle class="lamp" cx="40" cy="1" r="5" fill="#ffc93c"/>'}
     <rect x="3" y="36" width="10" height="20" rx="4" fill="#3b7fb0"/><rect x="67" y="36" width="10" height="20" rx="4" fill="#3b7fb0"/>
-    <rect x="11" y="16" width="58" height="60" rx="16" fill="#6cb9e6"/><rect x="19" y="28" width="42" height="24" rx="12" fill="#17354a"/>
+    <rect x="11" y="16" width="58" height="60" rx="16" fill="${color}"/><rect x="19" y="28" width="42" height="24" rx="12" fill="#17354a"/>
     <g class="eyes" stroke="none" fill="#ffe08a"><circle cx="31" cy="40" r="5"/><circle cx="49" cy="40" r="5"/></g><path d="${hat?'M31 67q9-7 18 0':'M31 62q9 6 18 0'}" fill="none" stroke-linecap="round"/>${hat?HAT:''}</g></svg>`;
 }
 // Karlo antippen → er hüpft

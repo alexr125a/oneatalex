@@ -17,7 +17,7 @@ icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in 
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, muscles.js, logo.svg)
-spiele/                 Alex’ Spielebeibringer (index.html, style.css, app.js, effekte.js, durak-regeln.js, durak.js, logo.svg)
+spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js, dazu pro Spiel <spiel>-regeln.js und <spiel>.js)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -93,16 +93,22 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
 
 ## Alex’ Spielebeibringer (`spiele/`)
-- Spiele spielerisch lernen, für **komplette Anfänger**. Name vorläufig. Erstes Spiel **Durak**, als Nächstes **Schach** (Platzhalter in `renderStart`)
-- `app.js` = Rahmen (Speichern, Seitenwechsel, Karten zeichnen, Fenster). Jedes Spiel meldet sich mit `addGame({id,name,text,icon,progress,show})` an;
-  neues Spiel = eigene Datei, in `index.html` einbinden und in `sw.js` ergänzen
-- Adressen: `#start`, `#durak` (Übersicht), `#durak/<lektion>`, `#durak/spiel`
-- `durak-regeln.js`: nur Regeln + Computer-Gegner, keine Anzeige. Einfache Grundversion zu zweit (36 Karten, ohne „Schieben“). Der Computer schaut nie in deine Karten
-- `durak.js`: 8 Lektionen (`LESSONS`: Schritte `info` / `pick` / `choice`), Übungsspiel mit Coach, Tipp-Knopf, Erklärung bei nicht erlaubten Karten, Spickzettel
+- Spiele spielerisch lernen, für **komplette Anfänger**. Name vorläufig. Spiele: **Durak**, **Schach**, **Schafkopf**
+- Aufbau: `app.js` = Rahmen (Speichern, Seitenwechsel, Karten zeichnen, Fenster), `effekte.js` = Figuren + Animationen, `lernen.js` = Baukasten (Lernpfad, Lektionen, Coach-Sprechblase, Einstellungen, Schluss-Seite).
+  Pro Spiel zwei Dateien: `<spiel>-regeln.js` (nur Regeln + Computer, keine Anzeige, einzeln testbar) und `<spiel>.js` (Lektionen, Übungsspiel, Spickzettel)
+- **Neues Spiel**: beide Dateien anlegen (Vorbild Durak), am Ende `addGame({id,name,text,icon,...course({...})})`, in `spiele/index.html` einbinden, in `sw.js` ergänzen
+- Lektions-Schritte: `info` / `pick` / `choice` (siehe Kopf von `lernen.js`), Schach zusätzlich `move` / `squares` (eigene `kinds`)
+- Adressen: `#start`, `#<spiel>` (Übersicht), `#<spiel>/<lektion>`, `#<spiel>/spiel`
 - **Eigener Look** (bewusst nicht One@Alex-Schwarz/Orange): grüner Spieltisch, Sonnengelb `#ffc93c`, Koralle `#ff6f59`, Schrift Fredoka für Überschriften/Knöpfe, Tasten-Knöpfe mit Kante, Lernpfad aus Spielchips. Hell/Dunkel über dieselbe `theme.js`
-- `effekte.js`: Figuren **Karlo** (Karte, Coach; `karlo(stimmung, narrenkappe)`) und Computer (`robo()`), `confetti()`, fliegende Karten (`spots()` merkt Plätze vor dem Neuzeichnen, `flyFrom()` lässt sie zum neuen Platz fliegen)
-- Karten sind selbst gezeichnet (SVG-Symbole `s-S/H/D/C` in `index.html`), Trumpf immer mit Stern ★
-- Daten (`spiele-v1`): `{durak:{done:{lektion:true}, help, level:'leicht'|'normal', played, safe, game}}`; laufendes Spiel wird gespeichert
+- `effekte.js`: **Karlo** (Karte, Coach; `karlo(stimmung, narrenkappe)`), Computer (`robo(denkt, kappe, farbe)`), `confetti()`, fliegende Karten (`spots()` merkt Plätze vor dem Neuzeichnen, `flyFrom()` lässt sie zum neuen Platz fliegen)
+- Karten und Schachfiguren sind selbst gezeichnet (SVG-Symbole in `spiele/index.html`, `FORM` in `schach.js`), Trumpf immer mit Stern ★
+- **Kartennamen im Code**: französisch `H7`, `S14` (großer Buchstabe), deutsch `eO`, `gA`, `hZ` (klein: e Eichel, g Gras, h Herz, s Schellen; A Sau, Z Zehn)
+- **Durak**: Grundversion zu zweit (36 Karten, ohne „Schieben“)
+- **Schach**: alle Regeln (Rochade, en passant, Umwandlung, Patt, 50 Züge, Wiederholung); Züge geprüft mit `Schach.perft` (Startstellung Tiefe 4 = 197281). Stufen Leicht/Mittel/Schwer, „Zug zurück“, Warnung bei bedrohten Figuren, Farbe wählbar
+- **Schafkopf**: zu viert (Sepp, Resi, Vroni), lange Karte (32), Sauspiel mit Rufsau-Regeln (suchen, nicht abwerfen, davonlaufen ab 4), Wenz, Farbsolo. Vereinfacht: jeder sagt genau einmal an, sagen alle „Weiter“, wird neu gegeben; kein Ramsch, kein Geld. Computer sagen mutiger an (`bidAdvice(hand, true)`), als Karlo rät
+- Computer schauen nie in fremde Karten
+- Daten (`spiele-v1`): pro Spiel `{done:{lektion:true}, help, level, played, …, game}`; laufendes Spiel wird gespeichert (Durak/Schafkopf ganzer Stand, Schach nur die Zugliste)
+- CSS-Klassen gelten für alle Spiele gemeinsam: vor neuen Namen prüfen, ob es sie schon gibt (z. B. `ghost` = Knopf)
 
 ## Veröffentlichung
 Öffentliches GitHub-Repository `alexr125a/oneatalex`, veröffentlicht über **GitHub Pages** (jeder Push auf `main` geht live).

@@ -14,7 +14,8 @@ const FILES = [
   // Trainingstracker
   'training/', 'training/index.html', 'training/style.css', 'training/app.js', 'training/muscles.js', 'training/logo.svg',
   // Alex’ Spielebeibringer
-  'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/app.js', 'spiele/effekte.js', 'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/logo.svg',
+  'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/app.js', 'spiele/effekte.js', 'spiele/lernen.js',
+  'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/schach-regeln.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/logo.svg',
 ];
 
 // Beim ersten Öffnen: alle Dateien einmal ablegen
