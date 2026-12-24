@@ -142,11 +142,13 @@ button.pc{cursor:pointer;will-change:transform;transition:transform .2s var(--so
 .bubble>*{position:relative}
 .bubble>b:first-child{font:600 19px/1.3 var(--fun)}
 
-/* Hintergrund: zwei schwache orange Lichter, darüber die feinen Linien von One@Alex (bg.svg) und ein Hauch Körnung. Liegt fest hinter allem */
-/* etwas höher als der Bildschirm: in der iPhone-App ist die Seite manchmal kürzer, sonst bliebe unten ein schwarzer Balken */
-.sky{position:fixed;inset:0 0 auto;height:calc(100vh + 90px);height:calc(100lvh + 90px);z-index:-1;pointer-events:none;background:radial-gradient(400px 300px at 100% 0,#ff6b001a,#0000),radial-gradient(420px 380px at 0 calc(100% - 60px),#ff6b0012,#0000)}
+/* Hintergrund: zwei schwache orange Lichter, darüber die feinen Linien von One@Alex (bg.svg) und ein Hauch Körnung. */
+/* Der Hintergrund gehört zur Seite und scrollt mit. NICHT „position:fixed“: in der iPhone-App endet eine feste Ebene
+   um die Höhe der Statusleiste zu früh, dann bleibt unten ein schwarzer Balken. Aus demselben Grund ist die Seite dort um diese Höhe länger */
+html{position:relative;min-height:calc(100% + env(safe-area-inset-top))}
+.sky{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(400px 300px at 100% 0,#ff6b001a,#0000),radial-gradient(420px 380px at 0 100%,#ff6b0012,#0000)}
 .sky::before,.sky::after{content:"";position:absolute;inset:0}
-.sky::before{background:url(../bg.svg) 0 0/100% 100%;opacity:.55}
+.sky::before{background:url(../bg.svg) 0 0/100% 100vh;background-size:100% 100lvh;opacity:.55}
 .sky::after{background:url(korn.png) 0 0/80px;opacity:.3}
 /* Konfetti (effekte.js) */
 .confetti{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none}
@@ -253,7 +255,7 @@ button.pc{cursor:pointer;will-change:transform;transition:transform .2s var(--so
 .rg-werk.an{border-color:var(--accent)}.rg-werk.an i{border:7px solid var(--accent)}
 .rg-werk b{font-size:18px}
 .rg-h+.card.rg{margin-top:10px;padding:4px 18px}.rg .set-row{padding:10px 0}.rg .set-row:first-child{border:0}
-.rg-bsp{display:flex;align-items:center;gap:14px;padding:0 0 14px}.rg-bsp span{display:flex;gap:5px}.rg-bsp .pc{--w:38px}.rg-bsp small{color:var(--mute);font-size:13px;line-height:1.4}
+.rg-bsp{display:flex;align-items:center;gap:14px;padding:0 0 14px}.rg-bsp span{display:flex;flex:none;gap:5px}.rg-bsp .pc{--w:38px}.rg-bsp small{color:var(--mute);font-size:13px;line-height:1.4}
 
 /* Sitzplan in den Lektionen */
 .kreis{position:relative;display:grid;grid-template:"a b c" "a d c"/1fr 1fr 1fr;width:min(100%,290px);margin:0 auto 20px;padding:12px 6px 10px;border-radius:26px;background:radial-gradient(ellipse at 50% 30%,#ffffff1c,#0000 75%),var(--felt);box-shadow:inset 0 0 0 4px var(--rim),var(--fall);color:#fff;gap:46px 0}
@@ -413,7 +415,7 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .set-row small{color:var(--mute);font-weight:500;font-size:13px}
 .set-row input{width:26px;height:26px;flex:none;accent-color:var(--accent)}
 .set-row select option{background:var(--solid)}
-.set-row select{min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+.set-row select{flex:none;max-width:60%;min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
 
 @view-transition{navigation:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

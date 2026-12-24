@@ -31,7 +31,7 @@ spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js,
   keine `backdrop-filter`-Unschärfe, keine SVG-Filter auf vielen Flächen, Dauer-Animationen nicht jede Sekunde neu bauen Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
 - Kachel-Schild „In Entwicklung“ (`.badge`) am Trainingstracker – vorübergehend, später in `index.html` löschen
 - Schild „Beta“ (`.beta`) an der Muskel-Figur – vorübergehend, später löschen in `training/index.html` (Karte „Muskeln“) und `training/app.js` (`musEditor`, „Trainierte Muskeln“)
-- Hintergrund: zwei schlichte Linienpaare aus `bg.svg` (je eine orange Welle + kaum sichtbare graue Begleitlinie), eingebunden per `body::before` am Ende jeder `style.css` (90px höher als der Bildschirm, sonst bleibt am iPhone unten ein schwarzer Balken) – in neue Tools mitkopieren (Pfad `../bg.svg`)
+- Hintergrund: zwei schlichte Linienpaare aus `bg.svg` (je eine orange Welle + kaum sichtbare graue Begleitlinie), eingebunden per `body::before` am Ende jeder `style.css` (gehört zur Seite: `position:absolute`, nie `fixed`, dazu `html{position:relative;min-height:…}`, sonst bleibt in der iPhone-App unten ein schwarzer Balken) – in neue Tools mitkopieren (Pfad `../bg.svg`)
 - Fixkosten behält in seiner Überschrift sein eigenes Symbol `fixkosten/logo.png`
 
 ## Neues Tool hinzufügen
