@@ -164,7 +164,7 @@ function game(){
       ${coachHtml({mine:my||g.phase==='trick',tip:tip?.txt,note,head,txt:!tip&&(D.help||!my)?txt:''})}
       ${acts(my)}
       <div class="hand-h"><span class="who">Deine Karten</span><span class="who">Deine Augen: <b>${g.pts[0]}</b></span></div>
-      <div class="hand acht ${D.cards!=='einfach'?'gross':''} ${g.hands[0].length<5?'eine':''}" style="--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(D.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
+      <div class="hand acht ${D.cards!=='einfach'?'gross':''}" style="--k:${g.hands[0].length};--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(D.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
     // Karten bewegen: Hand wird ausgeteilt, Karten der anderen fliegen verdeckt von ihrem Platz herein
     const box=main.querySelector('.tisch').getBoundingClientRect(), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
     let n=0;
@@ -234,6 +234,15 @@ function game(){
     smear:c=>`Schmier ${c}! Der Stich gehört eurer Seite, da sind viele Augen gut aufgehoben.`,winLast:c=>`Nimm ${c}. Du bist als Letzter dran und gewinnst den Stich sicher.`,aceFollow:c=>`Leg ${c}. Das ist die höchste Karte der Farbe.`,
     ruff:c=>`Stich mit ${c}! In dem Stich liegen schon viele Augen.`,winBig:c=>`Nimm ${c}. Da kommt keiner mehr drüber, und es liegen viele Augen.`,winTrump:c=>`Nimm ${c}. Damit übernimmst du den Stich.`,
     unsure:c=>`Nimm ${c}. Dein Partner liegt vorne, aber sicher ist der Stich noch nicht.`,lowFollow:c=>`Leg ${c}. Der Stich lohnt sich nicht oder ist nicht zu holen, also gib wenig her.`};
+  // Karte aus dem Blatt ziehen (el = null: zurückstecken). canLay: auf dem Tisch erscheint der Platz zum Ablegen
+  function pull(el,canLay){
+    main.querySelectorAll('.hand .raus').forEach(x=>x.classList.remove('raus'));
+    main.querySelector('.ablage')?.remove();
+    if(!el)return;
+    el.classList.add('raus');
+    if(canLay){main.querySelector('.tisch').insertAdjacentHTML('beforeend','<button type="button" class="ablage" data-act="lay">Hier ablegen</button>');pop(main.querySelector('.ablage'))}
+  }
+  function lay(el){if(el&&mine()&&g.phase==='play'&&K.legal(g).includes(el.dataset.card))doPlay(el.dataset.card)}
   function refuse(c,el){
     shake(el);
     if(g.phase==='bid')return coachNo(g.turn?'Erst wird reihum angesagt. Gleich bist du dran.':'Erst ansagen: „Weiter“ oder ein Spiel. Danach werden Karten gelegt.');
@@ -265,7 +274,16 @@ function game(){
         bind(){$('oCards').value=D.cards;$('oCards').onchange=e=>{D.cards=e.target.value;save();redraw()}}});
     }
     if(a==='next')return next();
-    if(c){const id=c.dataset.card;if(mine()&&g.phase==='play'&&K.legal(g).includes(id))doPlay(id);else refuse(id,c);return}
+    if(a==='lay')return lay(main.querySelector('.hand .raus'));
+    if(c){
+      const my=mine()&&g.phase==='play', ok=my&&K.legal(g).includes(c.dataset.card);
+      if(D.cards==='einfach'||my&&!ok){pull(null);return ok?doPlay(c.dataset.card):refuse(c.dataset.card,c)}
+      if(!c.classList.contains('raus'))pull(c,ok);     // 1. Tipp: aus dem Blatt ziehen
+      else if(ok)lay(c);                               // 2. Tipp: legen
+      else pull(null);                                 // gerade nicht dran: nur angeschaut, zurückstecken
+      return;
+    }
+    pull(null);
     if(!mine())return;
     if(b&&!b.disabled)return b.dataset.bid?choose(b.dataset.bid):doBid(null);
     if(a==='tip'){const m=K.advise(g);tip={card:m.card,txt:WHY[m.why](cardTxt(m.card))};draw()}

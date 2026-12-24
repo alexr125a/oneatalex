@@ -283,12 +283,20 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 /* Trumpf-Stern: hängt unten links über die Ecke hinaus, damit er kein Farbzeichen verdeckt */
 .pc.bild .tr{top:auto;right:auto;left:-5px;bottom:-5px;display:grid;place-items:center;width:18px;height:18px;border:2px solid #fbf4e1;border-radius:50%;background:#e25d00;color:#fff;font-size:10px}
 .slot .pc.bild{--w:48px}
-/* Hand: 4 Karten pro Reihe. Zu sehen ist die obere Hälfte, wie bei Karten, die man aufgefächert hält */
 #oCards{flex:none;width:136px}
-#main>.hand.acht.gross{grid-template-columns:repeat(4,1fr);gap:9px 7px}
-#main>.hand.acht.gross .pc{--w:100%;width:100%;aspect-ratio:1/.76}
-#main>.hand.acht.gross.eine .pc{aspect-ratio:1/1.25}
-#main>.hand.acht.gross .tr{left:auto;right:4px;bottom:4px;width:20px;height:20px;font-size:11px}
+/* Hand: eine Reihe, die Karten überlappen sich wie ein Blatt in der Hand. --k = Anzahl der Karten.
+   Abstand: höchstens 6px Luft; passen sie nicht nebeneinander, wird er negativ, und sie rutschen übereinander */
+#main>.hand.acht.gross{--cw:74px;display:flex;gap:0;justify-content:center;padding-top:8px}
+#main>.hand.acht.gross .pc{--w:var(--cw);width:var(--cw);aspect-ratio:1/1.7;box-shadow:-3px 1px 7px -2px rgb(0 0 0 / .55)}
+#main>.hand.acht.gross .pc+.pc{margin-left:min(6px,calc((100% - var(--k) * var(--cw)) / (var(--k) - 1)))}
+/* spielbare Karten schauen weiter heraus, der Tipp am weitesten */
+#main>.hand.acht.gross .can{transform:translateY(-9px)}
+#main>.hand.acht.gross .tipped{box-shadow:0 0 0 3px #7ddc9a}
+/* angetippt: Karte wird nach oben aus dem Blatt gezogen, auf dem Tisch erscheint der Platz zum Ablegen */
+#main>.hand.acht.gross .raus{transform:translateY(-46px);animation:none;filter:none;box-shadow:0 0 0 3px var(--accent),0 10px 18px -4px rgb(0 0 0 / .6)}
+.ablage{position:absolute;left:calc(50% - 27px);top:162px;width:54px;height:82px;padding:0;border:2px dashed #ffc93c;border-radius:8px;background:#ffc93c22;color:#fff;font:600 13px/1.25 var(--fun);cursor:pointer}
+/* Stern unter Buchstabe und Farbe, damit er auch bei überlappten Karten zu sehen ist */
+#main>.hand.acht.gross .tr{left:4px;right:auto;top:38px;bottom:auto;width:17px;height:17px;border-width:1.500px;font-size:9px}
 
 /* Fenster: fährt am Handy von unten herein */
 .sheet{width:min(520px,100%);max-width:none;max-height:min(86vh,760px);margin:auto auto 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
