@@ -16,3 +16,7 @@
   window.setTheme=t=>{try{localStorage.setItem(KEY,t)}catch(e){}apply()};
   window.getTheme=()=>{try{return localStorage.getItem(KEY)||'dark'}catch(e){return 'dark'}};
 })();
+
+/* Helfer für große Bildschirme (desktop.css vergrößert dort die ganze Seite): Wie stark ist dieses Element vergrößert? Am Handy 1.
+   getBoundingClientRect() liefert vergrößerte Werte, translate() und left/top erwarten unvergrößerte: also durch lupe(el) teilen */
+window.lupe=el=>{const z=el.offsetWidth?el.getBoundingClientRect().width/el.offsetWidth:1;return Math.abs(z-1)<.02?1:z};

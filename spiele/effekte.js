@@ -30,6 +30,8 @@ document.addEventListener('click',e=>{
   const k=e.target.closest('.karlo');
   if(k)anim(k,[{transform:'none'},{transform:'translateY(4px) scale(1.08,.88)',offset:.2},{transform:'translateY(-26px) rotate(-10deg) scale(.95,1.07)',offset:.5},{transform:'scale(1.08,.92)',offset:.8},{transform:'none'}],650);
 });
+// Karlo blinzelt alle paar Sekunden kurz. Als Dauer-Animation im CSS würde das iPhone ständig neu zeichnen (siehe .karlo in style.css)
+setInterval(()=>{if(!document.hidden)document.querySelectorAll('.eyes').forEach(e=>anim(e,[{transform:'none'},{transform:'scaleY(.1)'},{transform:'none'}],250))},4200);
 // Gesichtsausdruck wechseln
 function mood(box,m){const k=box&&box.querySelector('.karlo');if(k)k.outerHTML=karlo(m)}
 
@@ -81,11 +83,13 @@ function umbau(html){
 }
 
 /* ---------- Fliegende Karten ---------- */
-// Mitte und Breite einer Karte auf der Seite, so wie sie das CSS hinlegt (laufende Bewegungen zählen nicht mit)
-function mitteVon(el){let x=el.offsetWidth/2,y=el.offsetHeight/2;for(let e=el;e;e=e.offsetParent){x+=e.offsetLeft+(e===el?0:e.clientLeft);y+=e.offsetTop+(e===el?0:e.clientTop)}return {x,y,w:el.offsetWidth}}
+// Platz eines Elements in den Maßen, die translate() erwartet (am großen Bildschirm ist die Seite vergrößert, siehe desktop.css)
+const kasten=el=>{const r=el.getBoundingClientRect(), z=lupe(main);return {left:r.left/z,top:r.top/z,width:r.width/z,height:r.height/z}};
+// Mitte und Breite einer Karte ab der Ecke von #main, so wie sie das CSS hinlegt (laufende Bewegungen zählen nicht mit)
+function mitteVon(el){let x=el.offsetWidth/2,y=el.offsetHeight/2;for(let e=el;e&&e!==main;e=e.offsetParent){x+=e.offsetLeft+(e===el?0:e.clientLeft);y+=e.offsetTop+(e===el?0:e.clientTop)}return {x,y,w:el.offsetWidth}}
 // Wo ist gerade welche Karte zu sehen (auch mitten im Flug), wie gedreht und wie groß? Vor dem Umbau merken …
 const spots=box=>new Map([...box.querySelectorAll('.pc[data-id]')].map(el=>{
-  const r=el.getBoundingClientRect(), m=new DOMMatrix(getComputedStyle(el).transform);
+  const r=kasten(el), m=new DOMMatrix(getComputedStyle(el).transform);
   return [el.dataset.id,{el,off:el.classList.contains('off'),platz:mitteVon(el),left:r.left,top:r.top,width:r.width,height:r.height,dreh:Math.atan2(m.b,m.a)*180/Math.PI,breit:el.offsetWidth*Math.hypot(m.a,m.b)}];
 }));
 /* Eine Karte vom Stapel ziehen: Zuerst schiebt sich eine verdeckte Karte HINTER der Trumpfkarte nach oben heraus,
@@ -95,9 +99,9 @@ function ziehen(stapel,el,nr,{flip=false,takt=150,zu=false}={}){
   if(calm.matches||!el||!stapel)return;
   const k=document.createElement('span'), warten=nr*takt, raus=200, hoch=40;
   k.className='pc back zug';stapel.append(k);
-  const r=k.getBoundingClientRect(), weg=()=>k.remove();
+  const r=kasten(k), weg=()=>k.remove();
   if(zu){
-    const z=el.getBoundingClientRect(), dx=z.left+z.width/2-r.left-r.width/2, dy=z.top+z.height/2-r.top-r.height/2, ms=600;
+    const z=kasten(el), dx=z.left+z.width/2-r.left-r.width/2, dy=z.top+z.height/2-r.top-r.height/2, ms=600;
     k.style.zIndex=6;
     k.animate([{transform:'none',opacity:1,zIndex:0},{transform:`translateY(${-hoch}px)`,opacity:1,zIndex:0,offset:raus/ms,easing:'ease-in-out'},{transform:`translate(${dx*.85}px,${dy*.85}px) scale(.55)`,opacity:1,offset:.88},{transform:`translate(${dx}px,${dy}px) scale(.45)`,opacity:0}],{duration:ms,delay:warten,fill:'both'}).onfinish=weg;
     return;
@@ -117,12 +121,13 @@ function flyFrom(el,from,o={}){
 }
 function losfliegen(){
   const l=fluege.filter(f=>f.el.isConnected);fluege=null;
+  const m=kasten(main);
   for(const f of l)f.z=mitteVon(f.el);
   for(const {el,from,z,o:{ms,delay=0,flip=false,lift=0}} of l){
     if(from.off===false&&el.classList.contains('off'))el.animate([{opacity:0},{opacity:1}],{duration:220,pseudoElement:'::after'});   // Karte wird gesperrt: weich abdunkeln
     // Liegt schon richtig oder ist schon auf dem Weg dorthin: in Ruhe lassen
     if(from.el===el&&Math.abs(from.platz.x-z.x)<1&&Math.abs(from.platz.y-z.y)<1&&Math.abs(from.platz.w-z.w)<1)continue;
-    const dx=from.left+from.width/2+scrollX-z.x, dy=from.top+from.height/2+scrollY-z.y, s=(from.breit||from.width)/z.w, fliegt=flip||lift, tilt=lift?(dx>0?9:-9):0;
+    const dx=from.left+from.width/2-m.left-z.x, dy=from.top+from.height/2-m.top-z.y, s=(from.breit||from.width)/z.w, fliegt=flip||lift, tilt=lift?(dx>0?9:-9):0;
     el._flug?.cancel();el._halt&&!flip&&el._halt.cancel();
     // offset:0 ist wichtig: ein einzelner Bewegungspunkt gilt sonst als ENDE, dann springt die Karte vor und zurück
     // nur fliegende Karten liegen obenauf; nachrutschende behalten ihre Reihenfolge, sonst flackern überlappte Karten

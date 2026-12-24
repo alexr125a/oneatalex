@@ -178,7 +178,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       const fort=Durak.raus(g,p)&&!g.table.some(x=>x.ap===p||p===g.def), rolle=fort?'fertig':p===g.def?g.taking?'nimmt auf':'wehrt ab':p===g.attacker?'greift an':'';
       return `<div class="geg ${fort?'fort':''}"><span class="geg-p" data-p="${p}">${robo(t===p,false,COLOR[p],NAME[p][0])}<b class="cnt" aria-label="${h.length} Karten">${h.length}</b></span><span class="nm">${NAME[p]}</span><small class="${p===g.def?'def':''}">${rolle||'&nbsp;'}</small></div>`}).join('')}</div>`;
   }
-  const ort=p=>p?(viele()?main.querySelector(`.geg-p[data-p="${p}"] .robo`):main.querySelector('.backs')).getBoundingClientRect():main.querySelector('.hand-h').getBoundingClientRect();
+  const ort=p=>kasten(main.querySelector(!p?'.hand-h':viele()?`.geg-p[data-p="${p}"] .robo`:'.backs'));
 
   let lastHead='';
   // zog: wer nach der Runde wie viele Karten zieht [[Spieler, Anzahl], …]
@@ -241,8 +241,8 @@ function game(P){                                     // P: siehe Kopf von lerne
     const d=g.def, nahm=g.taking, ich=nahm&&!d, bei=g;
     busy=true;
     if(!ich){
-      const to=ort(d), felder=[...main.querySelectorAll('.field .pc')], r=felder.map(el=>el.getBoundingClientRect());
-      felder.forEach((el,i)=>{const a=anim(el,[{opacity:1},nahm?{transform:`translate(${to.left+20-r[i].left}px,${to.top-r[i].top}px) rotate(-20deg) scale(.4)`,opacity:.2}:{transform:`translate(${innerWidth-r[i].left}px,-40px) rotate(${140+i*30}deg)`,opacity:0}],480,i*35);if(a)a.effect.updateTiming({fill:'both'})});
+      const to=ort(d), felder=[...main.querySelectorAll('.field .pc')], r=felder.map(kasten);
+      felder.forEach((el,i)=>{const a=anim(el,[{opacity:1},nahm?{transform:`translate(${to.left+20-r[i].left}px,${to.top-r[i].top}px) rotate(-20deg) scale(.4)`,opacity:.2}:{transform:`translate(${innerWidth/lupe(main)-r[i].left}px,-40px) rotate(${140+i*30}deg)`,opacity:0}],480,i*35);if(a)a.effect.updateTiming({fill:'both'})});
     }
     later(()=>{
       if(g!==bei)return;

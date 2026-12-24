@@ -127,12 +127,13 @@ button.pc{cursor:pointer;will-change:transform;transition:transform .2s var(--so
 .robo text{font:700 32px/1 var(--fun)}
 .karlo{width:72px}.robo{width:46px}
 .limb{stroke:var(--limb);stroke-width:3.400px}
-.k-body{transform-origin:40px 92px;animation:sway 3.200s ease-in-out infinite}
-@keyframes sway{0%,100%{transform:rotate(-2.500deg)}50%{transform:rotate(2.500deg) translateY(-1.500px)}}
-.m-cheer .k-body{animation:bounce .7s ease-in-out infinite alternate}
-@keyframes bounce{from{transform:scale(1.03,.96)}to{transform:translateY(-6px)}}
-.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.200s infinite}
-@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+/* Karlo wiegt sich als GANZE Figur (rotate/translate am <svg>), nicht als Teil in der Zeichnung: Das übernimmt der Grafikchip fast umsonst.
+   Bewegte Teile innerhalb eines SVG malt das iPhone 60-mal pro Sekunde neu (gemessen: 25 % statt unter 1 % Prozessor). Blinzeln: effekte.js */
+.karlo{transform-origin:50% 95%;animation:sway 3.200s ease-in-out infinite}
+@keyframes sway{0%,100%{rotate:-2.500deg}50%{rotate:2.500deg;translate:0 -1.500px}}
+.karlo.m-cheer{animation:bounce .7s ease-in-out infinite alternate}
+@keyframes bounce{from{scale:1.03 .96}to{translate:0 -6px}}
+.eyes{transform-box:fill-box;transform-origin:center}
 /* Wer dran ist, dessen Plakette leuchtet sanft */
 .robo .lamp{opacity:0;transition:opacity .3s}.robo.thinking .lamp{opacity:1;animation:lamp 1s ease-in-out infinite alternate}
 @keyframes lamp{to{opacity:.3}}
@@ -302,7 +303,7 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .promo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.promo .opt{display:grid;justify-items:center;gap:4px}.promo .fig{width:56px;height:56px}
 
 /* ---------- Schafkopf ---------- */
-.what{display:grid;line-height:1.25}.what b{font:600 17px/1.25 var(--fun)}.what small{color:var(--mute);font-size:13px}
+.what{display:grid;line-height:1.25}.what b{font:600 17px/1.25 var(--fun)}.what small{color:var(--mute);font-size:13px}.what small b{font:inherit;font-weight:700}
 .tisch{position:relative;display:block;height:256px;padding:0}
 @media(min-width:351px){.tisch:not(.wt-tisch)~.talk.coach{height:138px}}   /* etwas flacher, damit die Handkarten ohne Scrollen zu sehen sind */
 .seat{position:absolute;display:grid;justify-items:center;gap:1px;width:66px;color:#fff;font-size:13px;line-height:1.2}
@@ -403,8 +404,9 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .zz-p p{font-size:13px;line-height:1.2}.zz-p p b{font-size:inherit}
 .zz-acts{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;margin-top:12px}
 .zz-acts .chip{height:48px}.zz-acts .btn{padding:0 8px;font-size:16px;white-space:nowrap}
-/* Figuren des Gegenübers auf dem Kopf: nur die Zeichnung drehen, damit das Gleiten der Figur stimmt */
-.zz-tisch.b .brett .fig.b>g,.zz-tisch.w .brett .fig.w>g{transform:rotate(180deg);transform-origin:24px 24px}
+/* Figuren des Gegenübers auf dem Kopf: nur die Zeichnung drehen, damit das Gleiten der Figur stimmt.
+   Die Klasse darf nicht nur „b“ heißen, sonst färbt .b .pf alle Figuren dunkel */
+.zz-tisch.dreh-b .brett .fig.b>g,.zz-tisch.dreh-w .brett .fig.w>g{transform:rotate(180deg);transform-origin:24px 24px}
 .zz-tisch .mc-op .mc-z,.zz-tisch .mc-op .mc-tag{rotate:180deg}
 .zz-mancala .zz-p{height:60px}
 .zz-k .mc-st{--z:26px;position:relative;display:block;margin:0 6px}
@@ -553,3 +555,79 @@ button.mc-can:active .mc-loch{transform:scale(.96)}
 .fan .mc-bild:nth-child(1){transform:rotate(-12deg) translate(8px,14px)}.fan .mc-bild:nth-child(2){z-index:1;width:112px;height:112px}.fan .mc-bild:nth-child(3){transform:rotate(12deg) translate(-8px,14px)}
 /* schmale Handys (iPhone SE der ersten Generation) */
 @media(max-width:350px){.mc-brett{--z:15px;column-gap:16px;padding:7px 3px}.mc-weg{width:14px;margin-left:-7px}.mc-z{width:25px}}
+
+/* ---------- Große Bildschirme (Mac, PC) ---------- Vergrößert wird in ../desktop.css (--lupe), hier geht es um die Aufteilung:
+   links Tisch oder Brett und die Handkarten, rechts Karlo, Text und Knöpfe. --hoch = Platz unter der Kopfzeile */
+#main{position:relative}   /* Bezugspunkt für die fliegenden Karten (mitteVon in effekte.js) */
+@media(min-width:1000px) and (min-height:600px){
+  :root{--hoch:calc(100vh / var(--lupe) - 92px)}
+  .wrap{max-width:652px}
+  .top.wrap,body:is([data-view=start],[data-view=uebersicht]) #main,#main:has(>.table,>.brett,>.mc-brett,>.zz,>.rb-brett){max-width:1092px}
+  .top{padding-top:14px}
+  main.wrap{padding-bottom:16px}
+
+  /* Auswahl: drei Spiele nebeneinander. Übersicht: links Titel und Knöpfe, rechts der Lernpfad */
+  .g-list{grid-template-columns:repeat(3,1fr)}
+  .lead{max-width:620px}
+  body[data-view=uebersicht] #main{display:grid;grid-template-columns:400px 1fr;grid-template-rows:repeat(8,auto) 1fr;column-gap:64px;align-items:start}
+  body[data-view=uebersicht] #main>*{grid-column:1}
+  body[data-view=uebersicht] #main>.path-box{grid-area:1/2/-1/3;margin-top:0}
+
+  /* Kartenspiele */
+  #main:has(>.table){display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto auto auto 1fr;column-gap:28px;align-items:start}
+  #main>.table{grid-area:2/1;height:252px}
+  #main>.table~.hand-h{grid-area:3/1;margin-top:4px}
+  #main>.table~.hand{grid-area:4/1}
+  #main:has(>.table)>.g-top{grid-area:1/1}
+  #main>.table~.coach{grid-area:1/2/3/3;flex-direction:column;align-items:flex-start;gap:12px;align-self:stretch;height:auto;contain:size;margin-bottom:12px}   /* contain:size = langer Text schiebt nichts weg */
+  #main>.table~.coach .bubble{flex:0 1 auto;width:100%;min-height:0}
+  #main>.table~.coach p{font-size:15.5px;line-height:1.45}
+  #main>.table~.coach.schmal .st-chip{display:block}
+  #main>.table~:is(.acts,.btn.wide){grid-area:3/2/5/3;margin:0}
+  #main>.table~.coach .karlo{width:84px}
+  .stock,.deck{width:96px}.deck{height:128px}.deck .pc{--w:62px}.deck .top,.deck .zug{left:17px}
+  .stock small{font-size:13px}
+  #main>.table:not(.tisch){height:clamp(252px,calc(var(--hoch) - 270px),340px)}
+  .field .pc{--w:70px}.field.voll .pc{--w:50px}
+  .reihe{--cw:80px}
+  #main>.hand.acht.gross{--cw:82px}
+  #main>.hand.acht:not(.gross){grid-template-columns:repeat(var(--n),minmax(0,80px));justify-content:center}
+  #main>.hand.acht:not(.gross) .pc{--w:80px;width:100%}
+  .tisch .s1{left:60px}.tisch .s3{right:60px}
+  .wt-tisch .s1{left:96px}.wt-tisch .s3{right:96px}
+
+  /* Brettspiele: Brett so groß, wie es die Fensterhöhe erlaubt */
+  #main:has(>.brett,>.mc-brett){display:grid;grid-template-columns:auto 360px;grid-template-rows:auto auto auto 1fr auto;gap:0 32px;justify-content:center;align-items:start}
+  #main:has(>.brett,>.mc-brett)>*{grid-column:2}
+  #main>:is(.brett,.mc-brett){grid-area:1/1/-1/2;margin:0}
+  #main>.brett~.coach,#main>.mc-brett~.coach{grid-row:2;margin-top:14px}
+  #main>:is(.brett,.mc-brett)~.acts{grid-row:3}
+  #main>.brett~.lost.mine{grid-row:5;margin:0}
+  :is(#main>.brett,.rb-brett .brett,.zz-brett .brett){width:min(668px,var(--hoch));margin:0}
+  .lost{height:30px}.lost .fig{width:28px;height:28px}
+  .sq i{font-size:11px}
+  :is(#main,.zz-brett)>.mc-brett{--z:24px;width:min(560px,var(--hoch));max-width:none;margin:0}
+  :is(#main,.zz-brett)>.mc-brett .mc-feld:not(.mc-ka){height:clamp(54px,calc((var(--hoch) - 176px) / 6),76px)}
+  :is(#main,.zz-brett)>.mc-brett .mc-feld{border-radius:38px}
+  :is(#main,.zz-brett)>.mc-brett .mc-loch{border-radius:36px}
+  :is(#main,.zz-brett)>.mc-brett .mc-ka{height:64px}
+  :is(#main,.zz-brett)>.mc-brett .mc-weg{top:78px;height:calc(100% - 156px)}
+
+  /* Zu zweit: Brett links, rechts oben und unten die Spieler, dazwischen die Knöpfe */
+  .zz{display:grid;grid-template-columns:auto 360px;grid-template-rows:auto 1fr auto;gap:0 32px;justify-content:center}
+  .zz>*{grid-column:2}
+  .zz-brett{grid-area:1/1/-1/2}
+  .zz-brett~.zz-p{grid-row:3;margin:0}
+  .zz-acts{grid-row:2;align-self:center}
+
+  /* Schach-Rückblick */
+  #main:has(>.rb-brett){display:grid;grid-template-columns:auto 360px;grid-template-rows:repeat(5,auto) 1fr;gap:0 32px;justify-content:center;align-items:start}
+  #main:has(>.rb-brett)>*{grid-column:2}
+  #main>.rb-brett{grid-area:1/1/-1/2}
+}
+/* Mit der Maus: zeigen, was man anklicken kann (am Handy gibt es kein „Drüberfahren“) */
+@media(hover:hover){
+  .btn:hover:not(:disabled),.chip:hover,.opt:hover{filter:brightness(1.12)}
+  .card.stufe:hover,.card.rg-werk:hover,.card.si-karte:hover{border-color:var(--accent)}
+  #main>.hand button.pc:not(.off,.raus,.tipped):hover{transform:translateY(-10px)}
+}

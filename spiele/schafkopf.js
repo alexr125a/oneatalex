@@ -167,13 +167,13 @@ function game(P){                                     // P: siehe Kopf von lerne
       <div class="hand acht ${D.cards!=='einfach'?'gross':''}" style="--k:${g.hands[0].length};--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(P.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
     if(first)main.innerHTML=html;else umbau(html);                       // siehe effekte.js
     // Karten bewegen: Hand wird ausgeteilt, Karten der anderen fliegen verdeckt von ihrem Platz herein
-    const box=main.querySelector('.tisch').getBoundingClientRect(), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
+    const box=kasten(main.querySelector('.tisch')), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
     let n=0;
     main.querySelectorAll('.hand .pc').forEach(el=>{const o=old.get(el.dataset.id);o?flyFrom(el,o):flyFrom(el,mid,{flip:true,ms:520,delay:n++*90})});
     g.trick.forEach(x=>{
       const el=main.querySelector(`.slot.p${x.p} .pc`), o=old.get(x.c);
-      if(o)flyFrom(el,o,{lift:Math.abs(o.top-el.getBoundingClientRect().top)>80?40:0});
-      else if(x.p){const r=main.querySelector(`.seat.s${x.p} .robo`).getBoundingClientRect();flyFrom(el,{left:r.left+10,top:r.top+8,width:26,height:37},{flip:true,ms:560})}
+      if(o)flyFrom(el,o,{lift:Math.abs(o.top-kasten(el).top)>80?40:0});
+      else if(x.p){const r=kasten(main.querySelector(`.seat.s${x.p} .robo`));flyFrom(el,{left:r.left+10,top:r.top+8,width:26,height:37},{flip:true,ms:560})}
     });
     if(head!==lastHead){pop(main.querySelector('.coach .bubble'));lastHead=head}
     if(tip)hopSmall(main.querySelector('.karlo'),true);
@@ -202,9 +202,9 @@ function game(P){                                     // P: siehe Kopf von lerne
   function next(){
     if(busy||g.phase!=='trick')return;
     busy=true;clearTimeout(timer);
-    const w=K.winner(g.G,g.trick).p, to=(w?main.querySelector(`.seat.s${w} .robo`):main.querySelector('.hand-h')).getBoundingClientRect();
+    const w=K.winner(g.G,g.trick).p, to=kasten(w?main.querySelector(`.seat.s${w} .robo`):main.querySelector('.hand-h'));
     main.querySelectorAll('.slot .pc').forEach((el,i)=>{
-      const r=el.getBoundingClientRect(), a=anim(el,[{transform:'none',opacity:1},{transform:`translate(${to.left+to.width/2-r.left-r.width/2}px,${to.top+to.height/2-r.top-r.height/2}px) rotate(${i*50-80}deg) scale(.3)`,opacity:.3}],430,i*40);
+      const r=kasten(el), a=anim(el,[{transform:'none',opacity:1},{transform:`translate(${to.left+to.width/2-r.left-r.width/2}px,${to.top+to.height/2-r.top-r.height/2}px) rotate(${i*50-80}deg) scale(.3)`,opacity:.3}],430,i*40);
       if(a)a.effect.updateTiming({fill:'both'})});
     later(()=>{
       const r=K.collect(g);busy=false;note=r.p?`${NAME[r.p]} hat den Stich geholt.`:`Du hast ${r.n} Augen geholt.`;

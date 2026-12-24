@@ -50,8 +50,8 @@ function verteilen(st,p,r){
 }
 // Wo liegt gerade welcher Stein? Gemessen ab der Brett-Ecke, damit Scrollen nichts durcheinanderbringt
 function orte(root){
-  const b=root.querySelector('.mc-brett').getBoundingClientRect();
-  return new Map([...root.querySelectorAll('[data-st]')].map(e=>{const r=e.getBoundingClientRect();return [+e.dataset.st,[r.left-b.left,r.top-b.top]]}));
+  const b=kasten(root.querySelector('.mc-brett'));
+  return new Map([...root.querySelectorAll('[data-st]')].map(e=>{const r=kasten(e);return [+e.dataset.st,[r.left-b.left,r.top-b.top]]}));
 }
 /* Nach dem Neuzeichnen: Alle Steine aus Mulde p wandern zusammen los, und in jeder Mulde bleibt einer liegen. Danach fliegt ein Fang
    in die Kalaha, und am Spielende der Rest. alt = Orte vorher, st = Listen vorher. Die Zahlen zählen dabei mit.
@@ -62,8 +62,8 @@ function wandern(root,alt,st,p,r,ruf){
   const box=root.querySelector('.mc-brett');
   if(ruf&&(r.again||r.cap||r.over))setTimeout(()=>{if(box.isConnected)rufen(box,r,ruf)},still?0:r.cap?tCap+300:t0);
   if(still)return 0;
-  const neu=orte(root), b=box.getBoundingClientRect(), wege=new Map();
-  const mitte=(i,id)=>{const l=feldEl(root,i).querySelector('.mc-st-box').getBoundingClientRect();return [l.left-b.left+l.width*(.3+(id%3)*.2),l.top-b.top+l.height*.5]};
+  const neu=orte(root), b=kasten(box), wege=new Map();
+  const mitte=(i,id)=>{const l=kasten(feldEl(root,i).querySelector('.mc-st-box'));return [l.left-b.left+l.width*(.3+(id%3)*.2),l.top-b.top+l.height*.5]};
   st[p].forEach((id,k)=>wege.set(id,[[0,alt.get(id)],...r.path.slice(0,k+1).map((i,j)=>[(j+1)*T,mitte(i,id),1])]));
   const spaeter=(ids,t)=>ids.forEach(id=>{                                    // Stein bleibt bis t liegen und fliegt dann an seinen neuen Platz
     const w=wege.get(id)||[[0,alt.get(id)]], [,wo]=w[w.length-1];

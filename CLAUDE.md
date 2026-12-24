@@ -12,6 +12,7 @@ damit man schnell an jedes Tool kommt. Erstes Tool: der **Fixkosten Optimierer**
 ## Aufbau
 ```
 index.html, style.css   Startseite mit den Kacheln
+desktop.css             Vergrößerung an großen Bildschirmen, für alle Tools
 manifest.json, sw.js    EINE iPhone-App (PWA) für alle Tools, Offline-Start
 icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in der Mitte, Orange auf Schwarz
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
@@ -26,6 +27,8 @@ spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js,
 - Gemeinsame Optik: Name **One@Alex**, Schrift Figtree, Standard **dunkel** (Schwarz `#0a0a0a`, Karten `#151515`), Akzentfarbe Orange `#ff6b00`
 - **Hell/Dunkel** für alle Tools: `theme.js` (im `<head>` jedes Tools, vor dem CSS) liest `oneatalex-theme` ('dark' Standard / 'light' / 'auto') und setzt `data-theme` am `<html>`;
   jede `style.css` hat `:root[data-theme=light]{…}` – Farben deshalb immer als Variablen, nie fest eintragen. Umschalten im Trainingstracker unter Einstellungen
+- **Große Bildschirme** (`desktop.css`, nach der eigenen `style.css` einbinden): ab 1000×600 fester Seitenrand und `zoom:var(--lupe)` in Stufen (1 bis 1.85) auf `.wrap`/`.sheet`; Fixkosten hat eigene Stufen (`--lupe-band`).
+  In JavaScript `getBoundingClientRect()`-Werte vor `translate()`/`left`/`top` durch `lupe(el)` (`theme.js`) teilen, in den Spielen `kasten(el)` benutzen. Fensterhöhe im CSS = `100vh / var(--lupe)`. Seitenrand nie nur in `vw` (drückte den Inhalt am Mac zusammen)
 - Animationen: Easing `cubic-bezier(.22,1,.36,1)`, immer `prefers-reduced-motion` beachten.
   Flüssig halten: nur `transform` und `opacity` animieren (Leuchten/Schatten über eine `::after`-Ebene, deren Durchsichtigkeit sich ändert),
   keine `backdrop-filter`-Unschärfe, keine SVG-Filter auf vielen Flächen, Dauer-Animationen nicht jede Sekunde neu bauen Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
@@ -36,7 +39,7 @@ spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js,
 
 ## Neues Tool hinzufügen
 1. Ordner anlegen, z. B. `haushaltsbuch/` mit `index.html`, `style.css`, `app.js`
-2. In `index.html` des Tools: `../manifest.json`, `../icon-180.png`, „← One@Alex“-Knopf, `../sw.js` anmelden
+2. In `index.html` des Tools: `../theme.js`, `../desktop.css`, `../manifest.json`, `../icon-180.png`, „← One@Alex“-Knopf, `../sw.js` anmelden
 3. Kachel in der Start-`index.html` ergänzen
 4. Dateien des Tools in `FILES` in `sw.js` ergänzen
 5. Eigenen `localStorage`-Schlüssel wählen (z. B. `haushaltsbuch-v1`)
@@ -107,6 +110,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Flache Pillen-Knöpfe ohne 3D-Kante, feine Körnung `korn.png` (immer mit `0 0/80px`, sonst am iPhone zu grob). Kein gelber Rand um Karten: spielbar = hell, gesperrt = abgedunkelt (`.off`). Echte Unschärfe (`backdrop-filter`) nur beim Fenster `.sheet`. Hell/Dunkel über dieselbe `theme.js`
 - **Nichts darf hüpfen**: Tisch (`.table`) und Sprechblase (`.coach`) haben feste Höhen; Tipp/Erklärung ersetzen den normalen Text. Durak-Hand: eine Reihe (`.reihe`, `--k` = Karten), überlappt ab 7 Karten, ab 13 zwei Reihen
 - `effekte.js`: **Karlo** (Karte, Coach; `karlo(stimmung, narrenkappe)`), Gegner = runde Plakette aus dunklem Glas (`robo(ist dran, kappe, farbe, zeichen)`: Anfangsbuchstabe, bei Stufen I/II/III), `confetti()`, fliegende Karten (`spots()` merkt Plätze vor dem Neuzeichnen, `flyFrom()` lässt sie zum neuen Platz fliegen)
+- **Keine Dauer-Animation auf Teilen innerhalb eines SVG** (das iPhone zeichnet sonst ständig neu, gemessen rund 25 % statt 2 % Prozessor im Leerlauf): Karlo bewegt sich als ganze Figur, das Blinzeln startet `effekte.js` alle paar Sekunden kurz
 - Karten und Schachfiguren sind selbst gezeichnet (SVG-Symbole in `spiele/index.html`, `FORM` in `schach.js`), Trumpf immer mit Stern ★
 - **Kartennamen im Code**: französisch `H7`, `S14` (großer Buchstabe), deutsch `eO`, `gA`, `hZ` (klein: e Eichel, g Gras, h Herz, s Schellen; A Sau, Z Zehn)
 - **Anzeige umbauen statt neu bauen** (`umbau(html)` in `effekte.js`, Durak/Schafkopf/Watten): ändert nur, was anders ist; Karten bleiben dasselbe Element (`data-id`) und gleiten vom sichtbaren Platz weiter. Nur beim ersten Zeichnen `innerHTML`.
@@ -122,6 +126,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Rückblick** (nur Schach, `#schach/rueckblick`): zeigt höchstens die 3 teuersten eigenen Züge der letzten Partie (auch Übungsspiel und Aufgeben) mit „Dein Zug“ / „Besser“ zum Vorspielen.
   Bewertet mit `Schach.urteil` (erst alle Züge kurz, dann die auffälligen genauer, im Hintergrund über `denken`); Fehler ab 1,3 Bauern (`FEHLER`). Gespeichert unter `schach.letzte:{moves,me,erg,funde}`
 - **Fortschritt sichern** (`sichern.js`, Karte unten auf der Startseite): ganzes `store` als JSON (`app:"spielebeibringer", version:1`) speichern/laden. `pruefen()` übernimmt nur bekannte Spiele und passende Arten von Werten und entfernt `< > "`; danach wird neu geladen
+- **Am Computer** (Ende von `spiele/style.css`): zwei Spalten, links Tisch/Brett und Handkarten, rechts Karlo, Text und Knöpfe; Auswahl dreispaltig, Übersicht mit Lernpfad rechts. Ein Spiel muss ab 1000×600 ohne Scrollen passen (`--hoch` = Platz unter der Kopfzeile)
 - **Kein Nachfedern:** `overscroll-behavior-y:none` am `html` in `spiele/style.css` (die iPhone-App federte sonst am Spieltisch; im Simulator geprüft)
 - **Zu zweit an einem Handy** (Schach, Dame, Mancala; `#<spiel>/zuzweit`): gemeinsamer Baustein `zuZweit({id,D,farben,start,steine,partie(k)})` in `zuzweit.js` → `{zeile,seite}`; jedes Spiel liefert nur seinen Teil (`partie`).
   Ohne Computer, ohne Internet, zählt nicht für Elo und Statistik. Zwei Ansichten: `drehen` (Handy weitergeben, Brett dreht sich nach jedem Zug) und `tisch` (Handy liegt dazwischen, Gegenüber steht auf dem Kopf).

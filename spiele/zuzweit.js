@@ -67,7 +67,7 @@ function zuZweit(o){
     }
     function zeichnen(){
       const u=unten();
-      main.innerHTML=`<div class="zz zz-${o.id}">${leiste(1-u)}<div class="zz-brett ${tisch()?`zz-tisch ${u?'w':'b'}`:''}">${p.brett()}</div>${leiste(u)}
+      main.innerHTML=`<div class="zz zz-${o.id}">${leiste(1-u)}<div class="zz-brett ${tisch()?`zz-tisch ${u?'dreh-w':'dreh-b'}`:''}">${p.brett()}</div>${leiste(u)}
         <div class="zz-acts"><button type="button" class="btn ghost" data-act="undo" ${!aus&&(g.moves.length||p.mitten?.())?'':'disabled'}>↩ Zug zurück</button>
           <button type="button" class="chip" data-act="rules">Regeln</button><button type="button" class="chip" data-act="opts" aria-label="Ansicht und Partie beenden">⋯</button></div></div>`;
     }

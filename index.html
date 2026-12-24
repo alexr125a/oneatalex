@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="desktop.css">
 </head>
 <body>
 
@@ -102,11 +103,11 @@
   document.querySelectorAll('a.tile').forEach(tile=>tile.addEventListener('click',e=>{
     if(e.metaKey||e.ctrlKey||e.shiftKey||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     e.preventDefault();
-    const r=tile.getBoundingClientRect(), ink=document.createElement('span');
+    const r=tile.getBoundingClientRect(), z=lupe(tile), ink=document.createElement('span');
     ink.className='ink';
     // Lichtkreis startet dort, wo der Finger war (bei Tastatur: in der Mitte)
-    ink.style.left=(e.clientX?e.clientX-r.left:r.width/2)+'px';
-    ink.style.top=(e.clientY?e.clientY-r.top:r.height/2)+'px';
+    ink.style.left=(e.clientX?e.clientX-r.left:r.width/2)/z+'px';
+    ink.style.top=(e.clientY?e.clientY-r.top:r.height/2)/z+'px';
     tile.appendChild(ink);
     tile.classList.add('launch');
     document.body.classList.add('leaving');

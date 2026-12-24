@@ -815,9 +815,9 @@ function showTip(e){
   const tip=c.tip;
   tip.innerHTML=c.tipHtml(c.pts[i]);
   tip.hidden=false;
-  const half=tip.offsetWidth/2;
-  tip.style.left=Math.min(Math.max(px*r.width/vb.width,half),r.width-half)+'px';
-  tip.style.top=Math.max(0,py*r.height/vb.height-tip.offsetHeight-14)+'px';
+  const half=tip.offsetWidth/2, z=lupe(c.tip.parentElement), w=r.width/z, h=r.height/z;   // z: am großen Bildschirm ist die Seite vergrößert
+  tip.style.left=Math.min(Math.max(px*w/vb.width,half),w-half)+'px';
+  tip.style.top=Math.max(0,py*h/vb.height-tip.offsetHeight-14)+'px';
 }
 function hideTip(e){const svg=e.currentTarget;if(svg._c)svg._c.tip.hidden=true;svg.querySelectorAll('.cross,.hot').forEach(el=>el.setAttribute('visibility','hidden'))}
 ['chart','bwChart'].forEach(id=>{

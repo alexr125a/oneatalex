@@ -1,0 +1,19 @@
+/* Große Bildschirme (Mac, PC) – gilt für alle Tools von One@Alex. Am Handy wirkt hier nichts.
+   Wird in jeder index.html NACH der eigenen style.css geladen.
+   --lupe = so stark wird vergrößert. Je größer das Fenster, desto größer die Stufe; Breite UND Höhe müssen passen.
+   Wichtig für Animationen: getBoundingClientRect() liefert vergrößerte Werte, translate() erwartet unvergrößerte.
+   Deshalb in JavaScript durch lupe(el) aus theme.js teilen (Spiele: kasten(el) in effekte.js). Aus demselben Grund: Bildschirmhöhe hier = 100vh / var(--lupe) */
+:root{--lupe:1;--lupe-band:1}   /* --lupe-band: Fixkosten ist schon breit (1240px) und verträgt weniger Vergrößerung */
+@media(min-width:1000px) and (min-height:600px){
+  .wrap{padding-left:16px;padding-right:16px}      /* fester Rand. Vorher wuchs er mit dem Fenster und drückte den Inhalt zusammen */
+  .band .wrap{padding-left:0;padding-right:0}      /* Fixkosten: dort hat schon das Band einen Rand */
+  .wrap,.sheet,.toast,.rest{zoom:var(--lupe)}
+  .band .wrap{zoom:var(--lupe-band)}
+  .wrap :is(.wrap,.sheet,.toast,.rest){zoom:1}     /* nicht doppelt vergrößern */
+  .sheet{max-height:min(calc(86vh / var(--lupe)),760px)}
+}
+@media(min-width:1240px) and (min-height:720px){:root{--lupe:1.15}}
+@media(min-width:1400px) and (min-height:800px){:root{--lupe:1.25}}
+@media(min-width:1600px) and (min-height:880px){:root{--lupe:1.4;--lupe-band:1.1}}
+@media(min-width:1900px) and (min-height:1000px){:root{--lupe:1.6;--lupe-band:1.3}}
+@media(min-width:2300px) and (min-height:1200px){:root{--lupe:1.85;--lupe-band:1.6}}
