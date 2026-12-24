@@ -151,13 +151,26 @@ const Schach=(()=>{
     }}catch(e){if(e!==LATE)throw e}
     return top;
   }
-  function computer(s,level,seen){
+  function computer(s,level,seen){                                        // level: Stufe oder eine Elo-Zahl (mitwachsender Computer)
+    if(typeof level==='number')return nachElo(s,level,seen);
     const l=legal(s);
     if(level==='leicht'){
       if(Math.random()<.3)return l[Math.floor(Math.random()*l.length)];
       return l.map(m=>[m,-score(make(s,m))+(Math.random()-.5)*160]).sort((a,b)=>b[1]-a[1])[0][0];   // schaut nur einen Zug weit
     }
     return level==='mittel'?best(s,{depth:2,noise:35,ms:600,seen}):best(s,{ms:500,seen});
+  }
+
+  /* Mitwachsend: je höher die Elo e, desto seltener macht er einen Zug der schwächeren Stufe.
+     500 = Leicht, 1000 = Mittel, 1500 = Schwer, darunter mehr Zufall, darüber mehr Bedenkzeit.
+     Die 1.5 ist gemessen (Computer gegen Computer): So fühlt sich jeder Schritt ungefähr gleich groß an. */
+  const ELO_MAX=1700;
+  function nachElo(s,e,seen){
+    const z=Math.random();
+    if(e<500){const l=legal(s);return z<(500-e)/500?l[Math.floor(Math.random()*l.length)]:computer(s,'leicht',seen)}
+    if(e<1000)return computer(s,z<((1000-e)/500)**1.5?'leicht':'mittel',seen);
+    if(e<1500)return computer(s,z<(1500-e)/500?'mittel':'schwer',seen);
+    return best(s,{ms:500*2**((Math.min(e,ELO_MAX)-1500)/100),seen});     // alle 100 Punkte doppelt so viel Zeit, höchstens 2 Sekunden
   }
 
   /* ---------- Hilfen für den Coach ---------- */
@@ -184,5 +197,5 @@ const Schach=(()=>{
   }
   function perft(s,d){if(!d)return 1;let n=0;for(const m of legal(s))n+=d>1?perft(make(s,m),d-1):1;return n}
 
-  return {START,VAL,parse,key,sq,nm,col,up,legal,make,inCheck,king,attacked,status,id,find,best,computer,hanging,whyNot,perft,score};
+  return {START,VAL,parse,key,sq,nm,col,up,legal,make,inCheck,king,attacked,status,id,find,best,computer,hanging,whyNot,perft,score,ELO_MAX};
 })();

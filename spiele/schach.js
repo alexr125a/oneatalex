@@ -168,6 +168,49 @@ function rules(){
     <h3>Gut zu wissen</h3><p>In echten Partien gilt oft „berührt, geführt“: Wer eine Figur anfasst, muss sie auch ziehen.</p>`);
 }
 
+/* ---------- Elo: Spielstärke als Zahl ----------
+   Grundformel: neue Zahl = alte Zahl + K × (Ergebnis − Erwartung). Die Erwartung (0 bis 1) kommt aus dem Unterschied der beiden Zahlen.
+   Gespeichert in D.partie.elo = {r: Zahl, n: Partien, last: [{level, erg, d: Änderung}, …]}. Zählt nur im normalen Spiel. */
+const ELO_START=800, ELO_COMP={leicht:500,mittel:1000,schwer:1500};         // Stärke der Stufen: von uns geschätzt, nicht offiziell gemessen
+const erwartet=(ich,er)=>1/(1+10**((er-ich)/400));
+const eloPlus=(ich,er,erg,k)=>Math.round(k*(erg-erwartet(ich,er)));         // erg: 1 gewonnen, 0.5 unentschieden, 0 verloren
+const botElo=()=>Math.min(elo().r,S.ELO_MAX);                               // der mitwachsende Computer ist immer so stark wie du
+const elo=()=>D.partie.elo||{r:ELO_START,n:0,last:[]};
+const eloK=n=>n<30?40:20;                                                   // am Anfang große Schritte, damit die Zahl schnell zu dir passt
+const mitZeichen=d=>d>0?'+'+d:d<0?'−'+-d:'±0';
+function eloZaehlen(P,erg){                                                 // wird von zaehle() in lernen.js aufgerufen
+  const e=elo(), r=Math.max(100,e.r+eloPlus(e.r,ELO_COMP[P.level]||P.bot,(erg+1)/2,eloK(e.n)));
+  P.elo={r,n:e.n+1,last:[{level:P.level,erg,d:r-e.r,...(P.level==='elo'&&{bot:P.bot})},...e.last].slice(0,5)};
+}
+const eloZeile=()=>`<a class="card el-link" href="#schach/elo"><span class="g-txt"><b>Deine Elo: ${elo().r}</b><span>${elo().n?'Ansehen und selbst rechnen':'Startwert. Was ist das?'}</span></span><span class="go" aria-hidden="true">→</span></a>`;
+const eloEnde=()=>`<p class="st-erg">Deine Elo: <b>${elo().r}</b> (${mitZeichen(elo().last[0].d)})</p>`;
+function eloSeite(){
+  const e=elo();
+  main.innerHTML=`<div class="hero-d"><h2>Elo</h2><p>Eine Zahl für deine Spielstärke. Je höher, desto stärker.</p></div>
+    <div class="card el-card"><h3>Deine Elo hier in der App</h3><p class="el-big">${e.r}</p>
+      ${e.n?`<p>Aus ${e.n===1?'1 Partie':`${e.n} Partien`} im normalen Spiel.</p><ul class="el-list">${e.last.map(x=>`<li><span>${x.erg>0?'Gewonnen':x.erg?'Verloren':'Unentschieden'} gegen ${LEVEL_NAME[x.level]}${x.bot?` (${x.bot})`:''}</span><b>${mitZeichen(x.d)}</b></li>`).join('')}</ul>`
+        :`<p>Das ist der Startwert. Nach jeder Partie im normalen Spiel ändert er sich. Das Übungsspiel zählt nicht mit.</p><a class="btn wide" href="#schach/stufen">Spielen</a>`}
+      <p class="hint">Der Computer zählt als ${LEVELS.map(([v,n])=>`${n} ${ELO_COMP[v]}`).join(', ')}. „Mitwachsend“ hat immer deine Zahl, höchstens ${S.ELO_MAX}. Das ist geschätzt, deine Zahl ist deshalb keine offizielle Elo.</p></div>
+    <div class="card el-card"><h3>Elo-Rechner</h3><p>Für echte Partien, zum Beispiel gegen Freunde.</p>
+      <label class="set-row"><span>Deine Elo</span><input class="el-in" id="eIch" type="number" inputmode="numeric" min="100" max="3500" value="${e.r}"></label>
+      <label class="set-row"><span>Elo des Gegners</span><input class="el-in" id="eEr" type="number" inputmode="numeric" min="100" max="3500" value="1000"></label>
+      <label class="set-row"><span>Ergebnis</span><select id="eErg"><option value="1">Gewonnen</option><option value="0.5">Unentschieden</option><option value="0">Verloren</option></select></label>
+      <label class="set-row"><span>Schrittgröße (K)<small>wie stark eine Partie zählt</small></span><select id="eK"><option value="40">40 (neu)</option><option value="20">20 (normal)</option><option value="10">10 (Profi)</option></select></label>
+      <div class="el-out" id="eOut" aria-live="polite"></div></div>
+    <div class="card el-card"><h3>So funktioniert’s</h3><p>Gewinnst du gegen jemand Stärkeren, bekommst du viele Punkte. Gegen jemand Schwächeren nur wenige, denn das hat man erwartet. Verlierst du, ist es umgekehrt.</p>
+      <p>Benannt ist die Zahl nach ihrem Erfinder Arpad Elo. Im Verein gibt es in Deutschland zusätzlich die DWZ, sie wird etwas anders berechnet.</p></div>`;
+  const zahl=id=>{const v=$(id).valueAsNumber;return v>=100&&v<=3500?Math.round(v):null};
+  const rechnen=()=>{
+    const ich=zahl('eIch'), er=zahl('eEr');
+    if(ich===null||er===null){$('eOut').innerHTML='<p>Gib beide Zahlen ein, jeweils zwischen 100 und 3500.</p>';return}
+    const d=eloPlus(ich,er,+$('eErg').value,+$('eK').value), p=Math.round(erwartet(ich,er)*100);
+    $('eOut').innerHTML=`<p>Neue Elo</p><p class="el-big">${ich+d} <small>${mitZeichen(d)}</small></p><p class="hint">Erwartet: etwa ${p===1?'1 Punkt':`${p} Punkte`} aus 100 solchen Partien (Sieg 1, Unentschieden ½).</p>`;
+  };
+  for(const id of ['eIch','eEr'])$(id).oninput=rechnen;
+  for(const id of ['eErg','eK'])$(id).onchange=rechnen;
+  $('eK').value=eloK(e.n);rechnen();rise(main.children);
+}
+
 /* ---------- Übungsspiel ---------- */
 function game(P){                                     // P: siehe Kopf von lernen.js
   let g=P.game, s, seen, last, sel=null, tip=null, note='', timer=null, alive=true, over=false, lastHead='';
@@ -180,8 +223,9 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
   function start(){
     clearTimeout(timer);
-    g=P.game={moves:[],me:P.me==='z'?Math.random()<.5?'w':'b':P.me};save();over=false;sel=tip=null;lastHead='';replay();
+    g=P.game={moves:[],me:P.me==='z'?Math.random()<.5?'w':'b':P.me};if(P.level==='elo')P.bot=botElo();save();over=false;sel=tip=null;lastHead='';replay();
     note=g.me==='w'?'Du spielst Weiß und fängst an.':'Du spielst Schwarz. Der Computer fängt an.';
+    if(P.level==='elo')note+=` Er spielt mit Elo ${P.bot}.`;
     draw();main.querySelectorAll('.brett .fig').forEach((el,i)=>anim(el,[{transform:'translateY(-60px) scale(.6)',opacity:0},{transform:'translateY(0) scale(1.15,.85)',opacity:1,offset:.7},{}],460,i*14));step(700);
   }
 
@@ -227,13 +271,13 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(end){zaehle(P,end!=='matt'?0:his?-1:1);later(()=>finish(end),calm.matches?300:1700);return}
     step();
   }
-  function step(extra=0){if(!over&&s.w!==me())later(()=>move(S.computer(s,P.level,seen)),900+extra)}
+  function step(extra=0){if(!over&&s.w!==me())later(()=>move(S.computer(s,P.level==='elo'?P.bot:P.level,seen)),900+extra)}
 
   function finish(end){
     const won=end==='matt'&&s.w!==me(), lostIt=end==='matt'&&!won;
-    endScreen('schach',won?{pics:karlo('cheer')+robo(false,true,roboCol(P)),title:'Schachmatt! Du gewinnst!',text:'Der König des Computers kommt nicht mehr weg. Fantastisch!',win:true}
+    endScreen('schach',{...(won?{pics:karlo('cheer')+robo(false,true,roboCol(P)),title:'Schachmatt! Du gewinnst!',text:'Der König des Computers kommt nicht mehr weg. Fantastisch!',win:true}
       :lostIt?{pics:karlo('sad')+robo(),title:'Schachmatt',text:'Diesmal hat der Computer deinen König erwischt. Aus jeder verlorenen Partie lernt man etwas.',hint:'Tipp: Frag dich vor jedem Zug, was der Gegner danach schlagen oder angreifen kann.'}
-      :{pics:karlo('happy')+robo(),title:'Unentschieden!',text:{patt:'Das ist ein Patt: kein Zug mehr möglich, aber auch kein Schach.',wiederholung:'Dreimal dieselbe Stellung, das zählt als Unentschieden.',fuenfzig:'50 Züge lang wurde nichts geschlagen und kein Bauer bewegt.',material:'Mit so wenigen Figuren kann niemand mehr matt setzen.'}[end]},P);
+      :{pics:karlo('happy')+robo(),title:'Unentschieden!',text:{patt:'Das ist ein Patt: kein Zug mehr möglich, aber auch kein Schach.',wiederholung:'Dreimal dieselbe Stellung, das zählt als Unentschieden.',fuenfzig:'50 Züge lang wurde nichts geschlagen und kein Bauer bewegt.',material:'Mit so wenigen Figuren kann niemand mehr matt setzen.'}[end]}),...(P.level==='elo'&&{hint:`Beim nächsten Mal spielt der Computer mit Elo ${botElo()}.${elo().r>S.ELO_MAX?' Stärker kann er nicht werden.':''}`}),extra:P.real?eloEnde():''},P);
   }
 
   // Tipp: guten Zug suchen und in einfachen Worten begründen
@@ -283,6 +327,7 @@ function game(P){                                     // P: siehe Kopf von lerne
 addGame({id:'schach',name:'Schach',text:'Der Klassiker: Fang den gegnerischen König.',
   icon:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M14 39c0-8 4-11 7-15l-7 3q-5 0-4-5l7-9 1-8 6 4c10 1 15 11 12 30ZM10 41h28v4H10Z"/></svg>',
   ...course({id:'schach',name:'Schach',D,lessons:LESSONS,hero:piece('N')+piece('K')+piece('q'),intro:'Das berühmteste Brettspiel der Welt. In etwa 10 Minuten kennst du alle Züge.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,begonnen:g=>g.moves.length>1,
-    stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Drohungen, macht aber noch Fehler.',schwer:'Rechnet mehrere Züge voraus und verschenkt nichts.'}})});
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:eloZeile,seiten:{elo:eloSeite},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
+    stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Drohungen, macht aber noch Fehler.',schwer:'Rechnet mehrere Züge voraus und verschenkt nichts.',
+      elo:()=>`Immer so stark wie du, jetzt mit Elo ${botElo()}. Steigt deine Elo, wird er schwerer.`}})});
 }

@@ -11,7 +11,7 @@ const pairHtml=(p,trump)=>`<span class="pair">${card(p[0],{trump})}${p[1]?card(p
 /* Zwei Arten zu spielen, beide mit derselben Funktion game(P):
      #spiel/spiel  = Übungsspiel mit Karlo   (P = D, der Speicher des Spiels)
      #spiel/partie = normales Spiel ohne Hilfe (P = D.partie, mit P.real = true). Die Stufe wählt man unter #spiel/stufen */
-const LEVELS=[['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']], LEVEL_NAME=Object.fromEntries(LEVELS), LEVEL_COLOR={leicht:'#7ddc9a',mittel:'#ffc93c',schwer:'#ff6f59'};
+const LEVELS=[['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']], LEVEL_NAME={...Object.fromEntries(LEVELS),elo:'Mitwachsend'}, LEVEL_COLOR={leicht:'#7ddc9a',mittel:'#ffc93c',schwer:'#ff6f59',elo:'#b79cff'};   // elo: Zusatz-Stufe, bisher nur bei Schach
 const roboCol=P=>P.real?LEVEL_COLOR[P.level]:undefined;                    // Computer-Figur in der Farbe der Stufe
 const ROW=112;   // Höhe einer Station im Lernpfad (gleicher Wert in style.css)
 
@@ -35,7 +35,7 @@ function course(o){
           <span class="chip-no"><span>${D.done[l.id]?'✓':i+1}</span></span><span class="g-txt"><b>${l.name}</b><span>${l.sub}</span></span>${i===next?`<span class="here">${karlo()}</span>`:''}</a></li>`).join('')}</ol></div>
       <a class="card play-card" href="#${id}/spiel"><span class="g-txt"><b>${D.game?'Übungsspiel fortsetzen':'Übungsspiel mit Karlo'}</b>
         <span>${D.played?`${D.played===1?'1 Spiel':D.played+' Spiele'} gespielt, ${o.score()}`:'Mit Coach, der dir jeden Schritt erklärt.'}</span></span><span class="go" aria-hidden="true">→</span></a>
-      <button type="button" class="btn ghost wide" data-rules>Spickzettel: alle Regeln auf einen Blick</button>`;
+      <button type="button" class="btn ghost wide" data-rules>Spickzettel: alle Regeln auf einen Blick</button>${o.zusatz?o.zusatz():''}`;
     main.querySelector('[data-rules]').onclick=o.rules;
     rise([main.firstElementChild,...main.querySelectorAll('.play-card,.btn.ghost')]);
     // Karten fächern auf, dann ploppen die Stationen nacheinander herein
@@ -49,8 +49,9 @@ function course(o){
   function stufen(){
     main.innerHTML=`<div class="hero-d"><h2>Spielen</h2><p>Ohne Tipps und ohne Karlo. Wie stark soll der Computer sein?</p></div>
       ${o.farbe?`<label class="set-row farbe"><span>Deine Farbe</span><select id="pMe"><option value="w">Weiß</option><option value="b">Schwarz</option><option value="z">Zufall</option></select></label>`:''}
-      ${LEVELS.map(([v,n])=>{const s=P.stats[v];return `<button type="button" class="card stufe" data-level="${v}"><span class="st-fig">${robo(false,false,LEVEL_COLOR[v])}</span>
-        <span class="g-txt"><b>${n}</b><span>${o.stufen[v]}</span><small>${s?`${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}`:'Noch nicht gespielt'}</small></span>${s&&s.w?'<i class="st-star" role="img" aria-label="schon geschafft">★</i>':'<span class="go" aria-hidden="true">→</span>'}</button>`}).join('')}
+      ${o.zusatz?o.zusatz():''}
+      ${Object.keys(LEVEL_NAME).filter(v=>o.stufen[v]).map(v=>{const n=LEVEL_NAME[v], s=P.stats[v];return `<button type="button" class="card stufe" data-level="${v}"><span class="st-fig">${robo(false,false,LEVEL_COLOR[v])}</span>
+        <span class="g-txt"><b>${n}</b><span>${typeof o.stufen[v]==='function'?o.stufen[v]():o.stufen[v]}</span><small>${s?`${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}`:'Noch nicht gespielt'}</small></span>${s&&s.w&&v!=='elo'?'<i class="st-star" role="img" aria-label="schon geschafft">★</i>':'<span class="go" aria-hidden="true">→</span>'}</button>`}).join('')}
       ${o.fair?`<p class="hint">${o.fair}</p>`:''}`;
     if(o.farbe){$('pMe').value=P.me;$('pMe').onchange=e=>{P.me=e.target.value;save()}}
     const los=v=>{P.level=v;P.game=null;save();location.hash=`#${id}/partie`};
@@ -134,12 +135,13 @@ function course(o){
     draw();
   }
 
-  return {begonnen:o.begonnen,progress:()=>({done:lessons.filter(l=>D.done[l.id]).length,all:lessons.length}),
+  return {begonnen:o.begonnen,gezaehlt:o.gezaehlt,progress:()=>({done:lessons.filter(l=>D.done[l.id]).length,all:lessons.length}),
     show([sub]){
       const i=lessons.findIndex(l=>l.id===sub);
       if(sub==='spiel')return o.game(D);
       if(sub==='partie')return o.game(P);
       if(sub==='stufen')return stufen();
+      if(o.seiten?.[sub])return o.seiten[sub]();                            // eigene Seite eines Spiels, z. B. #schach/elo
       if(i>=0)return lesson(i);
       overview();
     }};
@@ -149,7 +151,7 @@ function course(o){
 // Ergebnis einer Partie zählen: 1 gewonnen, 0 unentschieden, -1 verloren
 function zaehle(P,erg){
   P.game=null;
-  if(P.real){const s=P.stats[P.level]=P.stats[P.level]||{n:0,w:0,u:0};s.n++;if(erg>0)s.w++;if(!erg)s.u++}
+  if(P.real){const s=P.stats[P.level]=P.stats[P.level]||{n:0,w:0,u:0};s.n++;if(erg>0)s.w++;if(!erg)s.u++;games[P.id].gezaehlt?.(P,erg)}   // gezaehlt: Spiel darf mitrechnen (Schach: Elo)
   else{P.played++;if(erg>0)P.won=(P.won||0)+1}
   save();
 }
@@ -186,10 +188,10 @@ function coachNo(txt){
 }
 const toolsHtml='<div class="g-tools"><button type="button" class="chip" data-act="rules">Regeln</button><button type="button" class="chip" data-act="opts" aria-label="Spiel-Einstellungen">⋯</button></div>';
 // Schluss-Seite einer Partie
-function endScreen(id,{pics,title,text,hint,win},P){
+function endScreen(id,{pics,title,text,hint,win,extra=''},P){
   const s=P&&P.real&&P.stats[P.level], mehr=s&&win&&{leicht:'Mittel',mittel:'Schwer'}[P.level];
-  if(s)hint=mehr?`Zu leicht? Dann probier die Stufe <b>${mehr}</b>.`:win?'Du hast die höchste Stufe geschlagen. Respekt!':'';
-  main.innerHTML=`<div class="card l-card end"><div class="big duo">${pics}</div><h2>${title}</h2><p>${text}</p>${s?`<p class="st-erg"><b>${LEVEL_NAME[P.level]}</b> ${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}</p>`:''}${hint?`<p class="hint">${hint}</p>`:''}</div>
+  if(s)hint=P.level==='elo'?hint:mehr?`Zu leicht? Dann probier die Stufe <b>${mehr}</b>.`:win?'Du hast die höchste Stufe geschlagen. Respekt!':'';
+  main.innerHTML=`<div class="card l-card end"><div class="big duo">${pics}</div><h2>${title}</h2><p>${text}</p>${s?`<p class="st-erg"><b>${LEVEL_NAME[P.level]}</b> ${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}</p>`:''}${extra}${hint?`<p class="hint">${hint}</p>`:''}</div>
     <button type="button" class="btn wide" data-act="again">Nochmal spielen</button>${s?`<a class="btn ghost wide" href="#${id}/stufen">Andere Stufe</a>`:''}<a class="btn ghost wide" href="#${id}">Zur Übersicht</a>`;
   rise(main.children);main.querySelectorAll('.duo svg').forEach(hop);scrollTo(0,0);
   if(win)confetti(null,true);

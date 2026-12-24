@@ -311,6 +311,18 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .acts.eins{grid-template-columns:1fr}
 .st-erg{margin-top:10px;padding-top:10px;border-top:2px dashed var(--line)}
 
+/* ---------- Schach: Elo ---------- */
+.el-link{display:flex;align-items:center;gap:14px;margin-top:14px;color:inherit;text-decoration:none}
+.el-card{margin-top:14px}
+.el-card h3{margin:0 0 4px}
+.el-card p+p,.el-card p+.set-row{margin-top:8px}
+.el-big{font:600 46px/1.15 var(--fun);color:var(--accent-ink)}
+.el-big small{font-size:24px;color:var(--mute)}
+.el-list{list-style:none;margin:10px 0 0;padding:0}
+.el-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.set-row .el-in{width:104px;height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;text-align:right}
+.el-out{margin-top:6px;padding-top:12px;border-top:2px dashed var(--line);text-align:center}
+
 /* Fenster: fährt am Handy von unten herein */
 .sheet{width:min(520px,100%);max-width:none;max-height:min(86vh,760px);margin:auto auto 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:620px){.sheet{margin:auto;border-radius:22px}}
@@ -347,3 +359,108 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .dm-lost{padding-right:6px}
 /* Tipp: heller Rahmen, weil hier alle Felder ohnehin grün sind */
 .dm-tipp::before{content:"";position:absolute;inset:2px;border:3px solid #fff8ea;border-radius:10px}
+
+/* ---------- Watten (watten.js) ---------- Tisch, Plätze und Handkarten kommen vom Schafkopf oben, hier nur das Besondere */
+/* Schlag und Trumpf stehen die ganze Runde oben auf dem Tisch, die Stiche unten in den Ecken */
+.wt-tisch{height:244px;min-height:0}
+.wt-tisch .s1,.wt-tisch .s3{top:68px}
+.wt-tisch .s2{left:50%;translate:-50% 0}
+.wt-tisch .slot.p2{top:54px}.wt-tisch .slot.p1,.wt-tisch .slot.p3{top:100px}.wt-tisch .slot.p0{top:146px}
+.wt-tisch .ablage{top:145px}
+.wt-kurz{height:190px}   /* solange der Schlag gewählt wird, brauchen die 8 Knöpfe den Platz, und die Hand bleibt an ihrer Stelle */
+.wt-schild{position:absolute;top:8px;display:grid;min-width:76px;padding:4px 10px 5px;border-radius:13px;background:#fff8ea;color:#17251f;text-align:center;line-height:1.2;box-shadow:0 3px 0 #0003;--red:#d43a2d;--eichel:#7b4a1c;--gras:#23803b;--schell:#a86a00}
+.wt-schild.l{left:8px}.wt-schild.r{right:8px}
+.wt-schild small{color:#5b6d65;font-size:11px;font-weight:700}
+.wt-schild b{font:600 15px/1.25 var(--fun);white-space:nowrap}
+.wt-st{position:absolute;bottom:8px;display:grid;gap:3px;color:#fff;line-height:1.1}
+.wt-st.l{left:12px}.wt-st.r{right:12px;justify-items:end}
+.wt-st small{font-size:12px;font-weight:700}
+.wt-st span{display:flex;gap:4px}
+.wt-st i{width:13px;height:13px;border:2px solid #ffffff8c;border-radius:50%}
+.wt-st i.an{border-color:#ffc93c;background:#ffc93c}
+.wt-res{position:absolute;left:50%;top:88px;translate:-50% 0;display:grid;min-width:128px;padding:8px 18px 10px;border-radius:20px;background:#ffe3dc;color:#5c1810;text-align:center;box-shadow:0 5px 0 #0003}
+.wt-res.gut{background:#d8f7e0;color:#0f4427}
+.wt-res b{font:600 34px/1.1 var(--fun)}.wt-res span{font-size:14px;font-weight:700}
+/* Rang-Abzeichen statt nur Stern: 1 bis 3 rot (Kritische), 4 und 5 violett (Schläge), ★ orange (Trumpf) */
+.pc.wt-krit .tr,.pc.wt-schlag .tr{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#c22a1e;color:#fff;font:700 12px/1 var(--fun)!important}
+.pc.wt-schlag .tr{background:#6a3fb5}
+.mini .pc.wt-krit .tr,.mini .pc.wt-schlag .tr{width:15px;height:15px;font-size:10px!important}
+/* Knöpfe zum Ansagen und Erhöhen */
+.wt-tisch~.btn.wide{margin:14px 0 10px}
+.wt-vier{grid-template-columns:repeat(4,1fr);gap:7px}
+.wt-vier .btn{min-height:46px;padding:0 2px;border-radius:14px;font-size:15px;gap:3px;margin-bottom:3px}
+.wt-vier .su{margin:0;flex:none}
+.wt-vier .btn:not(.ghost) .su{fill:currentColor}
+.wt-drei{grid-template-columns:auto 1fr auto;gap:7px}
+.wt-drei .btn{padding:0 11px;font-size:15px;white-space:nowrap}
+/* Lektion: kleine Tafel mit der Ansage */
+.wt-ansage{display:flex;justify-content:center;gap:8px;margin-bottom:16px}
+.wt-ansage span{padding:5px 13px;border:2px solid var(--line);border-radius:99px;background:var(--card2);font-size:14px}
+.wt-ansage b{font-family:var(--fun);font-weight:600}
+.wt-mitte{justify-content:center;margin:16px 0 0}
+/* Kleine Handys: Tisch, Sprechblase und Knöpfe etwas flacher, damit die Handkarten ohne Scrollen zu sehen sind */
+@media(max-height:780px){
+  .wt-tisch{height:206px;margin-bottom:10px}.wt-kurz{height:152px}
+  .wt-tisch .slot .pc,.wt-tisch .slot .pc.bild{--w:40px}
+  .wt-tisch .slot{left:calc(50% - 20px)}.wt-tisch .slot.p1{left:calc(50% - 74px)}.wt-tisch .slot.p3{left:calc(50% + 34px)}
+  .wt-tisch .s1,.wt-tisch .s3{top:58px}
+  .wt-tisch .slot.p2{top:50px}.wt-tisch .slot.p1,.wt-tisch .slot.p3{top:84px}.wt-tisch .slot.p0{top:122px}
+  .wt-tisch .ablage{top:120px;height:70px}
+  .wt-res{top:62px}
+  .wt-tisch~.coach{min-height:104px}.wt-tisch~.coach.schmal{min-height:70px}
+  .wt-tisch~.coach .bubble{padding:8px 14px}.wt-tisch~.coach p{font-size:14px;line-height:1.35}
+  .wt-tisch~.acts,.wt-tisch~.btn.wide{margin:10px 0 6px}
+  #main>.wt-hand.acht.gross{--cw:68px}
+}
+@media(max-width:350px){.wt-schild{min-width:62px;padding:4px 7px 5px}.wt-schild.l{left:5px}.wt-schild.r{right:5px}.wt-tisch .s2{column-gap:3px}.wt-tisch .role{padding:1px 6px;font-size:11px}}
+
+/* ---------- Mancala (mancala.js) ---------- Holzbrett hochkant: links du, rechts der Gegner, oben und unten die Kalahas */
+:root{--mc-holz:#a8672f;--mc-holz2:#8c5122;--mc-kante:#5e3413;--mc-loch:#53300f;--mc-loch2:#6d411a;--mc-ink:#fff3d0}
+:root[data-theme=light]{--mc-holz:#d9a066;--mc-holz2:#c98c50;--mc-kante:#8a5a2b;--mc-loch:#8f5a2a;--mc-loch2:#a56c38;--mc-ink:#3a1f08}
+.mc-brett{--z:18px;position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;gap:3px 20px;max-width:430px;margin:8px auto 14px;padding:7px 6px;border:4px solid var(--mc-kante);border-radius:34px;
+  background:repeating-linear-gradient(91deg,#0000 0 13px,#0000000f 14px 15px,#0000 17px 31px),linear-gradient(120deg,var(--mc-holz),var(--mc-holz2));box-shadow:inset 0 3px 0 #ffffff2e,0 6px 0 var(--shade);color:var(--mc-ink);text-align:left}
+.l-card .mc-brett{max-width:350px;margin:0 auto 20px}
+.mc-feld{position:relative;display:flex;align-items:center;gap:3px;width:100%;height:46px;padding:2px 3px;border:0;border-radius:23px;background:none;color:inherit;font:600 20px/1 var(--fun)}
+button.mc-feld{cursor:pointer}
+.mc-op{flex-direction:row-reverse}
+.mc-ka{grid-column:1/-1;height:54px}
+.mc-z{display:grid;justify-items:center;flex:none;width:28px}
+.mc-ka .mc-z{width:70px;gap:2px}
+.mc-ka .mc-n{font-size:25px}
+.mc-z small{padding:2px 7px;border-radius:9px;font:600 12px/1.2 var(--fun)}
+.mc-n{font-weight:600}
+/* ausgehöhlte Mulde; darin die Fläche, auf der die Steine liegen (Platz = Prozent dieser Fläche) */
+.mc-loch{flex:1;align-self:stretch;padding:5px calc(var(--z) + 11px) calc(var(--z) + 5px) 11px;border:2px solid #0000;border-radius:21px;background:linear-gradient(var(--mc-loch),var(--mc-loch2));box-shadow:inset 0 4px 5px #0006,0 1px 0 #ffffff38}
+.mc-st-box{position:relative;display:block;width:100%;height:100%}
+.mc-st{position:absolute;width:var(--z);height:var(--z);border:1.500px solid #17251f;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 12%,#fff0 30%),var(--c)}
+.mc-c0{--c:#ffc93c}.mc-c1{--c:#ff6f59;border-radius:46% 54% 52% 48%/56% 50% 50% 44%}.mc-c2{--c:#6cb9e6}.mc-c3{--c:#7ddc9a;border-radius:54% 46% 48% 52%/48% 56% 44% 52%}.mc-c4{--c:#fff3d0}
+/* Pfeile in der Mitte: links hinunter, rechts hinauf */
+.mc-weg{position:absolute;left:50%;top:68px;width:18px;height:calc(100% - 136px);margin-left:-9px;pointer-events:none}
+.mc-weg path{fill:none;stroke:var(--mc-ink);stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;opacity:.75;vector-effect:non-scaling-stroke}
+/* Wer ist dran? Das Schild an seiner Kalaha leuchtet, deine spielbaren Mulden haben einen gelben Rand */
+.mc-brett[data-dran="0"] .mc-my small,.mc-brett[data-dran="1"] .mc-op small{background:#ffc93c;color:#3a2500}
+.mc-can .mc-loch{border-color:#ffc93c}
+button.mc-can:active .mc-loch{transform:scale(.96)}
+.mc-last .mc-loch{border:2px dashed #fff8ea}
+.mc-hl .mc-loch{border-color:#fff8ea;box-shadow:inset 0 4px 5px #0006,0 0 0 2px #fff8ea}
+.mc-warn .mc-loch{border:2px dashed #ff9a88}
+.mc-von .mc-loch,.mc-treffer .mc-loch{border-color:#ffc93c;box-shadow:inset 0 4px 5px #0006,0 0 0 3px #ffc93c}
+.mc-ziel .mc-loch{border-color:#7ddc9a;box-shadow:inset 0 4px 5px #0006,0 0 0 3px #7ddc9a}
+.mc-found .mc-loch{border-color:#7ddc9a;box-shadow:inset 0 4px 5px #0006,0 0 0 3px #7ddc9a}
+.mc-found::after{content:"✓";position:absolute;right:6px;top:50%;margin-top:-13px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#d8f7e0;color:#0f4427;font:700 17px/1 var(--fun);animation:dotin .3s var(--soft)}
+.mc-tipp .mc-loch{animation:mc-wink .5s ease-in-out infinite alternate}
+@keyframes mc-wink{to{transform:scale(1.05)}}
+/* Schildchen: so viele Steine kommen dazu, ! = in Gefahr */
+.mc-tag{position:absolute;right:4px;top:50%;margin-top:-11px;min-width:26px;padding:4px 5px;border-radius:11px;background:#fff8ea;color:#17251f;font:600 14px/1 var(--fun);text-align:center;box-shadow:0 2px 0 #0005;animation:dotin .3s var(--soft)}
+.mc-op .mc-tag{right:auto;left:4px}
+.mc-ziel .mc-tag{background:#7ddc9a}
+.mc-achtung{background:#ff6f59;color:#17251f;font-size:17px}
+/* großer Ausruf: Extrazug, Fang, Schluss */
+.mc-ruf{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;margin:auto;width:max-content;height:max-content;padding:12px 24px 13px;border:3px solid #17251f;border-radius:22px;background:#ffc93c;color:#3a2500;font:500 16px/1.3 var(--fun);box-shadow:0 6px 0 #0006;pointer-events:none}
+.mc-ruf b{font-size:28px;font-weight:600;line-height:1.15}
+.mc-ruf-op{background:#fff8ea;color:#17251f}
+.mc-ruf-op b{font-size:22px}
+.mc-bild{width:84px;height:84px;overflow:visible}
+.fan .mc-bild:nth-child(1){transform:rotate(-12deg) translate(8px,14px)}.fan .mc-bild:nth-child(2){z-index:1;width:112px;height:112px}.fan .mc-bild:nth-child(3){transform:rotate(12deg) translate(-8px,14px)}
+/* schmale Handys (iPhone SE der ersten Generation) */
+@media(max-width:350px){.mc-brett{--z:15px;column-gap:16px;padding:7px 3px}.mc-weg{width:14px;margin-left:-7px}.mc-z{width:25px}}

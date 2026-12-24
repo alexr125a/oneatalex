@@ -15,7 +15,7 @@ const FILES = [
   'training/', 'training/index.html', 'training/style.css', 'training/app.js', 'training/muscles.js', 'training/logo.svg',
   // Alex’ Spielebeibringer
   'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/app.js', 'spiele/effekte.js', 'spiele/lernen.js',
-  'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/schach-regeln.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/dame-regeln.js', 'spiele/dame.js', 'spiele/logo.svg',
+  'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/schach-regeln.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/dame-regeln.js', 'spiele/dame.js', 'spiele/mancala-regeln.js', 'spiele/mancala.js', 'spiele/watten-regeln.js', 'spiele/watten.js', 'spiele/logo.svg',
   // 32 Schafkopf-Karten: spiele/karten/eA.svg bis s7.svg
   ...[...'eghs'].flatMap(s => [...'AZKOU987'].map(r => `spiele/karten/${s}${r}.svg`)),
 ];

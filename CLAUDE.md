@@ -93,7 +93,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
 
 ## Alex’ Spielebeibringer (`spiele/`)
-- Spiele spielerisch lernen, für **komplette Anfänger**. Name vorläufig. Spiele: **Durak**, **Schach**, **Schafkopf**, **Dame**
+- Spiele spielerisch lernen, für **komplette Anfänger**. Name vorläufig. Spiele: **Durak**, **Schach**, **Schafkopf**, **Watten**, **Dame**, **Mancala** (Reihenfolge in der Auswahl = Reihenfolge der `<script>` in `spiele/index.html`)
 - Aufbau: `app.js` = Rahmen (Speichern, Seitenwechsel, Karten zeichnen, Fenster), `effekte.js` = Figuren + Animationen, `lernen.js` = Baukasten (Lernpfad, Lektionen, Coach-Sprechblase, Einstellungen, Schluss-Seite).
   Pro Spiel zwei Dateien: `<spiel>-regeln.js` (nur Regeln + Computer, keine Anzeige, einzeln testbar) und `<spiel>.js` (Lektionen, Übungsspiel, Spickzettel)
 - **Neues Spiel**: beide Dateien anlegen (Vorbild Durak), am Ende `addGame({id,name,text,icon,...course({...})})`, in `spiele/index.html` einbinden, in `sw.js` ergänzen
@@ -109,13 +109,23 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Kartennamen im Code**: französisch `H7`, `S14` (großer Buchstabe), deutsch `eO`, `gA`, `hZ` (klein: e Eichel, g Gras, h Herz, s Schellen; A Sau, Z Zehn)
 - **Durak**: Grundversion zu zweit (36 Karten, ohne „Schieben“)
 - **Schach**: alle Regeln (Rochade, en passant, Umwandlung, Patt, 50 Züge, Wiederholung); Züge geprüft mit `Schach.perft` (Startstellung Tiefe 4 = 197281). Stufen Leicht/Mittel/Schwer, „Zug zurück“, Warnung bei bedrohten Figuren, Farbe wählbar
+- **Elo** (nur Schach, `#schach/elo`): Zahl für die eigene Spielstärke, ändert sich nach jeder Partie im normalen Spiel (`eloZaehlen`, Start 800, K 40, ab 30 Partien 20), dazu ein Rechner für echte Partien.
+  Die Stärke der Computer-Stufen (`ELO_COMP` in `schach.js`) ist geschätzt, nicht offiziell. Gespeichert unter `partie.elo:{r,n,last:[…5]}`
+- **Mitwachsender Computer** (nur Schach, Zusatz-Stufe `elo`, `P.bot` = seine Elo in dieser Partie, höchstens `Schach.ELO_MAX` 1700): spielt immer mit deiner aktuellen Elo. `nachElo` in `schach-regeln.js` mischt pro Zug zwischen zwei Stufen; je höher die Elo, desto seltener der schwächere Zug.
+  Eine Stufe erscheint in der Auswahl, sobald sie in `course({stufen})` steht (Text oder Funktion); Name und Farbe in `LEVEL_NAME`/`LEVEL_COLOR`
+- Anschlüsse in `course({...})` für Eigenes: `zusatz()` (HTML unter Übersicht und Stufenwahl), `seiten:{name:fn}` (eigene Adresse `#<spiel>/name`), `gezaehlt(P,erg)` (nach jedem Ergebnis im normalen Spiel), `extra` in `endScreen`
 - **Schafkopf**: zu viert (Sepp, Resi, Vroni), lange Karte (32), Sauspiel mit Rufsau-Regeln (suchen, nicht abwerfen, davonlaufen ab 4), Wenz, Farbsolo. Vereinfacht: jeder sagt genau einmal an, sagen alle „Weiter“, wird neu gegeben; kein Ramsch, kein Geld. Computer sagen mutiger an (`bidAdvice(hand, true)`), als Karlo rät
 - **Schafkopf-Karten**: `spiele/karten/<karte>.svg` (32 eigene Zeichnungen im bayerischen Stil, z. B. `eO.svg`, `sA.svg`, `hZ.svg`), keine fremden Kartenbilder verwenden (Rechte). Umschaltbar unter „⋯“: `schafkopf.cards` = `bild` / `einfach`.
   Hand (`.hand.acht.gross`): eine Reihe, Karten überlappen sich (`--k` = Anzahl); Buchstabe, Farbe und Trumpf-Stern stehen deshalb am linken Rand.
   Legen in zwei Schritten: 1. Tipp zieht die Karte heraus (`pull()`, Klasse `raus`), 2. Tipp auf die Karte oder auf „Hier ablegen“ legt sie (`lay()`). Bei `einfach` liegen die Karten nebeneinander, ein Tipp genügt
+- **Watten**: bayerisch, zu viert (Resi ist Partnerin), 32 Karten, je 5, dieselben Kartenbilder und dieselbe Einstellung wie Schafkopf (`schafkopf.cards`). Kritische Maxi/Belli/Spitz, Vorhand nennt den Schlag, Geber den Trumpf, 3 Stiche = 2 Punkte, Partie bis 11 (zählt als EIN Ergebnis).
+  Erhöhen immer um 1, abwechselnd; ab 9 Punkten „gespannt“ (Runde zählt 3, kein Erhöhen, Aussteigen für 2). „Trumpf oder Kritisch“ nur, wenn der Hauptschlag die erste Karte der Runde ist. Kein Deuten, kein Tauschen, keine „Schönere“.
+  Abzeichen auf den Karten statt nur Stern: 1 Maxi, 2 Belli, 3 Spitz, 4 Hauptschlag, 5 Blinde, ★ Trumpf (`rang()`). CSS beginnt mit `wt-`, Tisch und Hand kommen vom Schafkopf
 - **Dame**: 8x8, 12 Steine, Weiß beginnt. Schlagzwang mit freier Wahl, Steine schlagen nur vorwärts, Dame zieht beliebig weit und landet direkt hinter dem geschlagenen Stein; geschlagene Steine verschwinden erst am Zugende; Umwandlung beendet den Zug.
   Unentschieden: 3x gleiche Stellung, 25 Züge je Seite nur mit Damen ohne Schlagen, 1 Dame gegen 1 Dame (außer auf a1/h8). Geprüft mit `Dame.perft` (Startstellung Tiefe 7 = 179740).
   Gespeichert wird nur die Zugliste („c3-d4“, „c3xe5xg7“). Lektions-Schritte zusätzlich `move`, `squares`, `men`. Brett-Optik von den Schach-Klassen, Eigenes beginnt mit `dm-`
+- **Mancala** (Variante Kalaha): 6 Mulden mit je 4 Steinen, Brett hochkant (links du, unten deine Kalaha 6; Mulde gegenüber von i = 12−i). Extrazug, Fangen nur wenn gegenüber etwas liegt, Reststeine gehören der eigenen Seite.
+  Es wird abwechselnd angefangen (`first`, pro Spielart gemerkt). „Schwer“ rechnet absichtlich nur 7 Züge weit (am Ende genau), ohne Grenze wäre es fast unschlagbar. Gespeichert: `{first, moves:[Mulden]}`. Lektions-Schritte `sow`, `land`, `find`; CSS beginnt mit `mc-`
 - Computer schauen nie in fremde Karten
 - Daten (`spiele-v1`): pro Spiel `{done:{lektion:true}, help, level, played, …, game, partie:{level, me, game, stats:{leicht:{n,w,u},…}}}`; laufendes Spiel wird gespeichert (Durak/Schafkopf ganzer Stand, Schach nur die Zugliste)
 - CSS-Klassen gelten für alle Spiele gemeinsam: vor neuen Namen prüfen, ob es sie schon gibt (z. B. `ghost` = Knopf)
