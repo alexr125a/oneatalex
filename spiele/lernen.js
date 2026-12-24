@@ -136,12 +136,12 @@ function course(o){
   }
 
   return {begonnen:o.begonnen,gezaehlt:o.gezaehlt,progress:()=>({done:lessons.filter(l=>D.done[l.id]).length,all:lessons.length}),
-    show([sub]){
+    show([sub,...rest]){
       const i=lessons.findIndex(l=>l.id===sub);
       if(sub==='spiel')return o.game(D);
       if(sub==='partie')return o.game(P);
       if(sub==='stufen')return stufen();
-      if(o.seiten?.[sub])return o.seiten[sub]();                            // eigene Seite eines Spiels, z. B. #schach/elo
+      if(o.seiten?.[sub])return o.seiten[sub](...rest);                     // eigene Seite eines Spiels, z. B. #schach/elo
       if(i>=0)return lesson(i);
       overview();
     }};

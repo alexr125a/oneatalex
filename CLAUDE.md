@@ -42,7 +42,7 @@ spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js,
 5. Eigenen `localStorage`-Schlüssel wählen (z. B. `haushaltsbuch-v1`)
 
 ## Wichtig: Daten
-- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten
+- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (einzige Ausnahme: „Gegen Freunde“ im Spielebeibringer braucht zum Verbinden Internet)
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
   Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `oneatalex-theme` (gemeinsam)
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
@@ -113,7 +113,11 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Die Stärke der Computer-Stufen (`ELO_COMP` in `schach.js`) ist geschätzt, nicht offiziell. Gespeichert unter `partie.elo:{r,n,last:[…5]}`
 - **Mitwachsender Computer** (nur Schach, Zusatz-Stufe `elo`, `P.bot` = seine Elo in dieser Partie, höchstens `Schach.ELO_MAX` 1700): spielt immer mit deiner aktuellen Elo. `nachElo` in `schach-regeln.js` mischt pro Zug zwischen zwei Stufen; je höher die Elo, desto seltener der schwächere Zug.
   Eine Stufe erscheint in der Auswahl, sobald sie in `course({stufen})` steht (Text oder Funktion); Name und Farbe in `LEVEL_NAME`/`LEVEL_COLOR`
-- Anschlüsse in `course({...})` für Eigenes: `zusatz()` (HTML unter Übersicht und Stufenwahl), `seiten:{name:fn}` (eigene Adresse `#<spiel>/name`), `gezaehlt(P,erg)` (nach jedem Ergebnis im normalen Spiel), `extra` in `endScreen`
+- **Gegen Freunde** (bisher nur Schach, im Test, `#schach/freunde`, Link mit Code `#schach/freunde/ABCDE`): jeder am eigenen Handy, direkt verbunden über WebRTC.
+  `online.js` = Verbindung (kennt kein Spiel, für weitere Spiele gedacht: `raumVerbinden({spiel,code,host,schluessel,…})`), `schach-freunde.js` = Partie, `peerjs.min.js` = PeerJS 1.5.5 (MIT, Lizenz in `peerjs.LICENSE.txt`), wird erst beim Öffnen eines Raums geladen und steht deshalb nicht in `sw.js`.
+  Fremde Dienste: Vermittler `0.peerjs.com` und Google-STUN (`NETZ` in `online.js`), beide sehen nur die IP-Adresse. Kein Zwischen-Server für die Züge (die TURN-Server von PeerJS gibt es nicht mehr).
+  Beide Handys speichern die ganze Partie (`schach.freund`) und schicken sich ihren Stand; Nachrichten vom anderen Handy immer prüfen, nie als HTML anzeigen. Der Raum gehört dem ersten Gast (`schluessel`)
+- Anschlüsse in `course({...})` für Eigenes: `zusatz()` (HTML unter Übersicht und Stufenwahl), `seiten:{name:fn}` (eigene Adresse `#<spiel>/name`, weitere Teile der Adresse kommen als Parameter), `gezaehlt(P,erg)` (nach jedem Ergebnis im normalen Spiel), `extra` in `endScreen`
 - **Schafkopf**: zu viert (Sepp, Resi, Vroni), lange Karte (32), Sauspiel mit Rufsau-Regeln (suchen, nicht abwerfen, davonlaufen ab 4), Wenz, Farbsolo. Vereinfacht: jeder sagt genau einmal an, sagen alle „Weiter“, wird neu gegeben; kein Ramsch, kein Geld. Computer sagen mutiger an (`bidAdvice(hand, true)`), als Karlo rät
 - **Schafkopf-Karten**: `spiele/karten/<karte>.svg` (32 eigene Zeichnungen im bayerischen Stil, z. B. `eO.svg`, `sA.svg`, `hZ.svg`), keine fremden Kartenbilder verwenden (Rechte). Umschaltbar unter „⋯“: `schafkopf.cards` = `bild` / `einfach`.
   Hand (`.hand.acht.gross`): eine Reihe, Karten überlappen sich (`--k` = Anzahl); Buchstabe, Farbe und Trumpf-Stern stehen deshalb am linken Rand.

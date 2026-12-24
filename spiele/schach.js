@@ -51,6 +51,18 @@ function slide(root,m,before){
   go(m.f,m.t,S.up(before.b[m.f])==='N');
   if(m.ca)m.t>m.f?go(m.f+3,m.t-1):go(m.f-4,m.t+1);
 }
+// Geschlagene Figuren der Farbe c
+function lost(s,c){
+  const all=c>0?'QRRBBNNPPPPPPPP':'qrrbbnnpppppppp', left=s.b.join('');let o='';
+  for(const p of new Set(all)){const n=all.split(p).length-left.split(p).length;for(let i=0;i<n;i++)o+=piece(p)}
+  return o;
+}
+// Bauer kommt hinten an: fragen, was er werden soll, dann(„Q“, „R“, „B“ oder „N“)
+function umwandeln(farbe,dann){
+  openDlg(`<div class="sheet-head"><h2>Dein Bauer verwandelt sich!</h2></div><p>Was soll er werden? Meistens ist die Dame die beste Wahl.</p>
+    <div class="promo">${['Q','R','B','N'].map(p=>`<button type="button" class="opt" data-pr="${p}">${piece(farbe>0?p:p.toLowerCase())}${PNAME[p]}</button>`).join('')}</div>`);
+  $('dlg').querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{closeDlg();dann(b.dataset.pr)});
+}
 // Erklärung, warum ein Zug nicht geht
 function noTxt(s,f,t){
   const p=s.b[f], T=S.up(p);
@@ -242,17 +254,11 @@ function game(P){                                     // P: siehe Kopf von lerne
     const n=g.moves.length;
     return ['Du bist dran',n<2?'Tipp auf eine Figur, dann siehst du, wohin sie darf. Gut zum Start: ein Bauer in die Mitte.':n<12?'Hol deine Springer und Läufer heraus und denk an die Rochade.':'Kann der Gegner nach deinem Zug etwas schlagen? Prüf das vor jedem Zug.'];
   }
-  // Geschlagene Figuren der Farbe c
-  function lost(c){
-    const all=c>0?'QRRBBNNPPPPPPPP':'qrrbbnnpppppppp', left=s.b.join('');let o='';
-    for(const p of new Set(all)){const n=all.split(p).length-left.split(p).length;for(let i=0;i<n;i++)o+=piece(p)}
-    return o;
-  }
   function draw(m,before){
     const my=mine(), [head,txt]=coach(), warn=my&&P.help&&sel===null?S.hanging(s,me()).slice(0,1):[];
-    main.innerHTML=`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="lost">${lost(me())}</span></div>${toolsHtml}</div>
+    main.innerHTML=`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="lost">${lost(s,me())}</span></div>${toolsHtml}</div>
       ${board(s,{live:1,flip:me()<0,sel,dots:sel===null?[]:S.legal(s).filter(x=>x.f===sel).map(x=>x.t),last:last&&[last.f,last.t],warn,tip:tip&&[tip.m.f,tip.m.t]})}
-      <div class="lost mine">${lost(-me())}</div>
+      <div class="lost mine">${lost(s,-me())}</div>
       ${coachHtml({real:P.real&&P.level,mine:my,tip:tip?.txt,note,head:P.help||!my||S.inCheck(s)?head:'Du bist dran',txt:P.help||!my?txt:''})}
       ${P.real?'':`<div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="undo" ${my&&g.moves.length>1?'':'disabled'}>↩ Zug zurück</button></div>`}`;
     if(m)slide(main,m,before);
@@ -293,10 +299,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     g.moves.splice(-2);save();replay();sel=tip=null;note='Zug zurückgenommen. Probier etwas anderes!';draw();
   }
   function promote(f,t){
-    openDlg(`<div class="sheet-head"><h2>Dein Bauer verwandelt sich!</h2></div><p>Was soll er werden? Meistens ist die Dame die beste Wahl.</p>
-      <div class="promo">${['Q','R','B','N'].map(p=>`<button type="button" class="opt" data-pr="${p}">${piece(me()>0?p:p.toLowerCase())}${PNAME[p]}</button>`).join('')}</div>`);
-    $('dlg').querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{
-      const m=mine()&&S.legal(s).find(m=>m.f===f&&m.t===t&&m.pr===b.dataset.pr);closeDlg();if(m)move(m)});      // „m“ fehlt beim versehentlichen Doppeltipp
+    umwandeln(me(),pr=>{const m=mine()&&S.legal(s).find(m=>m.f===f&&m.t===t&&m.pr===pr);if(m)move(m)});      // „m“ fehlt beim versehentlichen Doppeltipp
   }
   function opts(){
     gameOpts({D:P,levelHint:'„Leicht“ übersieht absichtlich vieles',redraw:()=>{if(!over)draw()},start,
@@ -324,10 +327,12 @@ function game(P){                                     // P: siehe Kopf von lerne
   return ()=>{alive=false;clearTimeout(timer);main.onclick=null};
 }
 
+S.zeigen={D,PNAME,HOW,piece,dein,board,at,slide,lost,umwandeln,noTxt,rules};            // für schach-freunde.js
+
 addGame({id:'schach',name:'Schach',text:'Der Klassiker: Fang den gegnerischen König.',
   icon:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M14 39c0-8 4-11 7-15l-7 3q-5 0-4-5l7-9 1-8 6 4c10 1 15 11 12 30ZM10 41h28v4H10Z"/></svg>',
   ...course({id:'schach',name:'Schach',D,lessons:LESSONS,hero:piece('N')+piece('K')+piece('q'),intro:'Das berühmteste Brettspiel der Welt. In etwa 10 Minuten kennst du alle Züge.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:eloZeile,seiten:{elo:eloSeite},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>S.freundeZeile()+eloZeile(),seiten:{elo:eloSeite,freunde:code=>S.freunde(code)},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Drohungen, macht aber noch Fehler.',schwer:'Rechnet mehrere Züge voraus und verschenkt nichts.',
       elo:()=>`Immer so stark wie du, jetzt mit Elo ${botElo()}. Steigt deine Elo, wird er schwerer.`}})});
 }

@@ -323,6 +323,18 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .set-row .el-in{width:104px;height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;text-align:right}
 .el-out{margin-top:6px;padding-top:12px;border-top:2px dashed var(--line);text-align:center}
 
+/* ---------- Gegen Freunde (schach-freunde.js) ---------- */
+.fr-code{display:flex;justify-content:center;gap:7px;margin:14px 0 18px}
+.fr-code b{display:grid;place-items:center;width:50px;height:62px;border-radius:14px;background:#fff8ea;color:#17251f;font:600 34px/1 var(--fun);box-shadow:0 4px 0 var(--shade)}
+.fr-in{width:100%;height:62px;margin:10px 0 12px;border:2px solid var(--line);border-radius:16px;background:var(--bg);color:inherit;font:600 30px/1 var(--fun);letter-spacing:.24em;text-align:center;text-transform:uppercase}
+.fr-in::placeholder{color:var(--mute);opacity:.5}
+.fr-wer{display:grid;line-height:1.25}
+.fr-wer small{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;font-weight:700}
+.fr-wer small::before{content:"";width:9px;height:9px;border-radius:50%;background:#ff6f59}
+.fr-wer small.da::before{background:#7ddc9a}
+.fr-gg svg{display:block;width:44px;height:44px}
+.fr-fehler{margin-top:10px;padding:10px 14px;border-radius:14px;background:#ffe3dc;color:#5c1810;font-weight:700}
+
 /* Fenster: fährt am Handy von unten herein */
 .sheet{width:min(520px,100%);max-width:none;max-height:min(86vh,760px);margin:auto auto 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:620px){.sheet{margin:auto;border-radius:22px}}
