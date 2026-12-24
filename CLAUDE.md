@@ -17,7 +17,7 @@ icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in 
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, muscles.js, logo.svg)
-spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js, dazu pro Spiel <spiel>-regeln.js und <spiel>.js)
+spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js, zuzweit.js, denker.js, dazu pro Spiel <spiel>-regeln.js und <spiel>.js)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -42,7 +42,7 @@ spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js,
 5. Eigenen `localStorage`-Schlüssel wählen (z. B. `haushaltsbuch-v1`)
 
 ## Wichtig: Daten
-- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (einzige Ausnahme: „Gegen Freunde“ im Spielebeibringer braucht zum Verbinden Internet)
+- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
   Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `oneatalex-theme` (gemeinsam)
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
@@ -96,7 +96,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - Spiele spielerisch lernen, für **komplette Anfänger**. Name vorläufig. Spiele: **Durak**, **Schach**, **Schafkopf**, **Watten**, **Dame**, **Mancala** (Reihenfolge in der Auswahl = Reihenfolge der `<script>` in `spiele/index.html`)
 - Aufbau: `app.js` = Rahmen (Speichern, Seitenwechsel, Karten zeichnen, Fenster), `effekte.js` = Figuren + Animationen, `lernen.js` = Baukasten (Lernpfad, Lektionen, Coach-Sprechblase, Einstellungen, Schluss-Seite).
   Pro Spiel zwei Dateien: `<spiel>-regeln.js` (nur Regeln + Computer, keine Anzeige, einzeln testbar) und `<spiel>.js` (Lektionen, Übungsspiel, Spickzettel)
-- **Neues Spiel**: beide Dateien anlegen (Vorbild Durak), am Ende `addGame({id,name,text,icon,...course({...})})`, in `spiele/index.html` einbinden, in `sw.js` ergänzen
+- **Neues Spiel**: beide Dateien anlegen (Vorbild Durak), am Ende `addGame({id,name,text,icon,...course({...})})`, in `spiele/index.html` einbinden, in `sw.js` und `denker.js` ergänzen
 - Lektions-Schritte: `info` / `pick` / `choice` (siehe Kopf von `lernen.js`), Schach zusätzlich `move` / `squares` (eigene `kinds`)
 - Adressen: `#start`, `#<spiel>` (Übersicht), `#<spiel>/<lektion>`, `#<spiel>/spiel` (Übungsspiel mit Karlo), `#<spiel>/stufen` (Stufe wählen), `#<spiel>/partie` (normales Spiel)
 - **Zwei Spielarten, eine Funktion** `game(P)`: Übungsspiel `P = D`, normales Spiel `P = D.partie` (`P.real = true`: kein Karlo, kein Tipp, kein „Zug zurück“, eigene Statistik pro Stufe).
@@ -113,12 +113,13 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Die Stärke der Computer-Stufen (`ELO_COMP` in `schach.js`) ist geschätzt, nicht offiziell. Gespeichert unter `partie.elo:{r,n,last:[…5]}`
 - **Mitwachsender Computer** (nur Schach, Zusatz-Stufe `elo`, `P.bot` = seine Elo in dieser Partie, höchstens `Schach.ELO_MAX` 1700): spielt immer mit deiner aktuellen Elo. `nachElo` in `schach-regeln.js` mischt pro Zug zwischen zwei Stufen; je höher die Elo, desto seltener der schwächere Zug.
   Eine Stufe erscheint in der Auswahl, sobald sie in `course({stufen})` steht (Text oder Funktion); Name und Farbe in `LEVEL_NAME`/`LEVEL_COLOR`
-- **Gegen Freunde** (bisher nur Schach, im Test, `#schach/freunde`, Link mit Code `#schach/freunde/ABCDE`): jeder am eigenen Handy, direkt verbunden über WebRTC.
-  `online.js` = Verbindung (kennt kein Spiel, für weitere Spiele gedacht: `raumVerbinden({spiel,code,host,schluessel,…})`), `schach-freunde.js` = Partie, `peerjs.min.js` = PeerJS 1.5.5 (MIT, Lizenz in `peerjs.LICENSE.txt`), wird erst beim Öffnen eines Raums geladen und steht deshalb nicht in `sw.js`.
-  Fremde Dienste: Vermittler `0.peerjs.com` und Google-STUN (`NETZ` in `online.js`), beide sehen nur die IP-Adresse. Kein Zwischen-Server für die Züge (die TURN-Server von PeerJS gibt es nicht mehr).
-  Beide Handys speichern die ganze Partie (`schach.freund`) und schicken sich ihren Stand; Nachrichten vom anderen Handy immer prüfen, nie als HTML anzeigen. Der Raum gehört dem ersten Gast (`schluessel`)
-  Wichtig fürs iPhone: Im Hintergrund schläft die App ein und verliert die Anmeldung beim Vermittler, oft ohne es zu merken (dann „Raum nicht gefunden“). Deshalb meldet `auffrischen()` neu an: beim Zurückkommen, bei neuem Netz, beim Warten alle 30 s. Der Gast sucht immer weiter; Zustand `direkt` = Raum gefunden, aber keine direkte Leitung (Netz schuld)
-- Anschlüsse in `course({...})` für Eigenes: `zusatz()` (HTML unter Übersicht und Stufenwahl), `seiten:{name:fn}` (eigene Adresse `#<spiel>/name`, weitere Teile der Adresse kommen als Parameter), `gezaehlt(P,erg)` (nach jedem Ergebnis im normalen Spiel), `extra` in `endScreen`
+- **Zu zweit an einem Handy** (Schach, Dame, Mancala; `#<spiel>/zuzweit`): gemeinsamer Baustein `zuZweit({id,D,farben,start,steine,partie(k)})` in `zuzweit.js` → `{zeile,seite}`; jedes Spiel liefert nur seinen Teil (`partie`).
+  Ohne Computer, ohne Internet, zählt nicht für Elo und Statistik. Zwei Ansichten: `drehen` (Handy weitergeben, Brett dreht sich nach jedem Zug) und `tisch` (Handy liegt dazwischen, Gegenüber steht auf dem Kopf).
+  Seite 0 = fängt an/Weiß, 1 = die andere. Gespeichert unter `<spiel>.zuzweit:{namen,weiss,ansicht,st,game:{moves,w}}`. Namen sind eingetippter Text: nur über `esc()` anzeigen. CSS beginnt mit `zz-`
+  Ein Online-Modus über PeerJS war kurz drin und ist auf Wunsch wieder raus: Zwei iPhones im selben Hotspot fanden keine direkte Verbindung. Ein Dienst mit Konto (Firebase) ist nicht gewünscht
+- **Computer denkt im Hintergrund** (`denker.js`, Web Worker): Züge nie direkt berechnen, sondern über `denken('<Spiel>','computer',…)` in `lernen.js` (gibt ein Versprechen zurück) – sonst ruckelt die Anzeige bis zu 2 s.
+  Nach dem `await` immer prüfen, ob Seite und Stellung noch dieselben sind (`alive && s===bei`). Neues Spiel: Regel-Datei auch in `denker.js` eintragen. Regel-Dateien deshalb ohne `document`/`store`
+- Anschlüsse in `course({...})` für Eigenes: `zusatz()` (HTML unter Übersicht und Stufenwahl), `seiten:{name:fn}` (eigene Adresse `#<spiel>/name`), `gezaehlt(P,erg)` (nach jedem Ergebnis im normalen Spiel), `extra` in `endScreen`
 - **Schafkopf**: zu viert (Sepp, Resi, Vroni), lange Karte (32), Sauspiel mit Rufsau-Regeln (suchen, nicht abwerfen, davonlaufen ab 4), Wenz, Farbsolo. Vereinfacht: jeder sagt genau einmal an, sagen alle „Weiter“, wird neu gegeben; kein Ramsch, kein Geld. Computer sagen mutiger an (`bidAdvice(hand, true)`), als Karlo rät
 - **Schafkopf-Karten**: `spiele/karten/<karte>.svg` (32 eigene Zeichnungen im bayerischen Stil, z. B. `eO.svg`, `sA.svg`, `hZ.svg`), keine fremden Kartenbilder verwenden (Rechte). Umschaltbar unter „⋯“: `schafkopf.cards` = `bild` / `einfach`.
   Hand (`.hand.acht.gross`): eine Reihe, Karten überlappen sich (`--k` = Anzahl); Buchstabe, Farbe und Trumpf-Stern stehen deshalb am linken Rand.

@@ -214,7 +214,10 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Wer ist dran? Computer warten kurz, damit man mitkommt
   function step(extra=0){
     if(g.phase==='bid'&&g.turn)later(()=>{const a=K.bidAdvice(g.hands[g.turn],true);doBid(a.type&&K.canBid(g,a.type)?{type:a.type,suit:a.suit}:null)},1100+extra);
-    else if(g.phase==='play'&&g.turn)later(()=>doPlay(K.computer(g,P.level)),1150+extra);
+    else if(g.phase==='play'&&g.turn){
+      const bei=g, zug=denken('Schafkopf','computer',g,P.level);             // rechnet schon während der Pause
+      later(async()=>{const c=await zug;if(alive&&g===bei)doPlay(c)},1150+extra);
+    }
     else if(g.phase==='trick'&&!P.help)later(next,2200);              // ohne Coach geht es von allein weiter
   }
 

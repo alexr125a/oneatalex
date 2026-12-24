@@ -142,7 +142,10 @@ function game(P){                                     // P: siehe Kopf von lerne
     note=m.act==='take'?'':p?`Computer: ${cardTxt(m.card)}`:'';
     save();draw();step();
   }
-  function step(extra=0){if(!g.over&&Durak.turn(g)===1)later(()=>move(Durak.computer(g,P.level)),1400+extra)}
+  function step(extra=0){if(!g.over&&Durak.turn(g)===1){
+    const bei=g, zug=denken('Durak','computer',g,P.level);                   // rechnet schon während der Pause
+    later(async()=>{const m=await zug;if(alive&&g===bei&&!g.over)move(m)},1400+extra);
+  }}
 
   function finish(){
     if(!P.real&&g.loser!==0)D.safe++;

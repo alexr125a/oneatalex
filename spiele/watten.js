@@ -258,7 +258,10 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
   // Wer ist dran? Computer warten kurz, damit man mitkommt
   function step(extra=0){
-    if(actor()>0)later(()=>zug(K.computer(g,P.level)),1150+extra);
+    if(actor()>0){
+      const bei=g, z=denken('Watten','computer',g,P.level);                  // rechnet schon während der Pause
+      later(async()=>{const m=await z;if(alive&&g===bei)zug(m)},1150+extra);
+    }
     else if(g.phase==='trick'&&!P.help)later(next,2200);              // ohne Coach geht es von allein weiter
   }
 

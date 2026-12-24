@@ -323,24 +323,34 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .set-row .el-in{width:104px;height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;text-align:right}
 .el-out{margin-top:6px;padding-top:12px;border-top:2px dashed var(--line);text-align:center}
 
-/* ---------- Gegen Freunde (schach-freunde.js) ---------- */
-.fr-code{display:flex;justify-content:center;gap:7px;margin:14px 0 18px}
-.fr-code b{display:grid;place-items:center;width:50px;height:62px;border-radius:14px;background:#fff8ea;color:#17251f;font:600 34px/1 var(--fun);box-shadow:0 4px 0 var(--shade)}
-.fr-in{width:100%;height:62px;margin:10px 0 12px;border:2px solid var(--line);border-radius:16px;background:var(--bg);color:inherit;font:600 30px/1 var(--fun);letter-spacing:.24em;text-align:center;text-transform:uppercase}
-.fr-in::placeholder{color:var(--mute);opacity:.5}
-.fr-wer{display:grid;line-height:1.25}
-.fr-wer small{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;font-weight:700}
-.fr-wer small::before{content:"";width:9px;height:9px;border-radius:50%;background:#ff6f59}
-.fr-wer small.da::before{background:#7ddc9a}
-.fr-gg svg{display:block;width:44px;height:44px}
-.fr-fehler{margin-top:10px;padding:10px 14px;border-radius:14px;background:#ffe3dc;color:#5c1810;font-weight:700}
+/* ---------- Zu zweit an einem Handy (zuzweit.js) ---------- */
+.set-row .zz-name{width:150px}
+.zz-p{display:flex;align-items:center;gap:10px;height:76px;padding:2px 12px;border:2px solid var(--line);border-radius:18px;background:var(--card);color:var(--mute)}
+.zz-p.dran{border-color:var(--accent);background:var(--say);color:var(--say-ink)}
+.zz-p.kopf,.zz-kopf{rotate:180deg}
+.zz-k .fig{width:38px;height:38px}
+.zz-p>div{flex:1;min-width:0}
+.zz-p b{font:600 17px/1.25 var(--fun)}
+.zz-p>div>b{display:flex;gap:5px;align-items:baseline;white-space:nowrap}.zz-p .nm{overflow:hidden;text-overflow:ellipsis}   /* langer Name wird gekürzt, „ist dran“ bleibt sichtbar */
+.zz-brett~.zz-p{margin-top:-4px}
+.zz-p small{font-size:14px;font-weight:500;opacity:.75}
+.zz-p p{font-size:13px;line-height:1.2}.zz-p p b{font-size:inherit}
+.zz-acts{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;margin-top:12px}
+.zz-acts .chip{height:48px}.zz-acts .btn{padding:0 8px;font-size:16px;white-space:nowrap}
+/* Figuren des Gegenübers auf dem Kopf: nur die Zeichnung drehen, damit das Gleiten der Figur stimmt */
+.zz-tisch.b .brett .fig.b>g,.zz-tisch.w .brett .fig.w>g{transform:rotate(180deg);transform-origin:24px 24px}
+.zz-tisch .mc-op .mc-z,.zz-tisch .mc-op .mc-tag{rotate:180deg}
+.zz-mancala .zz-p{height:60px}
+.zz-k .mc-st{--z:26px;position:relative;display:block;margin:0 6px}
+.zz .mc-ka small{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.end .duo .mc-st{--z:64px;position:relative;display:inline-block;margin:0 6px}
 
 /* Fenster: fährt am Handy von unten herein */
 .sheet{width:min(520px,100%);max-width:none;max-height:min(86vh,760px);margin:auto auto 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:620px){.sheet{margin:auto;border-radius:22px}}
 .sheet::backdrop{background:var(--veil)}
 .sheet[open]{animation:sheetIn .4s var(--soft)}
-.sheet.out{animation:sheetOut .18s ease-in forwards}
+.sheet.out{animation:sheetOut .18s ease-in forwards;pointer-events:none}   /* schließt gerade: Doppeltipp soll nichts mehr auslösen */
 @keyframes sheetIn{from{transform:translateY(40px);opacity:0}}
 @keyframes sheetOut{to{transform:translateY(30px);opacity:0}}
 .sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}

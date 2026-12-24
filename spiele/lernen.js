@@ -59,7 +59,7 @@ function course(o){
       if(!P.game)return los(b.dataset.level);
       openDlg(`<div class="sheet-head"><h2>Du hast noch eine Partie offen</h2></div><p>Stufe ${LEVEL_NAME[P.level]}. Fängst du neu an, ${o.begonnen(P.game)?'zählt sie als verloren':'ist sie weg'}.</p>
         <a class="btn wide" href="#${id}/partie">Weiterspielen</a><button type="button" class="btn ghost wide" id="pNeu">Aufgeben und neu anfangen</button>`);
-      $('pNeu').onclick=()=>{if(o.begonnen(P.game))zaehle(P,-1);closeDlg();los(b.dataset.level)};
+      $('pNeu').onclick=()=>{if(!P.game)return;if(o.begonnen(P.game))zaehle(P,-1);closeDlg();los(b.dataset.level)};
     });
     rise(main.children);main.querySelectorAll('.st-fig svg').forEach(hop);
   }
@@ -136,15 +136,33 @@ function course(o){
   }
 
   return {begonnen:o.begonnen,gezaehlt:o.gezaehlt,progress:()=>({done:lessons.filter(l=>D.done[l.id]).length,all:lessons.length}),
-    show([sub,...rest]){
+    show([sub]){
       const i=lessons.findIndex(l=>l.id===sub);
       if(sub==='spiel')return o.game(D);
       if(sub==='partie')return o.game(P);
       if(sub==='stufen')return stufen();
-      if(o.seiten?.[sub])return o.seiten[sub](...rest);                     // eigene Seite eines Spiels, z. B. #schach/elo
+      if(o.seiten?.[sub])return o.seiten[sub]();                            // eigene Seite eines Spiels, z. B. #schach/elo
       if(i>=0)return lesson(i);
       overview();
     }};
+}
+
+/* ---------- Computer im Hintergrund nachdenken lassen (denker.js) ----------
+   denken('Schach','computer',…) → Versprechen auf den Zug. Klappt der Hintergrund-Prozess nicht oder antwortet er 6 Sekunden nicht,
+   wird wie früher direkt hier gerechnet. Wichtig beim Aufrufer: danach prüfen, ob die Stellung noch dieselbe ist */
+let denker=null, denkNr=0;
+const denkWartet=new Map();
+function denken(spiel,was,...werte){
+  const hier=()=>({Durak,Schach,Schafkopf,Watten,Dame,Mancala})[spiel][was](...werte);
+  const aus=()=>{if(denker)denker.terminate();denker=null;[...denkWartet.values()].forEach(f=>f({fehler:1}))};
+  return new Promise(ok=>{
+    const nr=++denkNr, uhr=setTimeout(aus,6000);
+    denkWartet.set(nr,a=>{denkWartet.delete(nr);clearTimeout(uhr);ok('zug' in a?a.zug:hier())});
+    try{
+      if(!denker){denker=new Worker('denker.js');denker.onmessage=e=>denkWartet.get(e.data.nr)?.(e.data);denker.onerror=aus}
+      denker.postMessage({nr,spiel,was,werte});
+    }catch(e){aus()}
+  });
 }
 
 /* ---------- Bausteine für beide Spielarten ---------- */

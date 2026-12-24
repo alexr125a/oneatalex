@@ -2,6 +2,7 @@
    Regeln und Computer stehen in schach-regeln.js, der Lektions-Baukasten in lernen.js. */
 {
 const D=store.schach=Object.assign({done:{},help:true,level:'leicht',me:'w',played:0,won:0,game:null},store.schach);
+delete D.freund;                                                            // Reste vom Online-Test, den es nicht mehr gibt
 const S=Schach;
 const PNAME={P:'Bauer',N:'Springer',B:'Läufer',R:'Turm',Q:'Dame',K:'König'};
 const art=(p,akk)=>S.up(p)==='Q'?'die Dame':(akk?'den ':'der ')+PNAME[S.up(p)]+(akk&&S.up(p)==='P'?'n':'');   // „der Turm“ / „den Bauern“
@@ -277,7 +278,10 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(end){zaehle(P,end!=='matt'?0:his?-1:1);later(()=>finish(end),calm.matches?300:1700);return}
     step();
   }
-  function step(extra=0){if(!over&&s.w!==me())later(()=>move(S.computer(s,P.level==='elo'?P.bot:P.level,seen)),900+extra)}
+  function step(extra=0){if(!over&&s.w!==me()){
+    const bei=s, zug=denken('Schach','computer',s,P.level==='elo'?P.bot:P.level,seen);   // rechnet schon während der Pause
+    later(async()=>{const m=await zug;if(alive&&s===bei)move(m)},900+extra);
+  }}
 
   function finish(end){
     const won=end==='matt'&&s.w!==me(), lostIt=end==='matt'&&!won;
@@ -287,8 +291,9 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
 
   // Tipp: guten Zug suchen und in einfachen Worten begründen
-  function showTip(){
-    const m=S.best(s,{ms:500,seen}), p=s.b[m.f], T=S.up(p), n=S.make(s,m), hit=m.ep?'p':s.b[m.t], x=m.t%8, where=`${cap(art(p,true))} von ${S.nm(m.f)} nach ${S.nm(m.t)}`;
+  async function showTip(){
+    const bei=s, m=await denken('Schach','best',s,{ms:500,seen});if(!alive||s!==bei)return;
+    const p=s.b[m.f], T=S.up(p), n=S.make(s,m), hit=m.ep?'p':s.b[m.t], x=m.t%8, where=`${cap(art(p,true))} von ${S.nm(m.f)} nach ${S.nm(m.t)}`;
     const home=S.col(p)>0?m.f>55:m.f<8, my=S.col(p);
     const why=S.status(n)==='matt'?'Das ist Schachmatt!':m.pr?'Dein Bauer verwandelt sich in eine Dame.':hit!=='.'?`So schlägst du ${art(hit,true)}.`:S.inCheck(s)?'So kommst du aus dem Schach.'
       :S.hanging(s,my).includes(m.f)?'Dort ist die Figur in Sicherheit.':m.ca?'Die Rochade bringt deinen König in Sicherheit.':S.hanging(s,my).length&&!S.hanging(n,my).length?'Damit beschützt du deine Figur in Gefahr.':S.inCheck(n)?'Du gibst Schach und machst Druck.'
@@ -327,12 +332,42 @@ function game(P){                                     // P: siehe Kopf von lerne
   return ()=>{alive=false;clearTimeout(timer);main.onclick=null};
 }
 
-S.zeigen={D,PNAME,HOW,piece,dein,board,at,slide,lost,umwandeln,noTxt,rules};            // für schach-freunde.js
+/* ---------- Zu zweit an einem Handy (Rahmen: zuzweit.js) ---------- */
+const zuzweit=zuZweit({id:'schach',D,farben:true,start:'Du fängst an. Tipp auf eine Figur.',steine:'.brett .fig',partie(k){
+  let s, seen, last, sel=null;
+  const seite=()=>s.w>0?0:1;
+  function ziehe(m){const v=s;s=S.make(s,m);seen.push(S.key(s));last=m;sel=null;k.gezogen(S.id(m),()=>{slide(main,m,v);return 450})}
+  // Am Tisch steht das Fenster für den Spieler gegenüber auch auf dem Kopf
+  function bauer(von,i){
+    const d=$('dlg'), alt=s;
+    umwandeln(s.w,pr=>{const m=s===alt&&main.querySelector('.zz-brett')&&S.legal(s).find(m=>m.f===von&&m.t===i&&m.pr===pr);if(m)ziehe(m)});
+    if(k.kopf(seite())){d.classList.add('zz-kopf');d.addEventListener('close',()=>d.classList.remove('zz-kopf'),{once:true})}
+  }
+  return {dran:seite,regeln:rules,
+    nachspielen(l){s=S.parse(S.START);seen=[S.key(s)];last=sel=null;for(const id of l){last=S.find(s,id);s=S.make(s,last);seen.push(S.key(s))}},
+    brett:()=>board(s,{live:1,flip:!!k.unten(),sel,dots:sel===null?[]:S.legal(s).filter(x=>x.f===sel).map(x=>x.t),last:last&&[last.f,last.t]}),
+    bild:x=>piece(x?'k':'K'),beute:x=>`<span class="lost">${lost(s,x?1:-1)}</span>`,
+    hinweis:()=>S.inCheck(s)?'<b>Schach!</b> Bring deinen König in Sicherheit.':'',
+    ende(){
+      const e=S.status(s,seen);
+      return e&&(e==='matt'?[1-seite(),'Schachmatt!']:[null,{patt:'Patt: kein Zug mehr möglich, aber auch kein Schach.',wiederholung:'Dreimal dieselbe Stellung.',fuenfzig:'50 Züge ohne Schlagen und ohne Bauernzug.',material:'Mit so wenigen Figuren kann niemand mehr matt setzen.'}[e]]);
+    },
+    tipp(el){
+      const q=el.closest('[data-sq]');if(!q)return;
+      const i=+q.dataset.sq;
+      if(S.col(s.b[i])===s.w){sel=sel===i?null:i;k.neu();if(sel!==null)anim(at(main,i).querySelector('.fig'),[{transform:'none'},{transform:'translateY(-8px) scale(1.12)',offset:.4},{}],320);return}
+      if(sel===null)return k.nein(s.b[i]==='.'?'Tipp zuerst auf eine deiner Figuren.':`Das ist eine Figur von ${k.name(1-seite())}.`);
+      const l=S.legal(s).filter(m=>m.f===sel&&m.t===i);
+      if(!l.length)return k.nein(noTxt(s,sel,i));
+      if(l[0].pr)return bauer(sel,i);
+      ziehe(l[0]);
+    }};
+}});
 
 addGame({id:'schach',name:'Schach',text:'Der Klassiker: Fang den gegnerischen König.',
   icon:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M14 39c0-8 4-11 7-15l-7 3q-5 0-4-5l7-9 1-8 6 4c10 1 15 11 12 30ZM10 41h28v4H10Z"/></svg>',
   ...course({id:'schach',name:'Schach',D,lessons:LESSONS,hero:piece('N')+piece('K')+piece('q'),intro:'Das berühmteste Brettspiel der Welt. In etwa 10 Minuten kennst du alle Züge.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>S.freundeZeile()+eloZeile(),seiten:{elo:eloSeite,freunde:code=>S.freunde(code)},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>zuzweit.zeile()+eloZeile(),seiten:{elo:eloSeite,zuzweit:zuzweit.seite},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Drohungen, macht aber noch Fehler.',schwer:'Rechnet mehrere Züge voraus und verschenkt nichts.',
       elo:()=>`Immer so stark wie du, jetzt mit Elo ${botElo()}. Steigt deine Elo, wird er schwerer.`}})});
 }

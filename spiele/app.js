@@ -43,7 +43,7 @@ const back=(cls='')=>`<span class="pc back ${cls}" aria-hidden="true"></span>`;
 
 /* ---------- Fenster ---------- */
 function openDlg(html){
-  const d=$('dlg');d.innerHTML=html;d.classList.remove('out');
+  const d=$('dlg');d.innerHTML=html;d.classList.remove('out','zz-kopf');
   if(!d.open)d.showModal();
   d.scrollTop=0;
 }

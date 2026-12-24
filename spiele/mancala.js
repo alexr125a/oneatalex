@@ -18,7 +18,8 @@ function platz(i,k,id){
   const [x,y]=PLATZ[k%13], v=Math.floor(k/13)*.09;return [Math.min(1,x+v+(id%3)*.02),Math.min(1,Math.abs(y-v*2))];
 }
 /* o: live = antippbar, can = darf ich nehmen, von = gewählte Mulde, vor = Vorschau (Mulden, in denen Steine landen), warn = in Gefahr,
-      hl = hervorgehoben, last = letzter Zug, tip = Tipp, dran = wer ist dran (0 du, 1 Gegner), wer = Name des Gegners */
+      hl = hervorgehoben, last = letzter Zug, tip = Tipp, dran = wer ist dran (0 du, 1 Gegner), wer = Name des Gegners,
+      ich = dein Name (nur zu zweit) */
 function brett(st,o={}){
   const tag=o.live?'button':'span', wer=o.wer||'Gegner';
   const zahl={};(o.vor||[]).forEach(i=>zahl[i]=(zahl[i]||0)+1);
@@ -30,7 +31,7 @@ function brett(st,o={}){
     const name=ka?(my?'Deine Kalaha':`Kalaha vom ${wer}`):my?`Deine Mulde ${r}`:`Mulde ${r} vom ${wer}`;
     const mark=o.warn&&o.warn.includes(i)?'<em class="mc-tag mc-achtung">!</em>':zahl[i]?`<em class="mc-tag">+${zahl[i]}</em>`:'';
     return `<${tag}${o.live?' type="button"':' role="img"'} data-mu="${i}" class="mc-feld ${cls}" aria-label="${name}, ${n?viele(n):'leer'}${o.von===i?', gewählt':''}${o.warn&&o.warn.includes(i)?', in Gefahr':''}">
-      <span class="mc-z">${ka?`<small>${my?'Du':wer}</small>`:''}<b class="mc-n">${n}</b></span>
+      <span class="mc-z">${ka?`<small>${my?o.ich||'Du':wer}</small>`:''}<b class="mc-n">${n}</b></span>
       <span class="mc-loch"><span class="mc-st-box">${st[i].map((id,k)=>{const [x,y]=platz(i,k,id);
         return `<i class="mc-st mc-c${id%5}" data-st="${id}" style="left:${(x*100).toFixed(1)}%;top:${(y*100).toFixed(1)}%"></i>`}).join('')}</span></span>${mark}</${tag}>`};
   return `<div class="mc-brett" ${o.dran===undefined?'':`data-dran="${o.dran}"`}>${feld(13)}${[0,1,2,3,4,5].map(r=>feld(r)+feld(12-r)).join('')}${feld(6)}
@@ -82,17 +83,17 @@ function wandern(root,alt,st,p,r,ruf){
     el.style.zIndex=5;el.animate(kf,{duration:dauer,fill:'backwards'}).onfinish=()=>{el.style.zIndex=''};
   });
   // Zahlen: erst der alte Stand, dann wird bei jedem Stein mitgezählt
-  const z=st.map(a=>a.length), zeig=i=>{feldEl(root,i).querySelector('.mc-n').textContent=z[i]}, um=(t,fn)=>setTimeout(fn,t);
+  const z=st.map(a=>a.length), zeig=i=>{feldEl(box,i).querySelector('.mc-n').textContent=z[i]}, um=(t,fn)=>setTimeout(fn,t);
   z[p]=0;z.forEach((_,i)=>zeig(i));
-  r.path.forEach((i,k)=>um((k+1)*T,()=>{z[i]++;zeig(i);if(k===n-1||i===6||i===13)anim(feldEl(root,i).querySelector('.mc-n'),[{transform:'scale(1.5)'},{}],260)}));
-  const holen=(l,h,t)=>{um(t,()=>l.forEach(i=>{h.n=(h.n||0)+z[i];z[i]=0;zeig(i)}));um(t+430,()=>{z[h.i]+=h.n;zeig(h.i);anim(feldEl(root,h.i).querySelector('.mc-n'),[{transform:'scale(1.8)'},{}],420)})};
+  r.path.forEach((i,k)=>um((k+1)*T,()=>{z[i]++;zeig(i);if(k===n-1||i===6||i===13)anim(feldEl(box,i).querySelector('.mc-n'),[{transform:'scale(1.5)'},{}],260)}));
+  const holen=(l,h,t)=>{um(t,()=>l.forEach(i=>{h.n=(h.n||0)+z[i];z[i]=0;zeig(i)}));um(t+430,()=>{z[h.i]+=h.n;zeig(h.i);anim(feldEl(box,h.i).querySelector('.mc-n'),[{transform:'scale(1.8)'},{}],420)})};
   if(r.cap)holen([r.cap.at,r.cap.from],{i:r.cap.at<6?6:13},tCap);
   [[0,6],[7,13]].forEach(([a,h])=>{const l=r.rest.filter(i=>i>=a&&i<h);if(l.length)holen(l,{i:h},tRest)});
   return ende;
 }
 // Großer Ausruf mitten auf dem Brett: Extrazug, Fang oder Schluss. wer: 0 du, 1 Gegner. (Vorleser bekommen dasselbe als Text vom Coach)
-function rufen(box,r,{wer,name='Gegner'}){
-  const e=document.createElement('div');e.className='mc-ruf'+(wer?' mc-ruf-op':'');e.setAttribute('aria-hidden','true');
+function rufen(box,r,{wer,name='Gegner',kopf}){
+  const e=document.createElement('div');e.className='mc-ruf'+(wer?' mc-ruf-op':'')+(kopf?' zz-kopf':'');e.setAttribute('aria-hidden','true');
   e.innerHTML=r.cap?`<b>${wer?`${name} fängt!`:'Gefangen!'}</b><span>${viele(r.cap.n)}</span>`:r.over?'<b>Schluss!</b><span>Eine Seite ist leer</span>':`<b>${wer?`${name}: nochmal`:'Nochmal!'}</b><span>${wer?'Er ist wieder dran':'Du bist wieder dran'}</span>`;
   box.append(e);
   const el=feldEl(box,r.cap?r.cap.at:r.last);if(!r.over||r.cap)el.classList.add('mc-treffer');
@@ -320,7 +321,10 @@ function game(P){                                     // P: siehe Kopf von lerne
       draw();step();
     },(r.over?1300:r.cap||his&&r.again?450:120)+ms);
   }
-  function step(extra=0){if(!over&&!busy&&s.w===1)later(()=>move(S.computer(s,P.level)),800+extra)}
+  function step(extra=0){if(!over&&!busy&&s.w===1){
+    const bei=s, zug=denken('Mancala','computer',s,P.level);                 // rechnet schon während der Pause
+    later(async()=>{const p=await zug;if(alive&&s===bei)move(p)},800+extra);
+  }}
 
   function finish(a,b){
     const stand=`<b>${a} zu ${b}</b>`;
@@ -330,8 +334,9 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
 
   // Tipp: guten Zug suchen und in einfachen Worten begründen
-  function showTip(){
-    const p=S.best(s,{ms:300}), r=S.play(s,p), vorher=S.danger(s,0)[0]?.n||0, nachher=S.danger(r.s,0)[0]?.n||0;
+  async function showTip(){
+    const bei=s, p=await denken('Mancala','best',s,{ms:300});if(!alive||s!==bei)return;
+    const r=S.play(s,p), vorher=S.danger(s,0)[0]?.n||0, nachher=S.danger(r.s,0)[0]?.n||0;
     const why=r.over?(r.s.b[6]>r.s.b[13]?'Damit ist Schluss, und du gewinnst!':'Damit geht das Spiel zu Ende.')
       :r.again?'Der letzte Stein landet genau in deiner Kalaha, und du bist noch einmal dran.':r.cap?`So bekommst du ${viele(r.cap.n)} auf einmal.`
       :vorher>2&&nachher<vorher?(nachher?`Ganz sicher ist es danach nicht, aber statt ${vorher} kann er höchstens ${nachher} fangen.`:'Damit bringst du deine Steine in Sicherheit.')
@@ -361,6 +366,42 @@ function game(P){                                     // P: siehe Kopf von lerne
   return ()=>{alive=false;clearTimeout(timer);main.onclick=null};
 }
 
+/* ---------- Zu zweit an einem Handy (Rahmen: zuzweit.js) ----------
+   Das Brett wird immer so gezeichnet, dass die Seite unten ihre Mulden links hat (0–5). Sitzt Seite 1 unten, sind alle Nummern um 7 verschoben */
+const zuzweit=zuZweit({id:'mancala',D,farben:false,start:'Du fängst an. Tipp auf eine deiner Mulden, dann siehst du, wo die Steine landen.',steine:'.mc-st',partie(k){
+  let s, st, last=null, wahl=null, zieht=0;                                 // wahl: angetippte Mulde (Vorschau) · zieht: wer zuletzt gezogen hat
+  const um=(i,seite)=>seite?(i+7)%14:i, dreh=(l,seite)=>l.map((_,i)=>l[um(i,seite)]);
+  const aus=seite=>({b:dreh(s.b,seite),w:seite?1-s.w:s.w});                 // Stellung aus Sicht dieser Seite
+  function ziehe(p){
+    const u=k.unten(), r=S.play(s,p), alt=orte(main), vor=dreh(st,u), rs=S.play(aus(u),um(p,u));
+    zieht=s.w;s=r.s;st=verteilen(st,p,r);last=p;wahl=null;
+    k.gezogen(p,()=>wandern(main,alt,vor,um(p,u),rs,{wer:0,kopf:k.kopf(zieht)})+(r.again||r.cap?450:0));
+  }
+  return {warten:true,dran:()=>s.w,regeln:rules,
+    nachspielen(l){s=S.start(0);st=stapel(s);last=wahl=null;for(const p of l){const r=S.play(s,p);st=verteilen(st,p,r);s=r.s;last=p}},
+    brett(){
+      const u=k.unten(), v=aus(u), frei=!k.gesperrt()&&!S.over(s), w=wahl===null?undefined:um(wahl,u);
+      return brett(dreh(st,u),{live:1,ich:k.name(u),wer:k.name(1-u),dran:um((frei?s.w:zieht)*7,u)/7,can:frei?S.legal(v):[],von:w,vor:w===undefined?undefined:S.play(v,w).path,last:frei&&last!==null?[um(last,u)]:[]});
+    },
+    bild:x=>`<i class="mc-st mc-c${x?2:1}"></i>`,beute:x=>`<p>${viele(s.b[S.home(x)])} in der Kalaha</p>`,
+    hinweis(){
+      if(wahl===null)return '';
+      const r=S.play(s,wahl);
+      return `${r.over?'Damit ist Schluss.':r.again?'<b>Extrazug!</b> Du bist danach noch einmal dran.':r.cap?`<b>Fang!</b> Du bekommst ${viele(r.cap.n)}.`:`${viele(s.b[wahl])}.`} Noch einmal tippen, dann geht’s los.`;
+    },
+    ende(){
+      if(!S.over(s))return null;
+      const [a,b]=[s.b[6],s.b[13]];return [a>b?0:b>a?1:null,`${Math.max(a,b)} zu ${Math.min(a,b)} Steine.`];
+    },
+    tipp(el){
+      const f=el.closest('[data-mu]');if(!f)return;
+      const i=um(+f.dataset.mu,k.unten()), no=nichtNehmen(aus(s.w),um(i,s.w),k.name(1-s.w));   // Erklärung aus Sicht dessen, der dran ist
+      if(no){wahl=null;return k.nein(no)}
+      if(wahl===i)return ziehe(i);                                          // 1. Tipp zeigt den Weg, 2. Tipp zieht
+      wahl=i;k.neu();
+    }};
+}});
+
 /* ---------- Bilder für die Übersicht ---------- */
 const kiesel=(x,y,c,r=0)=>`<ellipse cx="${x}" cy="${y}" rx="8" ry="6.500" fill="${c}" stroke="#17251f" stroke-width="2" transform="rotate(${r} ${x} ${y})"/><path d="M${x-4} ${y-2.5}q2-2 4.500-1.500" fill="none" stroke="#fff" stroke-width="1.600" stroke-linecap="round" opacity=".8"/>`;
 const gesicht=c=>`<svg class="mc-bild" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 28C5 15 14 8 25 8s18 8 17 19-9 15-18 15S7 39 6 28Z" fill="${c}" stroke="#17251f" stroke-width="2.400"/><path d="M13 19q4-6 11-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
@@ -371,6 +412,6 @@ const schale=`<svg class="mc-bild" viewBox="0 0 48 48" aria-hidden="true">${kies
 addGame({id:'mancala',name:'Mancala',text:'Verteile Steine, fang Beute und füll deine Schatzkammer.',
   icon:'<svg viewBox="0 0 48 48"><g fill="currentColor"><path fill-rule="evenodd" d="M12 11h24a13 13 0 0 1 0 26H12a13 13 0 0 1 0-26Zm-1 7a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0v-6a3 3 0 0 0-3-3Zm26 0a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0v-6a3 3 0 0 0-3-3ZM20 15a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.500 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM20 25a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.500 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></g></svg>',
   ...course({id:'mancala',name:'Mancala',D,lessons:LESSONS,hero:gesicht('#ff6f59')+schale+gesicht('#6cb9e6'),intro:'Uralt, schnell erklärt und richtig knifflig. In etwa 10 Minuten kennst du alle Regeln.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,begonnen:g=>g.moves.some(p=>p<6),fair:'Ihr fangt abwechselnd an. Im ersten Spiel bist du zuerst dran.',
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,zusatz:zuzweit.zeile,seiten:{zuzweit:zuzweit.seite},begonnen:g=>g.moves.some(p=>p<6),fair:'Ihr fangt abwechselnd an. Im ersten Spiel bist du zuerst dran.',
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht Extrazüge und Fänge, macht aber noch Fehler.',schwer:'Rechnet viele Züge voraus und übersieht fast nichts.'}})});
 }

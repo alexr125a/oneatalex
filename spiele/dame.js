@@ -12,10 +12,10 @@ const HOW={Stein:'Ein Stein geht ein Feld schräg nach vorne. Zum Schlagen sprin
 function piece(p){
   const w=S.col(p)>0, k=S.isK(p), y=k?25:21;
   const disc=y=>`<path d="M5 ${y}v7c0 8 8.500 13.500 19 13.500S43 ${y+15} 43 ${y+7}v-7Z"/><ellipse cx="24" cy="${y}" rx="19" ry="14"/>`;
-  return `<svg class="fig ${w?'w':'b'}" viewBox="0 0 48 48" aria-hidden="true"><g class="pf">${k?disc(y+1).replace(/v7c0 8/,'v6c0 8'):''}${disc(k?y-3:y)}</g>
+  return `<svg class="fig ${w?'w':'b'}" viewBox="0 0 48 48" aria-hidden="true"><g><g class="pf">${k?disc(y+1).replace(/v7c0 8/,'v6c0 8'):''}${disc(k?y-3:y)}</g>
     <ellipse class="dm-rim" cx="24" cy="${k?22:21}" rx="14.500" ry="10"/>
     <g class="pe"><ellipse cx="19" cy="${k?22:19}" rx="1.900" ry="2.700"/><ellipse cx="29" cy="${k?22:19}" rx="1.900" ry="2.700"/><path class="pm" d="M20.500 ${k?26.500:24}q3.500 3 7 0" fill="none"/></g>
-    ${k?'<path class="dm-crown" d="M13 15 9.500 3.500l8 4.500L24 .8l6.500 7.200 8-4.500L35 15q-11 4-22 0Z"/>':''}</svg>`;
+    ${k?'<path class="dm-crown" d="M13 15 9.500 3.500l8 4.500L24 .8l6.500 7.200 8-4.500L35 15q-11 4-22 0Z"/>':''}</g></svg>`;
 }
 
 /* ---------- Brett ----------
@@ -257,7 +257,10 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(!his&&(n||m.pr)&&!end)setTimeout(()=>alive&&at(main,m.t)&&confetti(at(main,m.t)),ms);
     if(end)later(()=>finish(end,won),calm.matches?300:1300+ms);else step();
   }
-  function step(extra=0){if(!over&&s.w!==me())later(()=>move(S.computer(s,P.level,seen)),900+extra)}
+  function step(extra=0){if(!over&&s.w!==me()){
+    const bei=s, zug=denken('Dame','computer',s,P.level,seen);               // rechnet schon während der Pause
+    later(async()=>{const m=await zug;if(alive&&s===bei)move(m)},900+extra);
+  }}
 
   function finish(end,won){
     const draw=!['weg','fest'].includes(end), stuck=end==='fest';
@@ -267,8 +270,9 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
 
   // Tipp: guten Zug suchen und in einfachen Worten begründen
-  function showTip(){
-    const m=S.best(s,{seen}), p=s.b[m.f], k=S.isK(p), n=S.make(s,m), hits=m.x.length, y=me()>0?m.t>>3:7-(m.t>>3), was=S.danger(s,me());
+  async function showTip(){
+    const bei=s, m=await denken('Dame','best',s,{seen});if(!alive||s!==bei||path.length)return;
+    const p=s.b[m.f], k=S.isK(p), n=S.make(s,m), hits=m.x.length, y=me()>0?m.t>>3:7-(m.t>>3), was=S.danger(s,me());
     const gain=-S.trade(n)-S.lead(s.b,me()), hitBack=S.jumps(n).length>0;                  // was bleibt nach dem Schlagabtausch übrig?
     const why=['weg','fest'].includes(S.status(n))?'Damit gewinnst du!':hits>1?`So schlägst du ${hits} Steine auf einmal.`:m.pr?'Dein Stein wird zur Dame!'
       :hits?(S.jumps(s).length===1?'Du musst schlagen, und das ist der einzige Weg.':'Von allen Möglichkeiten zum Schlagen ist das die beste.')
@@ -313,9 +317,47 @@ function game(P){                                     // P: siehe Kopf von lerne
   return ()=>{alive=false;clearTimeout(timer);main.onclick=null};
 }
 
+/* ---------- Zu zweit an einem Handy (Rahmen: zuzweit.js) ---------- */
+const zuzweit=zuZweit({id:'dame',D,farben:true,start:'Du fängst an. Tipp auf einen Stein aus der vordersten Reihe.',steine:'.brett .fig',partie(k){
+  let s, seen, last, sel=null, path=[];
+  const seite=()=>s.w>0?0:1, musts=()=>[...new Set(S.jumps(s).map(m=>m.f))];
+  function ziehe(m,von,weg){                                                // von/weg = was vom Zug noch zu sehen sein soll (der letzte Sprung)
+    const b=s;s=S.make(s,m);seen.push(S.key(s));last=m;sel=null;path=[];
+    k.gezogen(S.id(m),()=>{slide(main,von,weg,{gone:m.x.map(x=>[x,b.b[x]]),crown:m.pr});return weg.length*HOP+(m.pr?400:0)});
+  }
+  return {dran:seite,regeln:rules,mitten:()=>path.length>0,abbrechen(){sel=null;path=[]},
+    nachspielen(l){
+      s=S.start();seen=[S.key(s)];last=sel=null;path=[];
+      for(const id of l){last=S.find(s,id);s=S.make(s,last);seen.push(S.key(s))}
+    },
+    brett(){const v=look(s,sel,path);return board(v.s,{...v,live:1,flip:!!k.unten(),last:last&&[last.f,...last.p],must:sel===null&&!k.gesperrt()?musts():[]})},
+    bild:x=>piece(x?'b':'w'),beute:x=>`<span class="lost dm-lost">${piece(x?'w':'b').repeat(12-S.count(s,x?1:-1))}</span>`,
+    hinweis:()=>path.length?'<b>Weiter springen!</b> Tipp auf das nächste markierte Feld.':sel===null&&musts().length?'<b>Schlagzwang!</b> Nimm eine der markierten Figuren.':'',
+    ende(){
+      const e=S.status(s,seen);
+      return e&&(e==='weg'?[1-seite(),'Alle gegnerischen Steine sind geschlagen.']:e==='fest'?[1-seite(),`${k.name(seite())} kann keinen Stein mehr bewegen.`]
+        :[null,{damen:'Jeder hat nur noch eine Dame, und keine kann die andere fangen.',ruhe:'25 Züge lang sind nur Damen gezogen, und niemand hat geschlagen.',wiederholung:'Dreimal dieselbe Stellung.'}[e]]);
+    },
+    tipp(el){
+      const q=el.closest('[data-sq]');if(!q)return;
+      const i=+q.dataset.sq;
+      if(!path.length&&S.col(s.b[i])===s.w){                                // eigenen Stein wählen
+        const t=stuck(s,i);if(t){sel=null;return k.nein(t)}
+        sel=sel===i?null:i;k.neu();if(sel!==null)anim(at(main,i).querySelector('.fig'),[{transform:'none'},{transform:'translateY(-8px) scale(1.12)',offset:.4},{}],320);return;
+      }
+      if(sel===null)return k.nein(s.b[i]==='.'?'Tipp zuerst auf einen deiner Steine.':`Der gehört ${k.name(1-seite())}.`);
+      const v=look(s,sel,path);if(i===v.sel)return;
+      if(!v.dots.includes(i))return k.nein(path.length?'Du bist mitten im Sprung. Tipp auf das nächste markierte Feld.':noTxt(s,sel,i));
+      path.push(i);
+      const m=options(s,sel,path).find(m=>m.p.length===path.length);
+      if(m)return ziehe(m,v.sel,[i]);
+      k.neu();slide(main,v.sel,[i],{jump:true});                            // Mehrfachsprung: erst ein Stück, dann geht es weiter
+    }};
+}});
+
 addGame({id:'dame',name:'Dame',text:'Überspring deine Gegner und hol dir die Krone.',
   icon:'<svg viewBox="0 0 48 48"><g fill="currentColor"><path d="M13 19 8 4l9.500 6L24 1l6.500 9L40 4l-5 15q-11 4-22 0Z"/><path d="M4 26c6 8 34 8 40 0v7c0 7-9 12-20 12S4 40 4 33Z"/></g></svg>',
   ...course({id:'dame',name:'Dame',D,lessons:LESSONS,hero:piece('w')+piece('W')+piece('b'),intro:'Schnell gelernt und voller Fallen. In etwa 10 Minuten kennst du alle Regeln.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,begonnen:g=>g.moves.length>1,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:zuzweit.zeile,seiten:{zuzweit:zuzweit.seite},begonnen:g=>g.moves.length>1,
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Fallen, macht aber noch Fehler.',schwer:'Rechnet viele Züge voraus und stellt selbst Fallen.'}})});
 }
