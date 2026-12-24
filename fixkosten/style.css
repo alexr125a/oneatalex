@@ -237,7 +237,8 @@ body{background-image:radial-gradient(ellipse 75% 100% at 0 0,color-mix(in srgb,
 /* ---------- Hintergrund-Linien (gleich in One@Alex und allen Tools) ---------- */
 /* Feine, geschwungene Linien aus bg.svg – grau kaum sichtbar, je eine in Orange.
    Liegen fest hinter der Seite (scrollen nicht mit) und füllen immer den ganzen Bildschirm. */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+/* 90px höher als der Bildschirm: in der iPhone-App ist die Seite manchmal kürzer, sonst bliebe unten ein leerer Balken */
+body::before{content:"";position:fixed;inset:0 0 auto;height:calc(100vh + 90px);height:calc(100lvh + 90px);z-index:-1;pointer-events:none;
   background:url("../bg.svg") 0 0/100% 100% no-repeat}
 
 /* Weicher Übergang zwischen den Seiten (Startseite ↔ Tools), wo der Browser es kann */

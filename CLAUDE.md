@@ -31,7 +31,7 @@ spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js,
   keine `backdrop-filter`-Unschärfe, keine SVG-Filter auf vielen Flächen, Dauer-Animationen nicht jede Sekunde neu bauen Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
 - Kachel-Schild „In Entwicklung“ (`.badge`) am Trainingstracker – vorübergehend, später in `index.html` löschen
 - Schild „Beta“ (`.beta`) an der Muskel-Figur – vorübergehend, später löschen in `training/index.html` (Karte „Muskeln“) und `training/app.js` (`musEditor`, „Trainierte Muskeln“)
-- Hintergrund: zwei schlichte Linienpaare aus `bg.svg` (je eine orange Welle + kaum sichtbare graue Begleitlinie), eingebunden per `body::before` am Ende jeder `style.css` – in neue Tools mitkopieren (Pfad `../bg.svg`)
+- Hintergrund: zwei schlichte Linienpaare aus `bg.svg` (je eine orange Welle + kaum sichtbare graue Begleitlinie), eingebunden per `body::before` am Ende jeder `style.css` (90px höher als der Bildschirm, sonst bleibt am iPhone unten ein schwarzer Balken) – in neue Tools mitkopieren (Pfad `../bg.svg`)
 - Fixkosten behält in seiner Überschrift sein eigenes Symbol `fixkosten/logo.png`
 
 ## Neues Tool hinzufügen
@@ -102,14 +102,18 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Zwei Spielarten, eine Funktion** `game(P)`: Übungsspiel `P = D`, normales Spiel `P = D.partie` (`P.real = true`: kein Karlo, kein Tipp, kein „Zug zurück“, eigene Statistik pro Stufe).
   In `game` deshalb Hilfe/Stufe/laufendes Spiel immer über `P`, nie über `D`; Ergebnis nur über `zaehle(P, 1|0|-1)`. Beide laufen unabhängig nebeneinander
 - **Stufen** überall Leicht/Mittel/Schwer (`LEVELS` in `lernen.js`), Texte pro Spiel in `course({stufen})`. Aufgeben zählt als verloren, sobald die Partie begonnen hat (`begonnen`)
-- „Schwer“ bei Durak/Schafkopf (`think` in den Regeln-Dateien): merkt sich nur öffentlich Sichtbares (`gone`/`known` bzw. `leer`), verteilt die unbekannten Karten zufällig und spielt im Kopf zu Ende; Durak rechnet das Ende genau durch
+- „Schwer“ bei Durak/Schafkopf (`think` in den Regeln-Dateien): merkt sich nur öffentlich Sichtbares (`gone`/`known` bzw. `leer`), verteilt die unbekannten Karten zufällig und spielt im Kopf zu Ende; Durak rechnet zu zweit das Ende genau durch
 - **Eigener Look**: fast schwarz mit ganz leichten orangen Akzenten (Schimmer + Linien aus `bg.svg` in `.sky`), Flächen wie dunkles Glas (`--glas`, `--kante`, `--fall`), Grün nur am Spieltisch (Filz), Gold `#e9b949` als Akzent, Schrift Figtree.
   Flache Pillen-Knöpfe ohne 3D-Kante, feine Körnung `korn.png` (immer mit `0 0/80px`, sonst am iPhone zu grob). Kein gelber Rand um Karten: spielbar = hell, gesperrt = abgedunkelt (`.off`). Echte Unschärfe (`backdrop-filter`) nur beim Fenster `.sheet`. Hell/Dunkel über dieselbe `theme.js`
 - **Nichts darf hüpfen**: Tisch (`.table`) und Sprechblase (`.coach`) haben feste Höhen; Tipp/Erklärung ersetzen den normalen Text. Durak-Hand: eine Reihe (`.reihe`, `--k` = Karten), überlappt ab 7 Karten, ab 13 zwei Reihen
-- `effekte.js`: **Karlo** (Karte, Coach; `karlo(stimmung, narrenkappe)`), Computer (`robo(denkt, kappe, farbe)`), `confetti()`, fliegende Karten (`spots()` merkt Plätze vor dem Neuzeichnen, `flyFrom()` lässt sie zum neuen Platz fliegen)
+- `effekte.js`: **Karlo** (Karte, Coach; `karlo(stimmung, narrenkappe)`), Gegner = runde Plakette aus dunklem Glas (`robo(ist dran, kappe, farbe, zeichen)`: Anfangsbuchstabe, bei Stufen I/II/III), `confetti()`, fliegende Karten (`spots()` merkt Plätze vor dem Neuzeichnen, `flyFrom()` lässt sie zum neuen Platz fliegen)
 - Karten und Schachfiguren sind selbst gezeichnet (SVG-Symbole in `spiele/index.html`, `FORM` in `schach.js`), Trumpf immer mit Stern ★
 - **Kartennamen im Code**: französisch `H7`, `S14` (großer Buchstabe), deutsch `eO`, `gA`, `hZ` (klein: e Eichel, g Gras, h Herz, s Schellen; A Sau, Z Zehn)
-- **Durak**: Grundversion zu zweit (36 Karten, ohne „Schieben“)
+- **Anzeige umbauen statt neu bauen** (`umbau(html)` in `effekte.js`, Durak/Schafkopf/Watten): ändert nur, was anders ist; Karten bleiben dasselbe Element (`data-id`) und gleiten vom sichtbaren Platz weiter. Nur beim ersten Zeichnen `innerHTML`.
+  Karten vom Stapel: `ziehen()`. Bei `animate` mit nur EINEM Bewegungspunkt immer `offset:0` angeben, sonst gilt er als Ende und die Karte springt (war die Ursache des Ruckelns)
+- Funktionsnamen in `effekte.js`/`lernen.js`/`app.js` gelten für alle Spiele: vor neuen Namen prüfen, ob ein Spiel ihn schon als Funktion hat (überschreibt sich sonst)
+- **Durak**: 36 Karten, 1 bis 3 Computer-Gegner (Sepp, Resi, Vroni; zu zweit „Der Computer“), jeder gegen jeden. Regelwerk `R` = `{n, wer:'alle'|'nachbarn', schieben, erst5}`, einstellbar unter `#durak/regeln` (fertige Regelwerke in `WERKE`), gespeichert unter `durak.regeln`, gilt ab dem nächsten Spiel; jedes laufende Spiel hat sein eigenes `g.R`.
+  Runde endet mit `phase:'ende'`, abgeräumt wird mit `raeum()`. Zu dritt/viert wird übersprungen, wer nichts nachlegen kann. Alte Spielstände wandelt `Durak.alt(g)` um. Bist du zu dritt/viert fertig, ist das Spiel für dich gewonnen und der Rest wird sofort ausgespielt
 - **Schach**: alle Regeln (Rochade, en passant, Umwandlung, Patt, 50 Züge, Wiederholung); Züge geprüft mit `Schach.perft` (Startstellung Tiefe 4 = 197281). Stufen Leicht/Mittel/Schwer, „Zug zurück“, Warnung bei bedrohten Figuren, Farbe wählbar
 - **Elo** (nur Schach, `#schach/elo`): Zahl für die eigene Spielstärke, ändert sich nach jeder Partie im normalen Spiel (`eloZaehlen`, Start 800, K 40, ab 30 Partien 20), dazu ein Rechner für echte Partien.
   Die Stärke der Computer-Stufen (`ELO_COMP` in `schach.js`) ist geschätzt, nicht offiziell. Gespeichert unter `partie.elo:{r,n,last:[…5]}`

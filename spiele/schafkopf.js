@@ -3,7 +3,7 @@
 {
 const D=store.schafkopf=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,dealer:null,cards:'bild',game:null},store.schafkopf);
 const K=Schafkopf, SAU={type:'sau'}, TR=c=>K.isTrump(SAU,c), NONE=()=>false;     // NONE = keine Sterne zeigen (sonst wäre die Lösung verraten)
-const NAME=['Du','Sepp','Resi','Vroni'], COLOR=['','#8fd19e','#f5a9c4','#ffb36b'];
+const NAME=['Du','Sepp','Resi','Vroni'], COLOR=['','#93c5a3','#d6a3ba','#dcab7c'];
 const FARBE=s=>suitTxt(s), SAUNAME={e:'die Alte',g:'die Blaue',s:'die Bumpl'};
 const gameName=G=>G.type==='sau'?`Sauspiel: ${SUIT_NAME[G.suit]}-Sau`:G.type==='wenz'?'Wenz':`${SUIT_NAME[G.suit]}-Solo`;
 
@@ -143,7 +143,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   function seat(p){
     const G=g.G, badge=G&&G.by===p?'Spieler':G&&g.sauOut&&g.partner===p?'Partner':'';
     const says=g.phase==='bid'||g.phase==='pass'?bidName(g.bids[p]):'';
-    return `<div class="seat s${p} ${g.turn===p&&g.phase!=='trick'?'on':''}">${robo(g.turn===p&&g.phase!=='trick'&&!busy,false,COLOR[p])}<span class="nm">${NAME[p]}</span>${badge?`<b class="role">${badge}</b>`:''}${says?`<b class="says">${says}</b>`:''}</div>`;
+    return `<div class="seat s${p} ${g.turn===p&&g.phase!=='trick'?'on':''}">${robo(g.turn===p&&g.phase!=='trick'&&!busy,false,COLOR[p],NAME[p][0])}<span class="nm">${NAME[p]}</span>${badge?`<b class="role">${badge}</b>`:''}${says?`<b class="says">${says}</b>`:''}</div>`;
   }
   function acts(my){
     if(g.phase==='trick')return '<button type="button" class="btn wide" data-act="next">Weiter</button>';
@@ -157,7 +157,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   function draw(first){
     const old=first?new Map():spots(main), my=mine(), l=my&&g.phase==='play'?K.legal(g):[], [head,txt]=coach();
     const w=g.phase==='trick'?K.winner(g.G,g.trick).p:-1;
-    main.innerHTML=`<div class="g-top"><div class="what"><b>${g.G?gameName(g.G):'Wer will spielen?'}</b><small>${g.G?role():`${g.dealer?NAME[g.dealer]+' hat':'Du hast'} gegeben`}</small></div>${toolsHtml}</div>
+    const html=`<div class="g-top"><div class="what"><b>${g.G?gameName(g.G):'Wer will spielen?'}</b><small>${g.G?role():`${g.dealer?NAME[g.dealer]+' hat':'Du hast'} gegeben`}</small></div>${toolsHtml}</div>
       <div class="table tisch">${[1,2,3].map(seat).join('')}
         ${g.trick.map(x=>`<span class="slot p${x.p} ${x.p===w?'win':''}">${card(x.c,{trump:T})}</span>`).join('')}
         ${(g.phase==='bid'||g.phase==='pass')&&g.bids[0]?`<b class="says mine">${bidName(g.bids[0])}</b>`:''}</div>
@@ -165,6 +165,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       ${acts(my)}
       <div class="hand-h"><span class="who">Deine Karten</span><span class="who">Deine Augen: <b>${g.pts[0]}</b></span></div>
       <div class="hand acht ${D.cards!=='einfach'?'gross':''}" style="--k:${g.hands[0].length};--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(P.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
+    if(first)main.innerHTML=html;else umbau(html);                       // siehe effekte.js
     // Karten bewegen: Hand wird ausgeteilt, Karten der anderen fliegen verdeckt von ihrem Platz herein
     const box=main.querySelector('.tisch').getBoundingClientRect(), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
     let n=0;
@@ -226,7 +227,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     zaehle(P,won?1:-1);lastHead='';
     const other=[0,1,2,3].filter(p=>!S.includes(p));
     const extra=r.schwarz?`Die ${r.win?'Gegner sind':'Spieler sind'} sogar <b>schwarz</b>: kein einziger Stich!`:r.schneider?`Die ${r.win?'Gegner sind':'Spieler sind'} sogar <b>Schneider</b>!`:'';
-    endScreen('schafkopf',{win:won,pics:karlo(won?'cheer':'sad')+robo(false,false,COLOR[(me?S:other).find(p=>p)??1]),
+    endScreen('schafkopf',{win:won,pics:karlo(won?'cheer':'sad')+robo(false,false,COLOR[(me?S:other).find(p=>p)??1],NAME[(me?S:other).find(p=>p)??1][0]),
       title:won?'Gewonnen!':'Diesmal leider nicht',
       text:`${gameName(g.G)}<br><b>${r.pts} Augen</b> für die Spieler (${names(S)}),<br><b>${120-r.pts} Augen</b> für die Gegner (${names(other)}).${extra?`<br>${extra}`:''}`,
       hint:won?'':me?'Die Spieler brauchen mindestens 61 Augen. Zieh früh Trümpfe und lass dir von deinem Partner Augen schmieren.':'Als Gegner hilft es, die Rufsau früh zu suchen und Trümpfe für fette Stiche aufzuheben.'},P);

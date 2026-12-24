@@ -4,7 +4,7 @@
 {
 const D=store.watten=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,dealer:null,game:null},store.watten);
 const K=Watten, NONE=()=>false;                                               // NONE = keine Sterne zeigen (sonst wäre die Lösung verraten)
-const NAME=['Du','Sepp','Resi','Vroni'], COLOR=['','#8fd19e','#f5a9c4','#ffb36b'];
+const NAME=['Du','Sepp','Resi','Vroni'], COLOR=['','#93c5a3','#d6a3ba','#dcab7c'];
 const WERT={A:'Sau',K:'König',O:'Ober',U:'Unter',Z:'Zehn',9:'Neun',8:'Acht',7:'Sieben'};
 const KRITNAME={hK:'Maxi',s7:'Belli',e7:'Spitz'};
 const punkte=n=>n===1?'1 Punkt':`${n} Punkte`;
@@ -181,7 +181,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   function seat(p){
     const on=actor()===p, a=g.ask;
     const says=g.phase==='trumpf'&&g.lead===p?`${WERT[g.schlag]}!`:g.phase==='ask'&&a.by===p?`Ich erhöhe: ${a.to}!`:'';
-    return `<div class="seat s${p} ${on?'on':''}">${robo(on&&!busy,false,COLOR[p])}<span class="nm">${NAME[p]}</span>${p===2?'<b class="role">Partner</b>':''}${says?`<b class="says">${says}</b>`:''}</div>`;
+    return `<div class="seat s${p} ${on?'on':''}">${robo(on&&!busy,false,COLOR[p],NAME[p][0])}<span class="nm">${NAME[p]}</span>${p===2?'<b class="role">Partner</b>':''}${says?`<b class="says">${says}</b>`:''}</div>`;
   }
   const dots=(t,name)=>`<div class="wt-st ${t?'r':'l'}" role="img" aria-label="${name}: ${g.won[t]} von 3 Stichen"><small>${name}</small><span>${[0,1,2].map(i=>`<i class="${i<g.won[t]?'an':''}"></i>`).join('')}</span></div>`;
   function acts(my){
@@ -198,7 +198,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   function draw(first){
     const old=first?new Map():spots(main), my=mine(), spiel=my&&g.phase==='play', l=spiel?K.legal(g):[], [head,txt]=coach();
     const w=g.phase==='trick'?K.winner(g,g.trick).p:-1, laut=['trick','rund','ask','gespannt'].includes(g.phase);
-    main.innerHTML=`<div class="g-top"><div class="what"><b>Ihr ${g.score[0]} : ${g.score[1]} Gegner</b><small>Runde zählt <b>${g.stake}</b> · bis 11</small></div>${toolsHtml}</div>
+    const html=`<div class="g-top"><div class="what"><b>Ihr ${g.score[0]} : ${g.score[1]} Gegner</b><small>Runde zählt <b>${g.stake}</b> · bis 11</small></div>${toolsHtml}</div>
       <div class="table tisch wt-tisch ${g.phase==='schlag'&&my?'wt-kurz':''}">
         <div class="wt-schild l"><small>Schlag</small><b>${g.schlag?WERT[g.schlag]:'?'}</b></div><div class="wt-schild r"><small>Trumpf</small><b>${g.trumpf?ico(g.trumpf)+SUIT_NAME[g.trumpf]:'?'}</b></div>
         ${[1,2,3].map(seat).join('')}${dots(0,'Ihr')}${dots(1,'Gegner')}
@@ -208,6 +208,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       ${coachHtml({real:P.real&&P.level,mine:my||g.phase==='trick'||g.phase==='rund',tip:tip?.txt,note:P.real&&laut?txt:note,head,txt:!tip&&(P.help||!my||laut)?txt:''})}
       ${acts(my)}
       <div aria-label="Deine Karten" role="group" class="hand acht wt-hand ${einfach()?'':'gross'}" style="--k:${g.hands[0].length};--n:5">${sorted(g.hands[0]).map(c=>wkarte(c,g,{btn:1,cls:(P.help&&spiel?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
+    if(first)main.innerHTML=html;else umbau(html);                       // siehe effekte.js
     // Karten bewegen: Hand wird ausgeteilt, Karten der anderen fliegen verdeckt von ihrem Platz herein
     const box=main.querySelector('.tisch').getBoundingClientRect(), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
     let n=0;
@@ -268,7 +269,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   function finish(){
     const [a,b]=g.score, won=a>b, r=g.res;
     zaehle(P,won?1:-1);lastHead='';
-    endScreen('watten',{win:won,pics:karlo(won?'cheer':'sad')+robo(false,false,COLOR[won?2:1]),
+    endScreen('watten',{win:won,pics:karlo(won?'cheer':'sad')+robo(false,false,COLOR[won?2:1],NAME[won?2:1][0]),
       title:won?'Gewonnen!':'Diesmal leider nicht',
       text:`${won?'Du und Resi gewinnt':'Sepp und Vroni gewinnen'}<br><b>${Math.max(a,b)} zu ${Math.min(a,b)}</b> nach ${g.runde} Runden.${r.fold?`<br>In der letzten Runde ${r.t?'habt ihr':'haben die Gegner'} aufgegeben.`:''}`,
       hint:won?'':'Watten hat viel mit Glück zu tun. Nenne einen Schlag, den du doppelt hast, und spar dir starke Karten, wenn Resi schon vorne liegt.'},P);

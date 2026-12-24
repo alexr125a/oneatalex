@@ -12,7 +12,7 @@ const pairHtml=(p,trump)=>`<span class="pair">${card(p[0],{trump})}${p[1]?card(p
      #spiel/spiel  = Übungsspiel mit Karlo   (P = D, der Speicher des Spiels)
      #spiel/partie = normales Spiel ohne Hilfe (P = D.partie, mit P.real = true). Die Stufe wählt man unter #spiel/stufen */
 const LEVELS=[['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']], LEVEL_NAME={...Object.fromEntries(LEVELS),elo:'Mitwachsend'}, LEVEL_COLOR={leicht:'#7ddc9a',mittel:'#ffc93c',schwer:'#ff6f59',elo:'#b79cff'};   // elo: Zusatz-Stufe, bisher nur bei Schach
-const roboCol=P=>P.real?LEVEL_COLOR[P.level]:undefined;                    // Computer-Figur in der Farbe der Stufe
+const roboCol=P=>P.real?LEVEL_COLOR[P.level]:undefined;                    // Plakette des Computers in der Farbe der Stufe
 const ROW=112;   // Höhe einer Station im Lernpfad (gleicher Wert in style.css)
 
 function course(o){
@@ -50,7 +50,7 @@ function course(o){
     main.innerHTML=`<div class="hero-d"><h2>Spielen</h2><p>Ohne Tipps und ohne Karlo. Wie stark soll der Computer sein?</p></div>
       ${o.farbe?`<label class="set-row farbe"><span>Deine Farbe</span><select id="pMe"><option value="w">Weiß</option><option value="b">Schwarz</option><option value="z">Zufall</option></select></label>`:''}
       ${o.zusatz?o.zusatz():''}
-      ${Object.keys(LEVEL_NAME).filter(v=>o.stufen[v]).map(v=>{const n=LEVEL_NAME[v], s=P.stats[v];return `<button type="button" class="card stufe" data-level="${v}"><span class="st-fig">${robo(false,false,LEVEL_COLOR[v])}</span>
+      ${Object.keys(LEVEL_NAME).filter(v=>o.stufen[v]).map(v=>{const n=LEVEL_NAME[v], s=P.stats[v];return `<button type="button" class="card stufe" data-level="${v}"><span class="st-fig">${robo(false,false,LEVEL_COLOR[v],{leicht:'I',mittel:'II',schwer:'III'}[v]||'↗')}</span>
         <span class="g-txt"><b>${n}</b><span>${typeof o.stufen[v]==='function'?o.stufen[v]():o.stufen[v]}</span><small>${s?`${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}`:'Noch nicht gespielt'}</small></span>${s&&s.w&&v!=='elo'?'<i class="st-star" role="img" aria-label="schon geschafft">★</i>':'<span class="go" aria-hidden="true">→</span>'}</button>`}).join('')}
       ${o.fair?`<p class="hint">${o.fair}</p>`:''}`;
     if(o.farbe){$('pMe').value=P.me;$('pMe').onchange=e=>{P.me=e.target.value;save()}}

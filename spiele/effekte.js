@@ -1,4 +1,4 @@
-/* Alles fürs Auge: Karlo (die Karten-Figur), der Roboter, Konfetti und fliegende Karten.
+/* Alles fürs Auge: Karlo (die Karten-Figur), die Spielerplaketten, Konfetti und fliegende Karten.
    Bewegt werden nur Position/Drehung und Durchsichtigkeit – das läuft auch am iPhone flüssig. */
 
 const HAT='<g class="hat"><path d="M18 17Q8 14 6 1q14-1 21 9Q32-2 40-6q8 4 13 16 7-10 21-9-2 13-12 16Z" fill="#ff6f59" stroke="#17251f" stroke-width="2" stroke-linejoin="round"/><path d="M27 10Q32-2 40-6q8 4 13 16l-3 7H30Z" fill="#ffc93c" stroke="#17251f" stroke-width="2" stroke-linejoin="round"/><g fill="#fff3d0" stroke="#17251f" stroke-width="1.800"><circle cx="6" cy="2" r="3.500"/><circle cx="40" cy="-7" r="3.500"/><circle cx="74" cy="2" r="3.500"/></g></g>';
@@ -17,17 +17,17 @@ function karlo(mood='happy',hat=false){
         <g class="eyes"><ellipse cx="31" cy="43" rx="5" ry="6.500" fill="#17251f"/><ellipse cx="49" cy="43" rx="5" ry="6.500" fill="#17251f"/><circle cx="32.500" cy="${41+dy}" r="1.900" fill="#fff"/><circle cx="50.500" cy="${41+dy}" r="1.900" fill="#fff"/></g></g>
       ${mouth}${hat?HAT:''}</g></svg>`;
 }
-/* Der Computer-Gegner */
-function robo(thinking=false,hat=false,color='#6cb9e6'){
-  return `<svg class="robo ${thinking?'thinking':''}" viewBox="-2 -14 84 98" aria-hidden="true"><g stroke="#17251f" stroke-width="2.600" stroke-linejoin="round">
-    ${hat?'':'<path d="M40 16V4" fill="none"/><circle class="lamp" cx="40" cy="1" r="5" fill="#ffc93c"/>'}
-    <rect x="3" y="36" width="10" height="20" rx="4" fill="#3b7fb0"/><rect x="67" y="36" width="10" height="20" rx="4" fill="#3b7fb0"/>
-    <rect x="11" y="16" width="58" height="60" rx="16" fill="${color}"/><rect x="19" y="28" width="42" height="24" rx="12" fill="#17354a"/>
-    <g class="eyes" stroke="none" fill="#ffe08a"><circle cx="31" cy="40" r="5"/><circle cx="49" cy="40" r="5"/></g><path d="${hat?'M31 67q9-7 18 0':'M31 62q9 6 18 0'}" fill="none" stroke-linecap="round"/>${hat?HAT:''}</g></svg>`;
+/* Spielerplakette für jeden Gegner: runde Scheibe aus dunklem Glas mit farbigem Rand und einem Zeichen (Anfangsbuchstabe).
+   thinking = ist dran (Rand leuchtet sanft) · hat = Narrenkappe für den Verlierer */
+function robo(thinking=false,hat=false,color='#a9b4bd',zeichen='C'){
+  return `<svg class="robo ${thinking?'thinking':''}" viewBox="${hat?'-2 -14 84 98':'0 0 80 80'}" aria-hidden="true"><g${hat?' transform="translate(0 5)"':''} fill="none" stroke="${color}">
+    <g class="lamp"><circle cx="40" cy="40" r="37" stroke-width="5" opacity=".28"/><circle cx="40" cy="40" r="34" stroke-width="5" opacity=".6"/></g>
+    <circle cx="40" cy="40" r="32" fill="#1a1c1f" stroke-width="2.500"/><path d="M14 33a27 27 0 0 1 52 0q-26 11-52 0Z" fill="#fff" stroke="none" opacity=".09"/>
+    <text x="40" y="41" dy=".35em" text-anchor="middle" fill="${color}" stroke="none">${zeichen}</text></g>${hat?HAT:''}</svg>`;
 }
 // Karlo antippen → er hüpft
 document.addEventListener('click',e=>{
-  const k=e.target.closest('.karlo,.robo');
+  const k=e.target.closest('.karlo');
   if(k)anim(k,[{transform:'none'},{transform:'translateY(4px) scale(1.08,.88)',offset:.2},{transform:'translateY(-26px) rotate(-10deg) scale(.95,1.07)',offset:.5},{transform:'scale(1.08,.92)',offset:.8},{transform:'none'}],650);
 });
 // Gesichtsausdruck wechseln
@@ -53,22 +53,86 @@ function confetti(el,big){
   setTimeout(()=>box.remove(),big?5200:1200);
 }
 
-/* ---------- Fliegende Karten ---------- */
-// Wo liegt gerade welche Karte? Vor dem Neuzeichnen merken …
-const spots=box=>new Map([...box.querySelectorAll('.pc[data-id]')].map(el=>{const r=el.getBoundingClientRect();r.off=el.classList.contains('off');return [el.dataset.id,r]}));
-/* … und danach jede Karte von der alten Stelle an ihre neue fliegen lassen.
-   flip = Karte kommt verdeckt und dreht sich im Flug um. Ziel ist immer der normale Platz aus dem CSS. */
-function flyFrom(el,from,{ms=460,delay=0,flip=false,lift=0}={}){
-  if(calm.matches||!from||!from.width)return;
-  if(from.off===false&&el.classList.contains('off'))el.animate([{opacity:0},{opacity:1}],{duration:220,pseudoElement:'::after'});   // Karte wird gesperrt: weich abdunkeln
-  const to=el.getBoundingClientRect(), dx=from.left+from.width/2-to.left-to.width/2, dy=from.top+from.height/2-to.top-to.height/2;
-  if(!flip&&Math.abs(dx)<3&&Math.abs(dy)<7)return;
-  const s=from.width/to.width, tilt=lift?(dx>0?9:-9):0;
-  const kf=[{transform:`translate(${dx}px,${dy}px) rotate(${-tilt}deg) scale(${s})`,zIndex:5}];
-  if(flip||lift)kf.push({transform:`translate(${dx*.4}px,${dy*.4-lift}px) rotate(${tilt}deg) scale(${flip?.04:1.15},1.15)`,offset:.5,zIndex:5});
-  el.animate(kf,{duration:ms,delay,easing:flip?'ease-in-out':SOFT,fill:'backwards'});
-  if(flip){
-    const b=document.createElement('span');b.className='cover';el.append(b);
-    b.animate([{opacity:1},{opacity:1,offset:.5},{opacity:0,offset:.501},{opacity:0}],{duration:ms,delay,easing:'ease-in-out',fill:'both'}).onfinish=()=>b.remove();
+/* ---------- Anzeige umbauen statt wegwerfen ----------
+   Früher wurde nach jedem Zug alles neu aufgebaut: jede Karte neu erzeugt und neu gemalt, genau in dem Moment, in dem sie losgleiten soll.
+   umbau(html) vergleicht die alte Anzeige mit der neuen und ändert nur, was anders ist. Jede Karte bleibt dasselbe Element (erkannt an data-id) */
+const bleibt=e=>e.nodeType===1&&e.matches('.cover,.zug');                  // läuft gerade in einer Animation, räumt sich selbst weg
+const kartenId=e=>e.nodeType===1&&e.classList.contains('pc')&&e.dataset.id||'';
+const art=e=>e.nodeName+(e.nodeType===1?'.'+(e.classList[0]||'')+'#'+kartenId(e):'');
+function angleichen(a,n){
+  if(a.nodeType!==1){if(a.data!==n.data)a.data=n.data;return}
+  if(n.nodeType===1){
+    for(const x of [...a.attributes])if(!n.hasAttribute(x.name))a.removeAttribute(x.name);
+    for(const x of n.attributes)if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value);
+  }
+  const alt=[...a.childNodes].filter(e=>!bleibt(e));
+  const paare=[...n.childNodes].map(x=>{const i=alt.findIndex(e=>art(e)===art(x));return [i<0?null:alt.splice(i,1)[0],x]});
+  alt.forEach(e=>e.remove());                                              // was es nicht mehr gibt, zuerst weg: dann bleibt der Rest an seinem Platz
+  let hier=a.firstChild;
+  for(const [e,x] of paare){
+    while(hier&&bleibt(hier))hier=hier.nextSibling;
+    if(e)angleichen(e,x);
+    if(e&&e===hier)hier=hier.nextSibling;else a.insertBefore(e||x,hier);
   }
 }
+function umbau(html){
+  const t=document.createElement('template');t.innerHTML=html;angleichen(main,t.content);
+  const b=main.querySelector('.coach .bubble');if(b)b.scrollTop=0;
+}
+
+/* ---------- Fliegende Karten ---------- */
+// Mitte und Breite einer Karte auf der Seite, so wie sie das CSS hinlegt (laufende Bewegungen zählen nicht mit)
+function mitteVon(el){let x=el.offsetWidth/2,y=el.offsetHeight/2;for(let e=el;e;e=e.offsetParent){x+=e.offsetLeft+(e===el?0:e.clientLeft);y+=e.offsetTop+(e===el?0:e.clientTop)}return {x,y,w:el.offsetWidth}}
+// Wo ist gerade welche Karte zu sehen (auch mitten im Flug), wie gedreht und wie groß? Vor dem Umbau merken …
+const spots=box=>new Map([...box.querySelectorAll('.pc[data-id]')].map(el=>{
+  const r=el.getBoundingClientRect(), m=new DOMMatrix(getComputedStyle(el).transform);
+  return [el.dataset.id,{el,off:el.classList.contains('off'),platz:mitteVon(el),left:r.left,top:r.top,width:r.width,height:r.height,dreh:Math.atan2(m.b,m.a)*180/Math.PI,breit:el.offsetWidth*Math.hypot(m.a,m.b)}];
+}));
+/* Eine Karte vom Stapel ziehen: Zuerst schiebt sich eine verdeckte Karte HINTER der Trumpfkarte nach oben heraus,
+   dann fliegt sie von dort zu ihrem Platz (el). nr = die wievielte Karte, takt = Abstand dazwischen
+   zu = nur verdeckt zu einer Plakette fliegen und dort verschwinden (Gegner) */
+function ziehen(stapel,el,nr,{flip=false,takt=150,zu=false}={}){
+  if(calm.matches||!el||!stapel)return;
+  const k=document.createElement('span'), warten=nr*takt, raus=200, hoch=40;
+  k.className='pc back zug';stapel.append(k);
+  const r=k.getBoundingClientRect(), weg=()=>k.remove();
+  if(zu){
+    const z=el.getBoundingClientRect(), dx=z.left+z.width/2-r.left-r.width/2, dy=z.top+z.height/2-r.top-r.height/2, ms=600;
+    k.style.zIndex=6;
+    k.animate([{transform:'none',opacity:1,zIndex:0},{transform:`translateY(${-hoch}px)`,opacity:1,zIndex:0,offset:raus/ms,easing:'ease-in-out'},{transform:`translate(${dx*.85}px,${dy*.85}px) scale(.55)`,opacity:1,offset:.88},{transform:`translate(${dx}px,${dy}px) scale(.45)`,opacity:0}],{duration:ms,delay:warten,fill:'both'}).onfinish=weg;
+    return;
+  }
+  k.animate([{transform:'none'},{transform:`translateY(${-hoch}px)`}],{duration:raus,delay:warten,easing:'ease-in',fill:'both'}).onfinish=weg;
+  el._halt=el.animate([{opacity:0},{opacity:0}],{duration:warten+raus});        // am Ziel erst zeigen, wenn sie losfliegt
+  flyFrom(el,{left:r.left,top:r.top-hoch,width:r.width,height:r.height},{flip,ms:480,delay:warten+raus});
+}
+/* … und danach jede Karte von der alten Stelle an ihre neue gleiten lassen.
+   flip = Karte kommt verdeckt und dreht sich im Flug um. Ziel ist immer der normale Platz aus dem CSS.
+   Gesammelt wird zuerst alles und dann auf einmal gestartet: erst messen, dann bewegen. Abwechselnd wäre es für das Handy viel Arbeit */
+let fluege=null;
+function flyFrom(el,from,o={}){
+  if(calm.matches||!el||!from||!from.width)return;
+  if(!fluege){fluege=[];queueMicrotask(losfliegen)}
+  fluege.push({el,from,o});
+}
+function losfliegen(){
+  const l=fluege.filter(f=>f.el.isConnected);fluege=null;
+  for(const f of l)f.z=mitteVon(f.el);
+  for(const {el,from,z,o:{ms,delay=0,flip=false,lift=0}} of l){
+    if(from.off===false&&el.classList.contains('off'))el.animate([{opacity:0},{opacity:1}],{duration:220,pseudoElement:'::after'});   // Karte wird gesperrt: weich abdunkeln
+    // Liegt schon richtig oder ist schon auf dem Weg dorthin: in Ruhe lassen
+    if(from.el===el&&Math.abs(from.platz.x-z.x)<1&&Math.abs(from.platz.y-z.y)<1&&Math.abs(from.platz.w-z.w)<1)continue;
+    const dx=from.left+from.width/2+scrollX-z.x, dy=from.top+from.height/2+scrollY-z.y, s=(from.breit||from.width)/z.w, fliegt=flip||lift, tilt=lift?(dx>0?9:-9):0;
+    el._flug?.cancel();el._halt&&!flip&&el._halt.cancel();
+    // offset:0 ist wichtig: ein einzelner Bewegungspunkt gilt sonst als ENDE, dann springt die Karte vor und zurück
+    // nur fliegende Karten liegen obenauf; nachrutschende behalten ihre Reihenfolge, sonst flackern überlappte Karten
+    const kf=[{offset:0,transform:`translate(${dx}px,${dy}px) rotate(${(from.dreh||0)-tilt}deg) scale(${s})`,...(fliegt?{zIndex:5}:{})}];
+    if(fliegt)kf.push({transform:`translate(${dx*.4}px,${dy*.4-lift}px) rotate(${tilt}deg) scale(${flip?.04:1.15},1.15)`,offset:.5,zIndex:5});
+    el._flug=el.animate(kf,{duration:ms||(fliegt?460:400),delay,easing:flip?'ease-in-out':lift?SOFT:GLEITEN,fill:'backwards'});
+    if(flip){
+      const b=document.createElement('span');b.className='cover';el.append(b);
+      b.animate([{opacity:1},{opacity:1,offset:.5},{opacity:0,offset:.501},{opacity:0}],{duration:ms||460,delay,easing:'ease-in-out',fill:'both'}).onfinish=()=>b.remove();
+    }
+  }
+}
+const GLEITEN='cubic-bezier(.4,0,.2,1)';   // fährt weich an und weich aus: für nachrutschende Karten

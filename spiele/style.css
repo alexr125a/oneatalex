@@ -81,7 +81,7 @@ a.card:active{transform:scale(.98)}
 :root{--backside:repeating-linear-gradient(45deg,#e8c9771f 0 1px,#0000 1px 4px),repeating-linear-gradient(-45deg,#e8c9771f 0 1px,#0000 1px 4px),linear-gradient(150deg,#7c2529,#561619)}
 /* Rückseite, die im Flug auf der Karte liegt, bis sie sich umdreht */
 .cover{position:absolute;inset:-1px;border-radius:inherit;border:1px solid #ffffff60;background:var(--backside)}
-button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
+button.pc{cursor:pointer;will-change:transform;transition:transform .2s var(--soft),opacity .2s}
 .pc.right{outline:3px solid var(--green);outline-offset:2px}
 /* Karte (oder Farbe) mitten im Text */
 .ct{white-space:nowrap;font-weight:700}
@@ -103,27 +103,28 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 /* Lernpfad: jede Station ist 112px hoch (ROW in durak.js) */
 .path-box{position:relative;margin:14px 0 18px}
 .trail{position:absolute;inset:0;width:100%;height:100%}
-.trail path{fill:none;stroke:var(--line);stroke-width:4px;stroke-linecap:round;stroke-dasharray:1 12;vector-effect:non-scaling-stroke}
-.trail .done{stroke:var(--accent)}
+.trail path{fill:none;stroke:var(--line);stroke-width:1.500px;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.trail .done{stroke:color-mix(in srgb,var(--accent) 55%,#0000)}
 .path{position:relative;list-style:none;margin:0;padding:0}
 .path li{height:112px}
 .step{position:relative;display:flex;align-items:center;gap:16px;height:100%;padding:0 calc(14% - 38px);color:inherit;text-decoration:none}
 .path li:nth-child(even) .step{flex-direction:row-reverse;text-align:right}
-/* Spielchip: gestreifter Rand wie im Casino */
-.chip-no{display:grid;place-items:center;width:76px;height:76px;flex:none;border-radius:50%;background:repeating-conic-gradient(from -15deg,#3b3e41 0 30deg,#2a2c2f 30deg 60deg);box-shadow:var(--fall)}
-.chip-no span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--solid);color:var(--mute);font:600 22px/1 var(--fun)}
-.step.done .chip-no{background:repeating-conic-gradient(from -15deg,#2f7a55 0 30deg,#f8f4ea 30deg 60deg)}
-.step.done .chip-no span{background:#2f7a55;color:#fff}
-.step.next .chip-no{background:repeating-conic-gradient(from -15deg,#a8322c 0 30deg,#f8f4ea 30deg 60deg)}
-.step.next .chip-no span{background:var(--accent);color:var(--on-accent)}
+/* Station: runde Scheibe aus dunklem Glas. Geschafft = Haken und feiner goldener Rand, als Nächstes = leuchtet sanft */
+.chip-no{position:relative;display:grid;place-items:center;width:76px;height:76px;flex:none;border:1px solid var(--line);border-radius:50%;background:radial-gradient(circle at 32% 18%,#ffffff2e,#0000 58%),var(--solid);box-shadow:inset 0 1px 1px #ffffff40,inset 0 -10px 18px -10px #0008,var(--fall)}
+.chip-no span{color:var(--mute);font:600 24px/1 var(--fun)}
+.step.done .chip-no{border-color:color-mix(in srgb,var(--accent) 45%,#0000)}
+.step.done .chip-no span{color:var(--accent-ink)}
+.step.next .chip-no{border-color:var(--accent);background:radial-gradient(circle at 32% 18%,#ffffff38,#0000 58%),radial-gradient(circle at 50% 110%,#ff6b0059,#0000 70%),var(--solid)}
+.step.next .chip-no span{color:var(--ink)}
 .step:active .chip-no{transform:translateY(4px)}
-.step.next::before{content:"";position:absolute;left:calc(14% - 46px);width:92px;height:92px;border-radius:50%;border:4px solid var(--accent);animation:ring 1.800s var(--soft) infinite}
+.step.next::before{content:"";position:absolute;left:calc(14% - 46px);width:92px;height:92px;border-radius:50%;border:1.500px solid var(--accent);animation:ring 1.800s var(--soft) infinite}
 .path li:nth-child(even) .step.next::before{left:auto;right:calc(14% - 46px)}
 @keyframes ring{from{transform:scale(.85);opacity:1}to{transform:scale(1.35);opacity:0}}
 .here{flex:none}.here .karlo{width:62px}
 
 /* Figuren und Sprechblasen */
-.karlo,.robo{display:block;overflow:visible;flex:none;cursor:pointer}
+.karlo,.robo{display:block;overflow:visible;flex:none}.karlo{cursor:pointer}
+.robo text{font:700 32px/1 var(--fun)}
 .karlo{width:72px}.robo{width:46px}
 .limb{stroke:var(--limb);stroke-width:3.400px}
 .k-body{transform-origin:40px 92px;animation:sway 3.200s ease-in-out infinite}
@@ -132,10 +133,9 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 @keyframes bounce{from{transform:scale(1.03,.96)}to{transform:translateY(-6px)}}
 .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.200s infinite}
 @keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
-.robo.thinking .eyes{animation:look 1.200s ease-in-out infinite alternate}
-@keyframes look{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
-.robo.thinking .lamp{animation:lamp .5s infinite alternate}
-@keyframes lamp{to{opacity:.25}}
+/* Wer dran ist, dessen Plakette leuchtet sanft */
+.robo .lamp{opacity:0;transition:opacity .3s}.robo.thinking .lamp{opacity:1;animation:lamp 1s ease-in-out infinite alternate}
+@keyframes lamp{to{opacity:.3}}
 .buddy{flex:none;padding:0;border:0;background:none;border-radius:16px}
 .talk{display:flex;align-items:center;gap:16px}
 .bubble{position:relative;flex:1;padding:12px 16px;border:1px solid var(--line);border-radius:20px;background:var(--glas);color:var(--say-ink);box-shadow:var(--kante),var(--fall);transform-origin:0 50%}
@@ -143,7 +143,8 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 .bubble>b:first-child{font:600 19px/1.3 var(--fun)}
 
 /* Hintergrund: zwei schwache orange Lichter, darüber die feinen Linien von One@Alex (bg.svg) und ein Hauch Körnung. Liegt fest hinter allem */
-.sky{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(400px 300px at 100% 0,#ff6b001a,#0000),radial-gradient(420px 320px at 0 100%,#ff6b0012,#0000)}
+/* etwas höher als der Bildschirm: in der iPhone-App ist die Seite manchmal kürzer, sonst bliebe unten ein schwarzer Balken */
+.sky{position:fixed;inset:0 0 auto;height:calc(100vh + 90px);height:calc(100lvh + 90px);z-index:-1;pointer-events:none;background:radial-gradient(400px 300px at 100% 0,#ff6b001a,#0000),radial-gradient(420px 380px at 0 calc(100% - 60px),#ff6b0012,#0000)}
 .sky::before,.sky::after{content:"";position:absolute;inset:0}
 .sky::before{background:url(../bg.svg) 0 0/100% 100%;opacity:.55}
 .sky::after{background:url(korn.png) 0 0/80px;opacity:.3}
@@ -177,7 +178,7 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 .say.good{border-color:var(--green)}.say.bad{border-color:var(--red)}
 .say.good>b:first-child{color:var(--green)}.say.bad>b:first-child{color:var(--red)}
 .l-talk.end .buddy{display:none}
-.big .karlo{width:130px;margin:0 auto 12px}.big.duo{display:flex;justify-content:center;align-items:flex-end;gap:22px;margin:18px 0}.big.duo .karlo{margin:0;width:110px}.big.duo .robo{width:96px}
+.big .karlo{width:130px;margin:0 auto 12px}.big.duo{display:flex;justify-content:center;align-items:flex-end;gap:22px;margin:18px 0}.big.duo .karlo{margin:0;width:110px}.big.duo .robo{width:92px}
 .stars{display:flex;justify-content:center;gap:10px;margin-bottom:8px}
 .stars i{font-style:normal;font-size:46px;line-height:1;color:var(--accent);}
 .stars i:nth-child(2){margin-top:-10px;font-size:58px}
@@ -201,7 +202,7 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 .deck{position:relative;display:grid;place-items:center;width:74px;height:100px}
 .deck .pc{--w:46px}
 .deck .tcard{z-index:1;transform:translateY(12px)}
-.deck .top{position:absolute;top:8px;left:14px}
+.deck .top,.deck .zug{position:absolute;top:8px;left:14px}
 .nodeck .su{width:34px;height:34px;margin:0;opacity:.8}
 .field{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-content:center;justify-content:center}
 .field .pc{--w:46px}
@@ -233,6 +234,34 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 #main>.hand.blatt .pc{--w:var(--cw);width:var(--cw);height:auto;box-shadow:-3px 1px 7px -2px #000a}
 #main>.hand.blatt .pc+.pc{margin-left:min(6px,calc((100% - var(--k) * var(--cw)) / (var(--k) - 1)))}
 #main>.hand.blatt .tr{top:auto;right:auto;left:11%;bottom:10%}
+
+/* mehrere Gegner nebeneinander: Plakette mit Kartenzahl, Name, Rolle. Die Zeile für die Rolle ist immer da, damit nichts springt */
+.geg-r{display:flex;flex:1;justify-content:space-around;max-width:300px}
+.geg{display:grid;justify-items:center;width:66px;line-height:1.2;font-size:13px;transition:opacity .3s}
+.geg-p{position:relative}.geg-p .robo{width:46px}
+.geg-p .cnt{position:absolute;right:-12px;bottom:-3px;min-width:22px;height:22px;margin:0;padding:0 5px;border:1px solid var(--line);background:var(--solid);font-size:13px}
+.geg .nm{margin-top:3px;font-weight:700}
+.geg small{color:var(--mute);font-size:11.500px;white-space:nowrap}.geg small.def{color:var(--accent-ink)}
+.geg.fort{opacity:.45}
+
+/* Gegner und Regeln */
+.rg-n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.rg .hint{min-height:42px}
+.rg-h{margin:22px 4px 0}
+.rg-werk{display:flex;align-items:center;gap:14px;width:100%;margin-top:10px;padding:14px 18px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rg-werk i{width:22px;height:22px;flex:none;border:2px solid var(--mute);border-radius:50%}
+.rg-werk.an{border-color:var(--accent)}.rg-werk.an i{border:7px solid var(--accent)}
+.rg-werk b{font-size:18px}
+.rg-h+.card.rg{margin-top:10px;padding:4px 18px}.rg .set-row{padding:10px 0}.rg .set-row:first-child{border:0}
+.rg-bsp{display:flex;align-items:center;gap:14px;padding:0 0 14px}.rg-bsp span{display:flex;gap:5px}.rg-bsp .pc{--w:38px}.rg-bsp small{color:var(--mute);font-size:13px;line-height:1.4}
+
+/* Sitzplan in den Lektionen */
+.kreis{position:relative;display:grid;grid-template:"a b c" "a d c"/1fr 1fr 1fr;width:min(100%,290px);margin:0 auto 20px;padding:12px 6px 10px;border-radius:26px;background:radial-gradient(ellipse at 50% 30%,#ffffff1c,#0000 75%),var(--felt);box-shadow:inset 0 0 0 4px var(--rim),var(--fall);color:#fff;gap:46px 0}
+.kreis span{display:grid;justify-items:center;line-height:1.25;font-size:14px}
+.kreis .robo{width:44px}.kreis small{color:#fffc;font-size:12px}.kreis .def small,.kreis .att small{color:#ffd77a;font-weight:700}
+.kreis .att circle,.kreis .def circle{stroke-width:4}
+.kreis .k0{grid-area:d}.kreis .k1{grid-area:a;align-self:center}.kreis .k2{grid-area:b}.kreis .k3{grid-area:c;align-self:center}
+.kreis>i{position:absolute;left:50%;top:50%;translate:-50% -50%;font:400 22px/1 var(--fun);opacity:.55}
 
 /* schmale Handys: mehr Platz für den Text */
 @media(max-width:380px){.talk.coach{gap:10px;height:162px}.talk.coach .karlo{width:58px}.coach .bubble{padding:10px 13px}.coach p{font-size:14.500px}}
@@ -414,7 +443,7 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .wt-tisch .s2{left:50%;translate:-50% 0}
 .wt-tisch .slot.p2{top:54px}.wt-tisch .slot.p1,.wt-tisch .slot.p3{top:100px}.wt-tisch .slot.p0{top:146px}
 .wt-tisch .ablage{top:145px}
-.wt-kurz{height:190px}   /* solange der Schlag gewählt wird, brauchen die 8 Knöpfe den Platz, und die Hand bleibt an ihrer Stelle */
+.wt-kurz{height:189px}   /* solange der Schlag gewählt wird, brauchen die 8 Knöpfe den Platz, und die Hand bleibt an ihrer Stelle */
 .wt-schild{position:absolute;top:8px;display:grid;min-width:76px;padding:4px 10px 5px;border-radius:13px;background:#f8f4ea;color:#17251f;text-align:center;line-height:1.2;box-shadow:0 4px 12px -4px #0009;--red:#d43a2d;--eichel:#7b4a1c;--gras:#23803b;--schell:#a86a00}
 .wt-schild.l{left:8px}.wt-schild.r{right:8px}
 .wt-schild small{color:#5b6d65;font-size:11px;font-weight:700}
@@ -433,7 +462,7 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .pc.wt-schlag .tr{background:#6a3fb5}
 .mini .pc.wt-krit .tr,.mini .pc.wt-schlag .tr{width:15px;height:15px;font-size:10px!important}
 /* Knöpfe zum Ansagen und Erhöhen */
-.wt-tisch~.btn.wide{margin:12px 0 10px}
+.wt-tisch~.btn.wide{display:flex;margin:12px 0 10px}   /* flex: gleiche Höhe wie die Knopf-Reihen, sonst rutscht die Hand um 6px */
 .wt-vier{grid-template-columns:repeat(4,1fr);gap:7px}
 .wt-vier .btn{min-height:46px;padding:0 2px;border-radius:14px;font-size:15px;gap:3px;margin-bottom:3px}
 .wt-vier .su{margin:0;flex:none}
@@ -447,7 +476,7 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .wt-mitte{justify-content:center;margin:16px 0 0}
 /* Kleine Handys: Tisch, Sprechblase und Knöpfe etwas flacher, damit die Handkarten ohne Scrollen zu sehen sind */
 @media(max-height:780px){
-  .wt-tisch{height:206px;margin-bottom:10px}.wt-kurz{height:152px}
+  .wt-tisch{height:206px;margin-bottom:10px}.wt-kurz{height:151px}
   .wt-tisch .slot .pc,.wt-tisch .slot .pc.bild{--w:40px}
   .wt-tisch .slot{left:calc(50% - 20px)}.wt-tisch .slot.p1{left:calc(50% - 74px)}.wt-tisch .slot.p3{left:calc(50% + 34px)}
   .wt-tisch .s1,.wt-tisch .s3{top:58px}
