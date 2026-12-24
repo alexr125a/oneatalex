@@ -71,6 +71,9 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Hand sortieren: nach Farbe und Wert, Trümpfe ganz rechts
   const sorted=h=>[...h].sort((a,b)=>(suit(a)===g.trump)-(suit(b)===g.trump)||'SHCD'.indexOf(suit(a))-'SHCD'.indexOf(suit(b))||rank(a)-rank(b));
 
+  // bis 12 Karten eine Reihe, sonst zwei gleich lange
+  const reihen=h=>h.length<13?[h]:[h.slice(0,Math.ceil(h.length/2)),h.slice(Math.ceil(h.length/2))];
+
   function start(){
     g=Durak.create();P.game=g;save();tip=null;busy=false;
     note=g.firstTrump?`${g.attacker?'Der Computer hat':'Du hast'} den niedrigsten Trumpf (${cardTxt(g.firstTrump)}) und ${g.attacker?'fängt':'fängst'} an.`:'Keiner hat einen Trumpf. Du fängst an.';
@@ -97,12 +100,12 @@ function game(P){                                     // P: siehe Kopf von lerne
         ${toolsHtml}</div>
       <div class="table"><div class="stock"><span class="deck">${g.deck.length?card(g.trumpCard,{trump:g.trump,cls:'tcard'})+(g.deck.length>1?back('top'):''):`<span class="nodeck">${ico(g.trump)}</span>`}</span>
           <small><b>${g.deck.length?`Noch ${g.deck.length}`:'Stapel leer'}</b></small><small>Trumpf ${SUIT_NAME[g.trump]}</small></div>
-        <div class="field">${g.table.length?g.table.map(t=>pairHtml([t.a,t.d],g.trump)).join(''):'<span class="empty">Der Tisch ist leer</span>'}</div></div>
+        <div class="field ${g.table.length>3?'voll':''}">${g.table.length?g.table.map(t=>pairHtml([t.a,t.d],g.trump)).join(''):'<span class="empty">Der Tisch ist leer</span>'}</div></div>
       ${coachHtml({real:P.real&&P.level,mine,tip:tip?.txt,note,head,txt:P.help||!mine?txt:''})}
       <div class="acts ${P.real?'eins':''}">${P.real?'':`<button type="button" class="btn ghost" data-act="tip" ${mine?'':'disabled'}>💡 Tipp</button>`}
         ${mine&&g.phase==='defend'?`<button type="button" class="btn ${l.length?'ghost':''}" data-act="take">Aufnehmen</button>`:`<button type="button" class="btn ${l.length?'ghost':''}" data-act="done" ${mine&&Durak.canDone(g)?'':'disabled'}>Fertig</button>`}</div>
       <div class="hand-h"><span class="who">Deine Karten</span><b class="cnt">${g.hands[0].length}</b></div>
-      <div class="hand">${sorted(g.hands[0]).map(c=>card(c,{trump:g.trump,btn:1,cls:(P.help&&mine?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
+      <div class="hand blatt">${reihen(sorted(g.hands[0])).map(R=>`<div class="reihe" style="--k:${R.length}">${R.map(c=>card(c,{trump:g.trump,btn:1,cls:(P.help&&mine?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`).join('')}</div>`;
     animate(old,oppN,head);
   }
   /* Karten bewegen: Was schon da war, gleitet an den neuen Platz. Neue Handkarten kommen verdeckt vom Stapel,

@@ -1,13 +1,17 @@
-/* Aussehen von Alex’ Spielebeibringer – bewusst eigener, verspielter Look: grüner Spieltisch, Sonnengelb, Koralle.
-   Schrift für Überschriften und Knöpfe: Fredoka (schön rund). */
-:root{--soft:cubic-bezier(.22,1,.36,1);--fun:Fredoka,Figtree,system-ui,sans-serif;color-scheme:dark;
-  --bg:#0c3a33;--bg2:#0f4a40;--ink:#fff8ea;--mute:#b3d3c8;--line:#2b7566;--card:#13493f;--card2:#1b5a4e;
-  --accent:#ffc93c;--edge:#c98a00;--accent-ink:#ffd666;--on-accent:#3a2500;--red:#ff9a88;--green:#8be8a8;--glass:#13493f;--shade:#0006;--hi:#ffffff14;--veil:rgb(3 24 20 / .72);
-  /* Spielkarten: Papier, Schwarz, Rot, Spieltisch, Rückseite · Sprechblase */
-  --paper:#fff8ea;--c-black:#17251f;--c-red:#d43a2d;--felt:#0a5a47;--rim:#8a5a2b;--limb:#ffe3a3;--eichel:#e0a866;--gras:#7ddc9a;--schell:#ffc93c;--say:#fff8ea;--say-ink:#17251f;--say-mute:#5b6d65}
+/* Aussehen von Alex’ Spielebeibringer: fast schwarzer Hintergrund mit feiner Körnung (korn.png), Flächen wie dunkles Glas,
+   Grün nur noch am Spieltisch, Gold als einzige Akzentfarbe.
+   „Glas“ = durchscheinender Verlauf (--glas) + helle Oberkante (--kante) + weicher Schatten (--fall). Echte Unschärfe nur beim Fenster (.sheet). */
+:root{--soft:cubic-bezier(.22,1,.36,1);--fun:Figtree,system-ui,sans-serif;color-scheme:dark;
+  --bg:#0b0c0d;--bg2:#141618;--ink:#f4f1ea;--mute:#a6a8a5;--line:#ffffff24;--card:#ffffff0e;--card2:#ffffff17;--solid:#1b1d1f;
+  --accent:#e9b949;--accent2:#d29f2f;--accent-ink:#f0c766;--on-accent:#1d1503;--red:#ff9384;--green:#86d9a0;--shade:#0009;--veil:rgb(0 0 0 / .5);
+  --glas:linear-gradient(165deg,#ffffff21,#ffffff0b 45%,#ffffff12);--kante:inset 0 1px 0 #ffffff33;--fall:0 10px 24px -12px #000c;--fenster:rgb(24 26 29 / .58);
+  /* Spielkarten: Papier, Schwarz, Rot, Spieltisch, Rand · Sprechblase */
+  --paper:#f8f4ea;--c-black:#1a1c1e;--c-red:#bf2f28;--felt:#123c30;--rim:#26282a;--limb:#e8d3a4;--eichel:#e0a866;--gras:#7ddc9a;--schell:#e9b949;--say-ink:#f4f1ea;--say-mute:#a6a8a5}
 /* Heller Modus: theme.js setzt data-theme am <html> */
-:root[data-theme=light]{color-scheme:light;--bg:#d5efdc;--bg2:#e6f7ea;--ink:#12332c;--mute:#48695f;--line:#a5d3b6;--card:#fff;--card2:#eaf6ee;
-  --accent-ink:#8a5200;--red:#c9382c;--green:#1c8a4b;--glass:#fff;--shade:rgb(0 60 40 / .16);--hi:#fff;--veil:rgb(10 50 40 / .45);--paper:#fffdf7;--felt:#3f9f7c;--rim:#b98048;--limb:#17251f;--eichel:#7b4a1c;--gras:#23803b;--schell:#a86a00;--say:#fff}
+:root[data-theme=light]{color-scheme:light;--bg:#e6e4df;--bg2:#f7f6f3;--ink:#1b1d1e;--mute:#5d605d;--line:#0000001f;--card:#ffffffa6;--card2:#ffffffd9;--solid:#fbfaf7;
+  --accent-ink:#7a5200;--red:#b8322a;--green:#1c7a45;--shade:#0000002e;--veil:rgb(30 28 24 / .35);
+  --glas:linear-gradient(165deg,#ffffffe6,#ffffff8c 50%,#ffffffb3);--kante:inset 0 1px 0 #fff;--fall:0 10px 22px -12px #0005;--fenster:rgb(250 249 246 / .7);
+  --paper:#fffdf8;--felt:#2b6650;--rim:#b9b2a5;--limb:#1b1d1e;--eichel:#7b4a1c;--gras:#23803b;--schell:#8a5a00;--say-ink:#1b1d1e;--say-mute:#5d605d}
 *{box-sizing:border-box;min-width:0}
 html{overflow-x:hidden}
 [hidden]{display:none!important}
@@ -23,18 +27,18 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 button{touch-action:manipulation}
 button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .hint{color:var(--mute);font-size:14px;margin-top:8px}
-/* Knöpfe wie dicke Tasten: unten eine Kante, beim Drücken sinken sie ein */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:18px;padding:0 18px;background:var(--accent);color:var(--on-accent);font:600 18px/1.2 var(--fun);cursor:pointer;text-decoration:none;box-shadow:0 5px 0 var(--edge);margin-bottom:5px;transition:transform .08s}
-.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
-.btn.ghost{--edge:var(--line);background:var(--card);color:var(--accent-ink);border:2px solid var(--line)}
+/* Knöpfe: flache Pillen. Gold = wichtig, Glas = alles andere */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border:0;border-radius:25px;padding:0 18px;background:linear-gradient(var(--accent),var(--accent2));color:var(--on-accent);font:700 16.500px/1.2 var(--fun);cursor:pointer;text-decoration:none;box-shadow:inset 0 1px 0 #ffffff73,var(--fall);transition:transform .15s var(--soft)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.ghost{background:var(--glas);color:var(--ink);border:1px solid var(--line);box-shadow:var(--kante),var(--fall)}
 .btn.wide{width:100%;margin-top:12px;text-align:center}
 .btn:disabled{opacity:.35;cursor:default}
-.card{background:var(--card);border:2px solid var(--line);border-radius:26px;padding:18px;box-shadow:0 6px 0 var(--shade)}
+.card{background:var(--glas);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:var(--kante),var(--fall)}
 
 /* Kopf */
 .top{padding-top:calc(clamp(16px,4vw,32px) + env(safe-area-inset-top))}
 .top-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-.home-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--glass);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;transition:border-color .25s,transform .2s}
+.home-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--glas);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;transition:border-color .25s,transform .2s}
 .home-btn svg{width:14px;height:14px;flex:none;color:var(--mute);transition:transform .3s var(--soft)}
 .home-btn img{width:24px;height:24px;border-radius:7px;flex:none}
 .home-btn:hover{border-color:var(--accent)}
@@ -42,7 +46,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .home-btn:active{transform:scale(.96)}
 .up-link{display:grid;place-items:center;height:44px;padding:0 6px;color:var(--accent-ink);font-size:15px;font-weight:700;text-decoration:none}
 .top h1{display:flex;align-items:center;gap:12px;font-size:clamp(24px,6.8vw,34px);font-weight:600;margin-bottom:16px}
-.logo{width:44px;height:44px;border-radius:24%;flex:none;transform:rotate(-6deg)}
+.logo{width:44px;height:44px;border-radius:24%;flex:none}
 body:not([data-view=start]) .top h1{display:none}   /* in einem Spiel zählt der Platz */
 
 /* Spielauswahl */
@@ -52,7 +56,7 @@ body:not([data-view=start]) .top h1{display:none}   /* in einem Spiel zählt der
 .g-card,.play-card{display:flex;align-items:center;gap:16px;color:inherit;text-decoration:none;transition:border-color .2s,transform .2s var(--soft)}
 a.card:hover{border-color:var(--accent)}
 a.card:active{transform:scale(.98)}
-.g-ico{width:56px;height:56px;flex:none;display:grid;place-items:center;border-radius:18px;color:var(--on-accent);background:var(--accent);box-shadow:0 4px 0 var(--edge);transform:rotate(-4deg)}
+.g-ico{width:56px;height:56px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:16px;color:var(--accent-ink);background:var(--glas);box-shadow:var(--kante)}
 .g-ico svg{width:32px;height:32px}
 .g-txt{display:grid;gap:2px;flex:1}
 .g-txt b{font-family:var(--fun);font-size:20px;font-weight:600;line-height:1.25}
@@ -60,20 +64,21 @@ a.card:active{transform:scale(.98)}
 .g-txt small{color:var(--mute);font-size:13px}
 .go{color:var(--accent-ink);font-size:22px;font-weight:700}
 .soon{border-style:dashed;background:none;box-shadow:none}
-.soon .g-ico{background:var(--line);color:var(--mute);box-shadow:none}
-.bar{display:block;height:14px;margin:8px 0 2px;border-radius:7px;background:var(--shade);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:7px;background:linear-gradient(#fff6,#fff0 60%),var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--soft)}
+.soon .g-ico{color:var(--mute);box-shadow:none}
+.bar{display:block;height:6px;margin:10px 0 4px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:7px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--soft)}
 
 /* Spielkarten (Größe über --w) */
-.pc{--w:54px;position:relative;display:inline-grid;place-items:center;width:var(--w);height:calc(var(--w) * 1.42);flex:none;padding:0;border:1px solid rgb(0 0 0 / .22);border-radius:calc(var(--w) * .14);
-  background:var(--paper);color:var(--c-black);box-shadow:0 3px 8px -3px rgb(0 0 0 / .5);line-height:1}
+.pc{--w:54px;position:relative;display:inline-grid;place-items:center;width:var(--w);height:calc(var(--w) * 1.42);flex:none;padding:0;border:1px solid rgb(0 0 0 / .3);border-radius:calc(var(--w) * .11);
+  background:linear-gradient(160deg,#fff6,#0000 50%,#4a3a1a12),url(korn.png) 0 0/80px,var(--paper);color:var(--c-black);box-shadow:0 3px 8px -3px rgb(0 0 0 / .5);line-height:1}
 .pc.red,.pc.c-h{color:var(--c-red)}
 .pc.c-e{color:#7b4a1c}.pc.c-g{color:#23803b}.pc.c-s{color:#a86a00}
 .pc .r{position:absolute;top:9%;left:11%;font-size:calc(var(--w) * .36);font-weight:800;letter-spacing:-.04em}
-.pc svg{position:absolute;right:12%;bottom:9%;width:48%;height:38%;fill:currentColor}
-.pc .tr{position:absolute;top:7%;right:9%;font-style:normal;font-size:calc(var(--w) * .27);color:#e25d00}
-.pc.back{border-color:#ffffff40;background:var(--backside)}
-:root{--backside:radial-gradient(circle at 50% 50%,#ffc93c 0 14%,#0000 15%),repeating-linear-gradient(45deg,#d94f3d 0 4px,#ff6f59 4px 8px)}
+.pc svg{position:absolute;right:11%;bottom:9%;width:46%;height:36%;fill:currentColor}
+.pc .eck{top:41%;left:12%;right:auto;bottom:auto;width:23%;height:17%}   /* kleines Farbzeichen unter dem Wert, bleibt auch bei überlappten Karten sichtbar */
+.pc .tr{position:absolute;top:7%;right:9%;font-style:normal;font-size:calc(var(--w) * .27);color:#c8641a}
+.pc.back{border:0;background:var(--backside);box-shadow:inset 0 0 0 1px #f8f4ea,inset 0 0 0 2px #561619,0 3px 8px -3px #000a}
+:root{--backside:repeating-linear-gradient(45deg,#e8c9771f 0 1px,#0000 1px 4px),repeating-linear-gradient(-45deg,#e8c9771f 0 1px,#0000 1px 4px),linear-gradient(150deg,#7c2529,#561619)}
 /* Rückseite, die im Flug auf der Karte liegt, bis sie sich umdreht */
 .cover{position:absolute;inset:-1px;border-radius:inherit;border:1px solid #ffffff60;background:var(--backside)}
 button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
@@ -88,7 +93,7 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 
 /* Übersicht Durak */
 .hero-d{text-align:center;margin-bottom:10px}
-.hero-d h2{font-size:42px;line-height:1.1}
+.hero-d h2{letter-spacing:-.02em;font-size:38px;line-height:1.1}
 .hero-d p{color:var(--mute);margin:4px 0}
 .fan{display:flex;justify-content:center;margin:4px 0 20px}
 .fan .pc{--w:70px}
@@ -98,18 +103,18 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 /* Lernpfad: jede Station ist 112px hoch (ROW in durak.js) */
 .path-box{position:relative;margin:14px 0 18px}
 .trail{position:absolute;inset:0;width:100%;height:100%}
-.trail path{fill:none;stroke:var(--line);stroke-width:7px;stroke-linecap:round;stroke-dasharray:1 15;vector-effect:non-scaling-stroke}
+.trail path{fill:none;stroke:var(--line);stroke-width:4px;stroke-linecap:round;stroke-dasharray:1 12;vector-effect:non-scaling-stroke}
 .trail .done{stroke:var(--accent)}
 .path{position:relative;list-style:none;margin:0;padding:0}
 .path li{height:112px}
 .step{position:relative;display:flex;align-items:center;gap:16px;height:100%;padding:0 calc(14% - 38px);color:inherit;text-decoration:none}
 .path li:nth-child(even) .step{flex-direction:row-reverse;text-align:right}
 /* Spielchip: gestreifter Rand wie im Casino */
-.chip-no{display:grid;place-items:center;width:76px;height:76px;flex:none;border-radius:50%;background:repeating-conic-gradient(from -15deg,var(--card2) 0 30deg,var(--line) 30deg 60deg);box-shadow:0 6px 0 var(--shade)}
-.chip-no span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--card);color:var(--mute);font:600 24px/1 var(--fun)}
-.step.done .chip-no{background:repeating-conic-gradient(from -15deg,#2f9e5f 0 30deg,#fff8ea 30deg 60deg)}
-.step.done .chip-no span{background:#2f9e5f;color:#fff}
-.step.next .chip-no{background:repeating-conic-gradient(from -15deg,#ff6f59 0 30deg,#fff8ea 30deg 60deg)}
+.chip-no{display:grid;place-items:center;width:76px;height:76px;flex:none;border-radius:50%;background:repeating-conic-gradient(from -15deg,#3b3e41 0 30deg,#2a2c2f 30deg 60deg);box-shadow:var(--fall)}
+.chip-no span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--solid);color:var(--mute);font:600 22px/1 var(--fun)}
+.step.done .chip-no{background:repeating-conic-gradient(from -15deg,#2f7a55 0 30deg,#f8f4ea 30deg 60deg)}
+.step.done .chip-no span{background:#2f7a55;color:#fff}
+.step.next .chip-no{background:repeating-conic-gradient(from -15deg,#a8322c 0 30deg,#f8f4ea 30deg 60deg)}
 .step.next .chip-no span{background:var(--accent);color:var(--on-accent)}
 .step:active .chip-no{transform:translateY(4px)}
 .step.next::before{content:"";position:absolute;left:calc(14% - 46px);width:92px;height:92px;border-radius:50%;border:4px solid var(--accent);animation:ring 1.800s var(--soft) infinite}
@@ -133,19 +138,15 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 @keyframes lamp{to{opacity:.25}}
 .buddy{flex:none;padding:0;border:0;background:none;border-radius:16px}
 .talk{display:flex;align-items:center;gap:16px}
-.bubble{position:relative;flex:1;padding:12px 16px;border-radius:20px;background:var(--say);color:var(--say-ink);box-shadow:0 5px 0 var(--shade);transform-origin:0 50%;
-  --red:#d43a2d;--mute:var(--say-mute);--eichel:#7b4a1c;--gras:#23803b;--schell:#a86a00}
-.bubble::before{content:"";position:absolute;left:-9px;top:calc(50% - 10px);width:20px;height:20px;background:inherit;border-radius:4px;transform:rotate(45deg)}
+.bubble{position:relative;flex:1;padding:12px 16px;border:1px solid var(--line);border-radius:20px;background:var(--glas);color:var(--say-ink);box-shadow:var(--kante),var(--fall);transform-origin:0 50%}
 .bubble>*{position:relative}
 .bubble>b:first-child{font:600 19px/1.3 var(--fun)}
 
-/* Schwebende Zeichen im Hintergrund */
-.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.sky svg{position:absolute;width:90px;height:90px;fill:var(--ink);opacity:.05;animation:drift 16s ease-in-out infinite alternate}
-.sky svg:nth-child(1){left:-4%;top:14%}.sky svg:nth-child(2){right:-5%;top:26%;width:130px;height:130px;animation-duration:21s}
-.sky svg:nth-child(3){left:12%;top:47%;animation-duration:19s}.sky svg:nth-child(4){right:8%;top:62%;animation-duration:24s}
-.sky svg:nth-child(5){left:-6%;top:76%;width:140px;height:140px;animation-duration:26s}.sky svg:nth-child(6){right:26%;top:88%;animation-duration:18s}
-@keyframes drift{from{transform:translateY(24px) rotate(-14deg)}to{transform:translateY(-34px) rotate(18deg)}}
+/* Hintergrund: zwei schwache orange Lichter, darüber die feinen Linien von One@Alex (bg.svg) und ein Hauch Körnung. Liegt fest hinter allem */
+.sky{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(400px 300px at 100% 0,#ff6b001a,#0000),radial-gradient(420px 320px at 0 100%,#ff6b0012,#0000)}
+.sky::before,.sky::after{content:"";position:absolute;inset:0}
+.sky::before{background:url(../bg.svg) 0 0/100% 100%;opacity:.55}
+.sky::after{background:url(korn.png) 0 0/80px;opacity:.3}
 /* Konfetti (effekte.js) */
 .confetti{position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none}
 .confetti i{position:absolute;left:-6px;top:-6px;width:12px;height:12px}
@@ -161,23 +162,24 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 .l-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-bottom:22px}
 .l-row .pc{--w:64px}
 .l-row.small .pc{--w:46px}
-.l-row.hand{margin:0;padding-top:18px;border-top:2px dashed var(--line)}
+.l-row.hand{margin:0;padding-top:18px;border-top:1px solid var(--line)}
 .cap{flex-basis:100%;color:var(--mute);font-size:13px;font-weight:700}
 .hand .pc:active{transform:scale(.95)}
 .opts{display:grid;gap:10px}
-.opt{min-height:56px;padding:10px 16px;border:2px solid var(--line);border-radius:18px;background:var(--card2);font:500 18px/1.3 var(--fun);cursor:pointer;box-shadow:0 4px 0 var(--line);margin-bottom:4px}
-.opt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.opt{min-height:56px;padding:10px 16px;border:1px solid var(--line);border-radius:18px;background:var(--glas);font:600 17px/1.3 var(--fun);cursor:pointer;box-shadow:var(--kante);transition:transform .15s var(--soft)}
+.opt:active{transform:scale(.98)}
 .opt.right{border-color:var(--green);color:var(--green)}
 .opt.wrong{opacity:.5}
 .l-talk{margin-top:18px;align-items:flex-start}
 .l-talk .fb{flex:1}
 .l-talk .btn{margin-top:14px}
 .say{font-size:16px}
-.say.good{background:#d8f7e0;--say-ink:#0f4427;color:#0f4427}.say.bad{background:#ffe3dc;color:#5c1810}
+.say.good{border-color:var(--green)}.say.bad{border-color:var(--red)}
+.say.good>b:first-child{color:var(--green)}.say.bad>b:first-child{color:var(--red)}
 .l-talk.end .buddy{display:none}
 .big .karlo{width:130px;margin:0 auto 12px}.big.duo{display:flex;justify-content:center;align-items:flex-end;gap:22px;margin:18px 0}.big.duo .karlo{margin:0;width:110px}.big.duo .robo{width:96px}
 .stars{display:flex;justify-content:center;gap:10px;margin-bottom:8px}
-.stars i{font-style:normal;font-size:46px;line-height:1;color:var(--accent);text-shadow:0 3px 0 var(--edge)}
+.stars i{font-style:normal;font-size:46px;line-height:1;color:var(--accent);}
 .stars i:nth-child(2){margin-top:-10px;font-size:58px}
 
 /* Übungsspiel */
@@ -185,11 +187,14 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 .opp{display:flex;align-items:center;gap:8px}
 .who{font-size:14px;font-weight:700;color:var(--mute)}
 .backs{display:flex}
-.backs .pc{--w:20px;margin-right:-11px;box-shadow:none}
+.backs .pc{--w:21px;margin-right:-11px;box-shadow:inset 0 0 0 1px #e9dfca,-2px 0 4px -1px #000b}
 .cnt{display:grid;place-items:center;min-width:26px;height:26px;margin-left:10px;padding:0 6px;border-radius:13px;background:var(--card2);font-size:14px}
 .g-tools{display:flex;gap:6px}
-.chip{min-width:44px;height:44px;padding:0 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;font-weight:700;cursor:pointer}
-.table{display:flex;gap:12px;margin:10px 0 14px;padding:10px;border:5px solid var(--rim);border-radius:32px;background:radial-gradient(circle at 60% 40%,#ffffff1c,#0000 70%),var(--felt);box-shadow:inset 0 4px 10px #0005,0 6px 0 var(--shade);min-height:196px;color:#fff}
+.chip{min-width:44px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:22px;background:var(--glas);box-shadow:var(--kante);font-size:14px;font-weight:700;cursor:pointer}
+/* Spieltisch: Filz mit feinem Gewebe und Körnung, schmaler dunkler Rand. Feste Höhe, damit darunter nichts springt */
+.table{display:flex;gap:12px;margin:10px 0 12px;padding:12px;border:1px solid #0008;border-radius:28px;
+  background:radial-gradient(ellipse 90% 80% at 50% 25%,#ffffff24,#0000 75%),url(korn.png) 0 0/80px,repeating-linear-gradient(0deg,#0000001a 0 1px,#0000 1px 3px),repeating-linear-gradient(90deg,#ffffff0a 0 1px,#0000 1px 3px),var(--felt);
+  box-shadow:inset 0 0 0 5px var(--rim),inset 0 0 0 6px #ffffff1f,inset 0 10px 34px #0009,var(--fall);height:204px;color:#fff}
 .stock{display:grid;align-content:center;justify-items:center;gap:2px;width:74px;flex:none;text-align:center}
 .stock small{color:#fffc;font-size:12px;line-height:1.3}
 /* Stapel: der verdeckte Stapel schaut hinter der offenen Trumpfkarte hervor – so bleibt der Trumpf gut lesbar */
@@ -200,29 +205,44 @@ button.pc{cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
 .nodeck .su{width:34px;height:34px;margin:0;opacity:.8}
 .field{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-content:center;justify-content:center}
 .field .pc{--w:46px}
+.field.voll{gap:6px}.field.voll .pc{--w:38px}.field.voll .pair{padding:0 10px 20px 0}.field.voll .on{left:10px;top:20px}   /* ab 4 Angriffen kleiner, damit alle 6 auf den Tisch passen */
 .empty{color:#fffb;font-size:14px}
-.coach{min-height:136px}   /* feste Mindesthöhe, damit die Handkarten beim Spielen nicht hoch- und runterrutschen */
+/* feste Höhe, damit Knöpfe und Handkarten beim Spielen nicht hoch- und runterrutschen. Ein langer Text lässt sich in der Blase scrollen */
+.coach{height:158px}.coach .bubble{max-height:100%;overflow-y:auto;scrollbar-width:none}
 .coach p{font-size:15px;line-height:1.42}
 .coach .note{color:var(--mute);font-size:13.5px;margin-bottom:3px}
 .coach .note+b{font:600 19px/1.3 var(--fun)}
-.coach .tip,.coach .err{margin-top:8px;padding-top:8px;border-top:2px dashed #0002}
+.coach .tip,.coach .err{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .coach .err{color:var(--red);font-weight:500}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 10px}
-/* Handkarten: 6 pro Reihe, bei mehr Karten kommt eine zweite Reihe */
+/* Tipp oder Erklärung ersetzt den normalen Text, damit die Blase nicht überläuft */
+.coach .bubble:has(.tip)>p:not(.tip,.err),.coach .bubble:has(.err)>p:not(.err){display:none}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 10px}
 #main>.hand{display:grid;grid-template-columns:repeat(6,1fr);gap:12px 6px;margin-top:12px}
 #main>.hand .pc{--w:min(100%,64px);width:min(100%,64px);height:auto;aspect-ratio:1/1.42;container-type:inline-size;border-radius:8px}
 #main>.hand .r{font-size:clamp(18px,36cqw,24px)}
 #main>.hand .tr{font-size:clamp(13px,27cqw,17px)}
-.pc.can{transform:translateY(-5px);box-shadow:0 0 0 3px var(--accent),0 8px 0 -1px var(--edge)}
-.pc.off{filter:brightness(.62)}
+/* spielbar: bleibt einfach hell · gesperrt: dunkle Folie darüber (blendet weich ein, siehe flyFrom) */
+.pc.off::after{content:"";position:absolute;inset:-1px;border-radius:inherit;background:#0c0d0e8c}
 .pc.tipped{transform:translateY(-10px);box-shadow:0 0 0 4px #7ddc9a;animation:wig .5s ease-in-out infinite alternate}
 @keyframes wig{from{transform:translateY(-10px) rotate(-3deg)}to{transform:translateY(-13px) rotate(3deg)}}
 
+/* Durak: eine Reihe, ab 7 Karten überlappen sie sich (--k = Karten pro Reihe). Ab 13 Karten kommt eine zweite Reihe halb darüber */
+.reihe{--cw:54px;display:flex;justify-content:center}
+.reihe+.reihe{margin-top:-24px}
+#main>.hand.blatt{display:block}
+#main>.hand.blatt .pc{--w:var(--cw);width:var(--cw);height:auto;box-shadow:-3px 1px 7px -2px #000a}
+#main>.hand.blatt .pc+.pc{margin-left:min(6px,calc((100% - var(--k) * var(--cw)) / (var(--k) - 1)))}
+#main>.hand.blatt .tr{top:auto;right:auto;left:11%;bottom:10%}
+
+/* schmale Handys: mehr Platz für den Text */
+@media(max-width:380px){.talk.coach{gap:10px;height:162px}.talk.coach .karlo{width:58px}.coach .bubble{padding:10px 13px}.coach p{font-size:14.500px}}
+@media(max-width:350px){.talk.coach{height:182px}.talk.coach .karlo{width:48px}#main>.coach.schmal{height:118px}}
+
 /* ---------- Schach ---------- */
-.brett{display:grid;grid-template-columns:repeat(8,1fr);border:5px solid var(--rim);border-radius:16px;overflow:hidden;box-shadow:0 6px 0 var(--shade);margin:10px 0 14px}
+.brett{display:grid;grid-template-columns:repeat(8,1fr);border:5px solid var(--rim);border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line),var(--fall);margin:10px 0 14px}
 .l-card .brett{max-width:330px;margin:0 auto 20px}
-.sq{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:0;border:0;background:#f3e6c8;color:#5a7a5c}
-.sq.dk{background:#5fa57f;color:#eaf3df}
+.sq{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:0;border:0;background:#e3d6bf;color:#7a5f43}
+.sq.dk{background:#94765a;color:#f0e6d3}
 button.sq{cursor:pointer}
 button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .sq i{position:absolute;font:600 9px/1 var(--fun);pointer-events:none}
@@ -232,8 +252,8 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .b .pf{fill:#3d4a63;stroke:#141b2b}
 .pe{fill:#17251f}.b .pe{fill:#fff3d0}
 .pm{stroke:#17251f;stroke-width:1.500px;stroke-linecap:round}.b .pm{stroke:#fff3d0}
-.last{background:#f0d878}.last.dk{background:#c3bd52}
-.sq.sel,.sq.hl{background:#ffc93c}
+.last{background:#e6cd7c}.last.dk{background:#bd9a48}
+.sq.sel,.sq.hl{background:var(--accent)}
 .sq.chk{background:#ff6f59}
 .sq.warn::before{content:"";position:absolute;inset:2px;border:3px dashed #e2483b;border-radius:10px}
 .sq.tp{background:#7ddc9a}
@@ -253,26 +273,28 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 /* ---------- Schafkopf ---------- */
 .what{display:grid;line-height:1.25}.what b{font:600 17px/1.25 var(--fun)}.what small{color:var(--mute);font-size:13px}
 .tisch{position:relative;display:block;height:256px;padding:0}
+@media(min-width:351px){.tisch:not(.wt-tisch)~.talk.coach{height:138px}}   /* etwas flacher, damit die Handkarten ohne Scrollen zu sehen sind */
 .seat{position:absolute;display:grid;justify-items:center;gap:1px;width:66px;color:#fff;font-size:13px;line-height:1.2}
 .seat .robo{width:42px}
 .seat .nm{font-weight:700}
 .s1{left:6px;top:76px}.s2{left:calc(50% - 33px);top:2px}.s3{right:6px;top:76px}
 .s2{grid-template-columns:42px auto;width:auto;column-gap:8px;align-items:center;left:calc(50% - 21px)}
 .s2 .nm{align-self:end}.s2 .nm:last-child{align-self:center;grid-row:1/3}.s2 .robo{grid-row:1/3}
-.role{padding:1px 8px;border-radius:999px;background:#ffc93c;color:#3a2500;font:600 12px/1.4 var(--fun)}
+.role{padding:1px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:600 12px/1.4 var(--fun)}
 .s2 .role{align-self:start}
-.says{padding:5px 11px;border-radius:14px;background:#fff8ea;color:#17251f;font:600 14px/1.3 var(--fun);white-space:nowrap;box-shadow:0 3px 0 #0003}
+.says{padding:5px 11px;border-radius:14px;background:#f8f4ea;color:#17251f;font:600 14px/1.3 var(--fun);white-space:nowrap;box-shadow:0 4px 12px -4px #0009}
 .s1 .says{justify-self:start}.s3 .says{justify-self:end}.s2 .says{align-self:start}
 .says.mine{position:absolute;left:50%;bottom:14px;translate:-50% 0}
 .slot{position:absolute;left:calc(50% - 25px)}
 .slot .pc{--w:50px}
 .slot.p2{top:62px}.slot.p0{top:166px}.slot.p1{left:calc(50% - 88px);top:114px}.slot.p3{left:calc(50% + 38px);top:114px}
-.slot.win{z-index:2}.slot.win .pc{box-shadow:0 0 0 4px #ffc93c,0 6px 16px #0006;animation:glow .6s ease-in-out infinite alternate}
+.slot.win{z-index:2}.slot.win .pc{box-shadow:0 0 18px 2px #fff5dc73,0 6px 16px #0006;animation:glow .6s ease-in-out infinite alternate}
 @keyframes glow{to{transform:scale(1.08)}}
 /* alle Handkarten in einer Reihe; je weniger es werden, desto größer. Stern unten links, damit neben der 10 Platz ist */
 #main>.hand.acht{grid-template-columns:repeat(var(--n),1fr);gap:4px}
 #main>.hand.acht .pc{aspect-ratio:1/1.65}
 #main>.hand.acht .tr{top:auto;right:auto;left:9%;bottom:9%;font-size:clamp(12px,27cqw,16px)}
+.coach+.btn.wide{margin:12px 0 10px}   /* „Weiter“ steht genau da, wo sonst die Knöpfe sind */
 .acts.vier{grid-template-columns:repeat(4,1fr);gap:6px}.acts.vier .btn{padding:0 2px;font-size:15px}
 .mini{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.mini .pc{--w:36px}
 .promo .opt .pc{--w:50px}.promo .opt>.su{width:40px;height:40px;margin:0}.promo small{color:var(--accent-ink);font-size:13px}
@@ -293,8 +315,8 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 #main>.hand.acht.gross .can{transform:translateY(-9px)}
 #main>.hand.acht.gross .tipped{box-shadow:0 0 0 3px #7ddc9a}
 /* angetippt: Karte wird nach oben aus dem Blatt gezogen, auf dem Tisch erscheint der Platz zum Ablegen */
-#main>.hand.acht.gross .raus{transform:translateY(-46px);animation:none;filter:none;box-shadow:0 0 0 3px var(--accent),0 10px 18px -4px rgb(0 0 0 / .6)}
-.ablage{position:absolute;left:calc(50% - 27px);top:162px;width:54px;height:82px;padding:0;border:2px dashed #ffc93c;border-radius:8px;background:#ffc93c22;color:#fff;font:600 13px/1.25 var(--fun);cursor:pointer}
+#main>.hand.acht.gross .raus{transform:translateY(-46px);animation:none;filter:none;box-shadow:0 10px 18px -4px rgb(0 0 0 / .6)}
+.ablage{position:absolute;left:calc(50% - 27px);top:162px;width:54px;height:82px;padding:0;border:2px dashed var(--accent);border-radius:8px;background:#e9b94922;color:#fff;font:600 13px/1.25 var(--fun);cursor:pointer}
 /* Stern unter Buchstabe und Farbe, damit er auch bei überlappten Karten zu sehen ist */
 #main>.hand.acht.gross .tr{left:4px;right:auto;top:38px;bottom:auto;width:17px;height:17px;border-width:1.500px;font-size:9px}
 
@@ -304,12 +326,14 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .st-fig svg{display:block;width:58px;height:auto}
 .st-star{margin-left:auto;font:normal 30px/1 var(--fun);color:var(--accent-ink)}
 .set-row.farbe{border:0;margin-top:6px}
-.coach.schmal{display:flex;align-items:center;gap:10px;min-height:78px}
-.schmal .bubble{padding:10px 14px;transform-origin:50% 50%}.schmal .bubble::before{display:none}
-.schmal .bubble>b:first-child{font-size:18px}
-.st-chip{flex:none;padding:6px 11px;border-radius:99px;background:var(--st);color:#17251f;font:600 14px/1.2 var(--fun)}
+.coach.schmal{display:flex;align-items:center;gap:10px;height:90px}
+.schmal .bubble{padding:9px 14px;transform-origin:50% 50%}
+.schmal .bubble>b:first-child{display:block;font-size:17px;line-height:1.25}.coach.schmal p{font-size:14px;line-height:1.35}
+/* Erklärung im normalen Spiel: bekommt kurz die ganze Zeile für sich */
+.schmal:has(.err) .st-chip,.schmal .bubble:has(.err)>b{display:none}.coach.schmal .err{margin:0;padding:0;border:0}
+.st-chip{flex:none;padding:6px 11px;border:1px solid var(--st);border-radius:99px;color:var(--ink);font:600 14px/1.2 var(--fun)}
 .acts.eins{grid-template-columns:1fr}
-.st-erg{margin-top:10px;padding-top:10px;border-top:2px dashed var(--line)}
+.st-erg{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 
 /* ---------- Schach: Elo ---------- */
 .el-link{display:flex;align-items:center;gap:14px;margin-top:14px;color:inherit;text-decoration:none}
@@ -321,12 +345,12 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .el-list{list-style:none;margin:10px 0 0;padding:0}
 .el-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .set-row .el-in{width:104px;height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;text-align:right}
-.el-out{margin-top:6px;padding-top:12px;border-top:2px dashed var(--line);text-align:center}
+.el-out{margin-top:6px;padding-top:12px;border-top:1px solid var(--line);text-align:center}
 
 /* ---------- Zu zweit an einem Handy (zuzweit.js) ---------- */
 .set-row .zz-name{width:150px}
-.zz-p{display:flex;align-items:center;gap:10px;height:76px;padding:2px 12px;border:2px solid var(--line);border-radius:18px;background:var(--card);color:var(--mute)}
-.zz-p.dran{border-color:var(--accent);background:var(--say);color:var(--say-ink)}
+.zz-p{display:flex;align-items:center;gap:10px;height:76px;padding:2px 12px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--mute)}
+.zz-p.dran{border-color:var(--accent);background:var(--glas);box-shadow:var(--kante);color:var(--say-ink)}
 .zz-p.kopf,.zz-kopf{rotate:180deg}
 .zz-k .fig{width:38px;height:38px}
 .zz-p>div{flex:1;min-width:0}
@@ -346,7 +370,7 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .end .duo .mc-st{--z:64px;position:relative;display:inline-block;margin:0 6px}
 
 /* Fenster: fährt am Handy von unten herein */
-.sheet{width:min(520px,100%);max-width:none;max-height:min(86vh,760px);margin:auto auto 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+.sheet{width:min(520px,100%);max-width:none;max-height:min(86vh,760px);margin:auto auto 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:26px 26px 0 0;background:var(--glas),var(--fenster);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:var(--kante);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:620px){.sheet{margin:auto;border-radius:22px}}
 .sheet::backdrop{background:var(--veil)}
 .sheet[open]{animation:sheetIn .4s var(--soft)}
@@ -359,6 +383,7 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .set-row span{display:grid}
 .set-row small{color:var(--mute);font-weight:500;font-size:13px}
 .set-row input{width:26px;height:26px;flex:none;accent-color:var(--accent)}
+.set-row select option{background:var(--solid)}
 .set-row select{min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
 
 @view-transition{navigation:auto}
@@ -368,9 +393,9 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 /* ---------- Dame (dame.js) ---------- Brett, Punkte und Rahmen kommen vom Schach-Brett oben, hier nur das Besondere */
 .dm-rim{fill:none;stroke:#17251f38;stroke-width:1.600px}
 .b .dm-rim{stroke:#fff3d040}
-.dm-crown{fill:#ffc93c;stroke:#17251f;stroke-width:2.200px;stroke-linejoin:round;transform-box:fill-box;transform-origin:center}
+.dm-crown{fill:var(--accent);stroke:#17251f;stroke-width:2.200px;stroke-linejoin:round;transform-box:fill-box;transform-origin:center}
 /* muss schlagen: gelber Ring, der sanft pulsiert */
-.dm-must::before{content:"";position:absolute;inset:2px;border:4px solid #ffc93c;border-radius:12px;animation:dm-puls .8s ease-in-out infinite alternate}
+.dm-must::before{content:"";position:absolute;inset:2px;border:4px solid var(--accent);border-radius:12px;animation:dm-puls .8s ease-in-out infinite alternate}
 @keyframes dm-puls{from{opacity:1}to{opacity:.45}}
 /* Zielfeld, auf dem man geschlagen wird */
 .sq.dm-risk::before{content:"";position:absolute;inset:3px;border:3px dashed #ff6f59;border-radius:10px}
@@ -380,17 +405,17 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 /* geschlagene Steine: die Scheiben sind breiter als Schachfiguren, deshalb rechts etwas Luft */
 .dm-lost{padding-right:6px}
 /* Tipp: heller Rahmen, weil hier alle Felder ohnehin grün sind */
-.dm-tipp::before{content:"";position:absolute;inset:2px;border:3px solid #fff8ea;border-radius:10px}
+.dm-tipp::before{content:"";position:absolute;inset:2px;border:3px solid #f8f4ea;border-radius:10px}
 
 /* ---------- Watten (watten.js) ---------- Tisch, Plätze und Handkarten kommen vom Schafkopf oben, hier nur das Besondere */
 /* Schlag und Trumpf stehen die ganze Runde oben auf dem Tisch, die Stiche unten in den Ecken */
-.wt-tisch{height:244px;min-height:0}
+.wt-tisch{height:244px}
 .wt-tisch .s1,.wt-tisch .s3{top:68px}
 .wt-tisch .s2{left:50%;translate:-50% 0}
 .wt-tisch .slot.p2{top:54px}.wt-tisch .slot.p1,.wt-tisch .slot.p3{top:100px}.wt-tisch .slot.p0{top:146px}
 .wt-tisch .ablage{top:145px}
 .wt-kurz{height:190px}   /* solange der Schlag gewählt wird, brauchen die 8 Knöpfe den Platz, und die Hand bleibt an ihrer Stelle */
-.wt-schild{position:absolute;top:8px;display:grid;min-width:76px;padding:4px 10px 5px;border-radius:13px;background:#fff8ea;color:#17251f;text-align:center;line-height:1.2;box-shadow:0 3px 0 #0003;--red:#d43a2d;--eichel:#7b4a1c;--gras:#23803b;--schell:#a86a00}
+.wt-schild{position:absolute;top:8px;display:grid;min-width:76px;padding:4px 10px 5px;border-radius:13px;background:#f8f4ea;color:#17251f;text-align:center;line-height:1.2;box-shadow:0 4px 12px -4px #0009;--red:#d43a2d;--eichel:#7b4a1c;--gras:#23803b;--schell:#a86a00}
 .wt-schild.l{left:8px}.wt-schild.r{right:8px}
 .wt-schild small{color:#5b6d65;font-size:11px;font-weight:700}
 .wt-schild b{font:600 15px/1.25 var(--fun);white-space:nowrap}
@@ -399,16 +424,16 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .wt-st small{font-size:12px;font-weight:700}
 .wt-st span{display:flex;gap:4px}
 .wt-st i{width:13px;height:13px;border:2px solid #ffffff8c;border-radius:50%}
-.wt-st i.an{border-color:#ffc93c;background:#ffc93c}
-.wt-res{position:absolute;left:50%;top:88px;translate:-50% 0;display:grid;min-width:128px;padding:8px 18px 10px;border-radius:20px;background:#ffe3dc;color:#5c1810;text-align:center;box-shadow:0 5px 0 #0003}
+.wt-st i.an{border-color:var(--accent);background:var(--accent)}
+.wt-res{position:absolute;left:50%;top:88px;translate:-50% 0;display:grid;min-width:128px;padding:8px 18px 10px;border-radius:20px;background:#ffe3dc;color:#5c1810;text-align:center;box-shadow:0 4px 12px -4px #0009}
 .wt-res.gut{background:#d8f7e0;color:#0f4427}
-.wt-res b{font:600 34px/1.1 var(--fun)}.wt-res span{font-size:14px;font-weight:700}
+.wt-res b{font:700 34px/1.1 var(--fun)}.wt-res span{font-size:14px;font-weight:700}
 /* Rang-Abzeichen statt nur Stern: 1 bis 3 rot (Kritische), 4 und 5 violett (Schläge), ★ orange (Trumpf) */
 .pc.wt-krit .tr,.pc.wt-schlag .tr{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#c22a1e;color:#fff;font:700 12px/1 var(--fun)!important}
 .pc.wt-schlag .tr{background:#6a3fb5}
 .mini .pc.wt-krit .tr,.mini .pc.wt-schlag .tr{width:15px;height:15px;font-size:10px!important}
 /* Knöpfe zum Ansagen und Erhöhen */
-.wt-tisch~.btn.wide{margin:14px 0 10px}
+.wt-tisch~.btn.wide{margin:12px 0 10px}
 .wt-vier{grid-template-columns:repeat(4,1fr);gap:7px}
 .wt-vier .btn{min-height:46px;padding:0 2px;border-radius:14px;font-size:15px;gap:3px;margin-bottom:3px}
 .wt-vier .su{margin:0;flex:none}
@@ -429,7 +454,7 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
   .wt-tisch .slot.p2{top:50px}.wt-tisch .slot.p1,.wt-tisch .slot.p3{top:84px}.wt-tisch .slot.p0{top:122px}
   .wt-tisch .ablage{top:120px;height:70px}
   .wt-res{top:62px}
-  .wt-tisch~.coach{min-height:104px}.wt-tisch~.coach.schmal{min-height:70px}
+  .wt-tisch~.coach{height:124px}.wt-tisch~.coach.schmal{height:80px}
   .wt-tisch~.coach .bubble{padding:8px 14px}.wt-tisch~.coach p{font-size:14px;line-height:1.35}
   .wt-tisch~.acts,.wt-tisch~.btn.wide{margin:10px 0 6px}
   #main>.wt-hand.acht.gross{--cw:68px}
@@ -437,10 +462,10 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 @media(max-width:350px){.wt-schild{min-width:62px;padding:4px 7px 5px}.wt-schild.l{left:5px}.wt-schild.r{right:5px}.wt-tisch .s2{column-gap:3px}.wt-tisch .role{padding:1px 6px;font-size:11px}}
 
 /* ---------- Mancala (mancala.js) ---------- Holzbrett hochkant: links du, rechts der Gegner, oben und unten die Kalahas */
-:root{--mc-holz:#a8672f;--mc-holz2:#8c5122;--mc-kante:#5e3413;--mc-loch:#53300f;--mc-loch2:#6d411a;--mc-ink:#fff3d0}
+:root{--mc-holz:#6f4a2f;--mc-holz2:#553621;--mc-kante:#2e1d12;--mc-loch:#2c1b10;--mc-loch2:#3f2817;--mc-ink:#fff3d0}
 :root[data-theme=light]{--mc-holz:#d9a066;--mc-holz2:#c98c50;--mc-kante:#8a5a2b;--mc-loch:#8f5a2a;--mc-loch2:#a56c38;--mc-ink:#3a1f08}
 .mc-brett{--z:18px;position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;gap:3px 20px;max-width:430px;margin:8px auto 14px;padding:7px 6px;border:4px solid var(--mc-kante);border-radius:34px;
-  background:repeating-linear-gradient(91deg,#0000 0 13px,#0000000f 14px 15px,#0000 17px 31px),linear-gradient(120deg,var(--mc-holz),var(--mc-holz2));box-shadow:inset 0 3px 0 #ffffff2e,0 6px 0 var(--shade);color:var(--mc-ink);text-align:left}
+  background:url(korn.png) 0 0/80px,repeating-linear-gradient(91deg,#0000 0 13px,#0000000f 14px 15px,#0000 17px 31px),linear-gradient(120deg,var(--mc-holz),var(--mc-holz2));box-shadow:inset 0 1px 0 #ffffff40,var(--fall);color:var(--mc-ink);text-align:left}
 .l-card .mc-brett{max-width:350px;margin:0 auto 20px}
 .mc-feld{position:relative;display:flex;align-items:center;gap:3px;width:100%;height:46px;padding:2px 3px;border:0;border-radius:23px;background:none;color:inherit;font:600 20px/1 var(--fun)}
 button.mc-feld{cursor:pointer}
@@ -455,32 +480,32 @@ button.mc-feld{cursor:pointer}
 .mc-loch{flex:1;align-self:stretch;padding:5px calc(var(--z) + 11px) calc(var(--z) + 5px) 11px;border:2px solid #0000;border-radius:21px;background:linear-gradient(var(--mc-loch),var(--mc-loch2));box-shadow:inset 0 4px 5px #0006,0 1px 0 #ffffff38}
 .mc-st-box{position:relative;display:block;width:100%;height:100%}
 .mc-st{position:absolute;width:var(--z);height:var(--z);border:1.500px solid #17251f;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 12%,#fff0 30%),var(--c)}
-.mc-c0{--c:#ffc93c}.mc-c1{--c:#ff6f59;border-radius:46% 54% 52% 48%/56% 50% 50% 44%}.mc-c2{--c:#6cb9e6}.mc-c3{--c:#7ddc9a;border-radius:54% 46% 48% 52%/48% 56% 44% 52%}.mc-c4{--c:#fff3d0}
+.mc-c0{--c:var(--accent)}.mc-c1{--c:#ff6f59;border-radius:46% 54% 52% 48%/56% 50% 50% 44%}.mc-c2{--c:#6cb9e6}.mc-c3{--c:#7ddc9a;border-radius:54% 46% 48% 52%/48% 56% 44% 52%}.mc-c4{--c:#fff3d0}
 /* Pfeile in der Mitte: links hinunter, rechts hinauf */
 .mc-weg{position:absolute;left:50%;top:68px;width:18px;height:calc(100% - 136px);margin-left:-9px;pointer-events:none}
 .mc-weg path{fill:none;stroke:var(--mc-ink);stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;opacity:.75;vector-effect:non-scaling-stroke}
 /* Wer ist dran? Das Schild an seiner Kalaha leuchtet, deine spielbaren Mulden haben einen gelben Rand */
-.mc-brett[data-dran="0"] .mc-my small,.mc-brett[data-dran="1"] .mc-op small{background:#ffc93c;color:#3a2500}
-.mc-can .mc-loch{border-color:#ffc93c}
+.mc-brett[data-dran="0"] .mc-my small,.mc-brett[data-dran="1"] .mc-op small{background:var(--accent);color:var(--on-accent)}
+.mc-can .mc-loch{border-color:var(--accent)}
 button.mc-can:active .mc-loch{transform:scale(.96)}
-.mc-last .mc-loch{border:2px dashed #fff8ea}
-.mc-hl .mc-loch{border-color:#fff8ea;box-shadow:inset 0 4px 5px #0006,0 0 0 2px #fff8ea}
+.mc-last .mc-loch{border:2px dashed #f8f4ea}
+.mc-hl .mc-loch{border-color:#f8f4ea;box-shadow:inset 0 4px 5px #0006,0 0 0 2px #f8f4ea}
 .mc-warn .mc-loch{border:2px dashed #ff9a88}
-.mc-von .mc-loch,.mc-treffer .mc-loch{border-color:#ffc93c;box-shadow:inset 0 4px 5px #0006,0 0 0 3px #ffc93c}
+.mc-von .mc-loch,.mc-treffer .mc-loch{border-color:var(--accent);box-shadow:inset 0 4px 5px #0006,0 0 0 3px var(--accent)}
 .mc-ziel .mc-loch{border-color:#7ddc9a;box-shadow:inset 0 4px 5px #0006,0 0 0 3px #7ddc9a}
 .mc-found .mc-loch{border-color:#7ddc9a;box-shadow:inset 0 4px 5px #0006,0 0 0 3px #7ddc9a}
 .mc-found::after{content:"✓";position:absolute;right:6px;top:50%;margin-top:-13px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#d8f7e0;color:#0f4427;font:700 17px/1 var(--fun);animation:dotin .3s var(--soft)}
 .mc-tipp .mc-loch{animation:mc-wink .5s ease-in-out infinite alternate}
 @keyframes mc-wink{to{transform:scale(1.05)}}
 /* Schildchen: so viele Steine kommen dazu, ! = in Gefahr */
-.mc-tag{position:absolute;right:4px;top:50%;margin-top:-11px;min-width:26px;padding:4px 5px;border-radius:11px;background:#fff8ea;color:#17251f;font:600 14px/1 var(--fun);text-align:center;box-shadow:0 2px 0 #0005;animation:dotin .3s var(--soft)}
+.mc-tag{position:absolute;right:4px;top:50%;margin-top:-11px;min-width:26px;padding:4px 5px;border-radius:11px;background:#f8f4ea;color:#17251f;font:600 14px/1 var(--fun);text-align:center;box-shadow:0 4px 12px -4px #0009;animation:dotin .3s var(--soft)}
 .mc-op .mc-tag{right:auto;left:4px}
 .mc-ziel .mc-tag{background:#7ddc9a}
 .mc-achtung{background:#ff6f59;color:#17251f;font-size:17px}
 /* großer Ausruf: Extrazug, Fang, Schluss */
-.mc-ruf{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;margin:auto;width:max-content;height:max-content;padding:12px 24px 13px;border:3px solid #17251f;border-radius:22px;background:#ffc93c;color:#3a2500;font:500 16px/1.3 var(--fun);box-shadow:0 6px 0 #0006;pointer-events:none}
+.mc-ruf{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;margin:auto;width:max-content;height:max-content;padding:12px 24px 13px;border:0;border-radius:22px;background:var(--accent);color:var(--on-accent);font:500 16px/1.3 var(--fun);box-shadow:0 4px 12px -4px #0009;pointer-events:none}
 .mc-ruf b{font-size:28px;font-weight:600;line-height:1.15}
-.mc-ruf-op{background:#fff8ea;color:#17251f}
+.mc-ruf-op{background:#f8f4ea;color:#17251f}
 .mc-ruf-op b{font-size:22px}
 .mc-bild{width:84px;height:84px;overflow:visible}
 .fan .mc-bild:nth-child(1){transform:rotate(-12deg) translate(8px,14px)}.fan .mc-bild:nth-child(2){z-index:1;width:112px;height:112px}.fan .mc-bild:nth-child(3){transform:rotate(12deg) translate(-8px,14px)}

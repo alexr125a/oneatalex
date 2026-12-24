@@ -55,11 +55,12 @@ function confetti(el,big){
 
 /* ---------- Fliegende Karten ---------- */
 // Wo liegt gerade welche Karte? Vor dem Neuzeichnen merken …
-const spots=box=>new Map([...box.querySelectorAll('.pc[data-id]')].map(el=>[el.dataset.id,el.getBoundingClientRect()]));
+const spots=box=>new Map([...box.querySelectorAll('.pc[data-id]')].map(el=>{const r=el.getBoundingClientRect();r.off=el.classList.contains('off');return [el.dataset.id,r]}));
 /* … und danach jede Karte von der alten Stelle an ihre neue fliegen lassen.
    flip = Karte kommt verdeckt und dreht sich im Flug um. Ziel ist immer der normale Platz aus dem CSS. */
 function flyFrom(el,from,{ms=460,delay=0,flip=false,lift=0}={}){
   if(calm.matches||!from||!from.width)return;
+  if(from.off===false&&el.classList.contains('off'))el.animate([{opacity:0},{opacity:1}],{duration:220,pseudoElement:'::after'});   // Karte wird gesperrt: weich abdunkeln
   const to=el.getBoundingClientRect(), dx=from.left+from.width/2-to.left-to.width/2, dy=from.top+from.height/2-to.top-to.height/2;
   if(!flip&&Math.abs(dx)<3&&Math.abs(dy)<7)return;
   const s=from.width/to.width, tilt=lift?(dx>0?9:-9):0;
