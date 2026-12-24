@@ -31,11 +31,13 @@ const suitCls=s=>german(s)?'c-'+s:s==='H'||s==='D'?'red':'';
 const ico=s=>`<svg class="su ${suitCls(s)}" aria-hidden="true"><use href="#s-${s}"/></svg>`;
 const suitTxt=s=>`<b class="ct">${ico(s)}${SUIT_NAME[s]}</b>`;     // Farbe im Text
 const cardTxt=c=>`<b class="ct">${ico(c[0])}${cardName(c)}</b>`;     // Karte im Text
+// Schafkopf-Karten gibt es als bayerisches Bild (Ordner karten/) oder einfach (großer Buchstabe). Umschalten: „⋯“ im Übungsspiel
+const bildKarte=c=>german(c)&&store.schafkopf?.cards!=='einfach';
 // Eine Karte. o: {trump: Trumpf-Farbe oder Funktion „ist Trumpf?“ (→ Stern), cls, btn: antippbar, off: gedimmt}
 function card(c,o={}){
-  const r=c.slice(1), tr=typeof o.trump==='function'?o.trump(c):o.trump===c[0], tag=o.btn?'button':'span';
-  return `<${tag}${o.btn?` type="button" data-card="${c}"`:' role="img"'} data-id="${c}" class="pc ${suitCls(c[0])} ${o.cls||''}" aria-label="${cardName(c)}${tr?' (Trumpf)':''}">
-    <span class="r">${RANK_SHORT[r]||r}</span><svg aria-hidden="true"><use href="#s-${c[0]}"/></svg>${tr?'<i class="tr" aria-hidden="true">★</i>':''}</${tag}>`;
+  const r=c.slice(1), tr=typeof o.trump==='function'?o.trump(c):o.trump===c[0], tag=o.btn?'button':'span', bild=bildKarte(c);
+  return `<${tag}${o.btn?` type="button" data-card="${c}"`:' role="img"'} data-id="${c}" class="pc ${bild?'bild':''} ${suitCls(c[0])} ${o.cls||''}" aria-label="${cardName(c)}${tr?' (Trumpf)':''}">
+    ${bild?`<img src="karten/${c}.svg" alt="" draggable="false" decoding="sync">`:`<span class="r">${RANK_SHORT[r]||r}</span><svg aria-hidden="true"><use href="#s-${c[0]}"/></svg>`}${tr?'<i class="tr" aria-hidden="true">★</i>':''}</${tag}>`;
 }
 const back=(cls='')=>`<span class="pc back ${cls}" aria-hidden="true"></span>`;
 

@@ -1,7 +1,7 @@
 /* Schafkopf beibringen: Lektionen, Übungsspiel zu viert, Spickzettel.
    Regeln und Computer-Mitspieler stehen in schafkopf-regeln.js, der Lektions-Baukasten in lernen.js. */
 {
-const D=store.schafkopf=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,dealer:null,game:null},store.schafkopf);
+const D=store.schafkopf=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,dealer:null,cards:'bild',game:null},store.schafkopf);
 const K=Schafkopf, SAU={type:'sau'}, TR=c=>K.isTrump(SAU,c), NONE=()=>false;     // NONE = keine Sterne zeigen (sonst wäre die Lösung verraten)
 const NAME=['Du','Sepp','Resi','Vroni'], COLOR=['','#8fd19e','#f5a9c4','#ffb36b'];
 const FARBE=s=>suitTxt(s), SAUNAME={e:'die Alte',g:'die Blaue',s:'die Bumpl'};
@@ -84,7 +84,11 @@ function rules(){
 }
 
 /* ---------- Übungsspiel ---------- */
+// Alle Kartenbilder einmal vorladen, damit beim Austeilen nichts nachlädt
+const bilder=[];
+const ladeBilder=()=>{if(D.cards!=='einfach'&&!bilder.length)for(const c of K.DECK){const i=new Image();i.src=`karten/${c}.svg`;bilder.push(i)}};
 function game(){
+  ladeBilder();
   let g=D.game, timer=null, alive=true, tip=null, note='', busy=false, lastHead='';
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
   const G=()=>g.G||SAU, T=c=>K.isTrump(G(),c), mine=()=>!busy&&g.turn===0&&(g.phase==='bid'||g.phase==='play');
@@ -157,10 +161,10 @@ function game(){
       <div class="table tisch">${[1,2,3].map(seat).join('')}
         ${g.trick.map(x=>`<span class="slot p${x.p} ${x.p===w?'win':''}">${card(x.c,{trump:T})}</span>`).join('')}
         ${(g.phase==='bid'||g.phase==='pass')&&g.bids[0]?`<b class="says mine">${bidName(g.bids[0])}</b>`:''}</div>
-      ${coachHtml({mine:my||g.phase==='trick',tip:tip?.txt,note,head,txt:D.help||!my?txt:''})}
+      ${coachHtml({mine:my||g.phase==='trick',tip:tip?.txt,note,head,txt:!tip&&(D.help||!my)?txt:''})}
       ${acts(my)}
       <div class="hand-h"><span class="who">Deine Karten</span><span class="who">Deine Augen: <b>${g.pts[0]}</b></span></div>
-      <div class="hand acht" style="--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(D.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
+      <div class="hand acht ${D.cards!=='einfach'?'gross':''} ${g.hands[0].length<5?'eine':''}" style="--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(D.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
     // Karten bewegen: Hand wird ausgeteilt, Karten der anderen fliegen verdeckt von ihrem Platz herein
     const box=main.querySelector('.tisch').getBoundingClientRect(), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
     let n=0;
@@ -254,7 +258,12 @@ function game(){
     if(a==='again')return start();
     if(a==='rules')return rules();
     if(a==='order')return openDlg(`<div class="sheet-head"><h2>Wer schlägt wen?</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>${orderHtml(G())}<h3>Augen</h3><p>${AUGEN}</p>`);
-    if(a==='opts')return gameOpts({D,levels:[['leicht','Leicht'],['normal','Normal']],levelHint:'„Leicht“ macht absichtlich Fehler',redraw:()=>{if(!busy&&D.game){draw();step()}},start});
+    if(a==='opts'){
+      const redraw=()=>{if(!busy&&D.game){draw();step()}};
+      return gameOpts({D,levels:[['leicht','Leicht'],['normal','Normal']],levelHint:'„Leicht“ macht absichtlich Fehler',redraw,start,
+        extra:`<label class="set-row"><span>Kartenbild<small>„Einfach“ zeigt nur Buchstabe und Farbe</small></span><select id="oCards"><option value="bild">Bayerisch</option><option value="einfach">Einfach</option></select></label>`,
+        bind(){$('oCards').value=D.cards;$('oCards').onchange=e=>{D.cards=e.target.value;save();redraw()}}});
+    }
     if(a==='next')return next();
     if(c){const id=c.dataset.card;if(mine()&&g.phase==='play'&&K.legal(g).includes(id))doPlay(id);else refuse(id,c);return}
     if(!mine())return;

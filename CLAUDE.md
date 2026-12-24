@@ -93,7 +93,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
 
 ## Alex’ Spielebeibringer (`spiele/`)
-- Spiele spielerisch lernen, für **komplette Anfänger**. Name vorläufig. Spiele: **Durak**, **Schach**, **Schafkopf**
+- Spiele spielerisch lernen, für **komplette Anfänger**. Name vorläufig. Spiele: **Durak**, **Schach**, **Schafkopf**, **Dame**
 - Aufbau: `app.js` = Rahmen (Speichern, Seitenwechsel, Karten zeichnen, Fenster), `effekte.js` = Figuren + Animationen, `lernen.js` = Baukasten (Lernpfad, Lektionen, Coach-Sprechblase, Einstellungen, Schluss-Seite).
   Pro Spiel zwei Dateien: `<spiel>-regeln.js` (nur Regeln + Computer, keine Anzeige, einzeln testbar) und `<spiel>.js` (Lektionen, Übungsspiel, Spickzettel)
 - **Neues Spiel**: beide Dateien anlegen (Vorbild Durak), am Ende `addGame({id,name,text,icon,...course({...})})`, in `spiele/index.html` einbinden, in `sw.js` ergänzen
@@ -106,6 +106,11 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Durak**: Grundversion zu zweit (36 Karten, ohne „Schieben“)
 - **Schach**: alle Regeln (Rochade, en passant, Umwandlung, Patt, 50 Züge, Wiederholung); Züge geprüft mit `Schach.perft` (Startstellung Tiefe 4 = 197281). Stufen Leicht/Mittel/Schwer, „Zug zurück“, Warnung bei bedrohten Figuren, Farbe wählbar
 - **Schafkopf**: zu viert (Sepp, Resi, Vroni), lange Karte (32), Sauspiel mit Rufsau-Regeln (suchen, nicht abwerfen, davonlaufen ab 4), Wenz, Farbsolo. Vereinfacht: jeder sagt genau einmal an, sagen alle „Weiter“, wird neu gegeben; kein Ramsch, kein Geld. Computer sagen mutiger an (`bidAdvice(hand, true)`), als Karlo rät
+- **Schafkopf-Karten**: `spiele/karten/<karte>.svg` (32 eigene Zeichnungen im bayerischen Stil, z. B. `eO.svg`, `sA.svg`, `hZ.svg`), keine fremden Kartenbilder verwenden (Rechte). Umschaltbar unter „⋯“: `schafkopf.cards` = `bild` / `einfach`.
+  In der Hand 4 pro Reihe, nur die obere Hälfte sichtbar (`.hand.acht.gross`); Trumpf-Stern als Knopf an der Ecke
+- **Dame**: 8x8, 12 Steine, Weiß beginnt. Schlagzwang mit freier Wahl, Steine schlagen nur vorwärts, Dame zieht beliebig weit und landet direkt hinter dem geschlagenen Stein; geschlagene Steine verschwinden erst am Zugende; Umwandlung beendet den Zug.
+  Unentschieden: 3x gleiche Stellung, 25 Züge je Seite nur mit Damen ohne Schlagen, 1 Dame gegen 1 Dame (außer auf a1/h8). Geprüft mit `Dame.perft` (Startstellung Tiefe 7 = 179740).
+  Gespeichert wird nur die Zugliste („c3-d4“, „c3xe5xg7“). Lektions-Schritte zusätzlich `move`, `squares`, `men`. Brett-Optik von den Schach-Klassen, Eigenes beginnt mit `dm-`
 - Computer schauen nie in fremde Karten
 - Daten (`spiele-v1`): pro Spiel `{done:{lektion:true}, help, level, played, …, game}`; laufendes Spiel wird gespeichert (Durak/Schafkopf ganzer Stand, Schach nur die Zugliste)
 - CSS-Klassen gelten für alle Spiele gemeinsam: vor neuen Namen prüfen, ob es sie schon gibt (z. B. `ghost` = Knopf)

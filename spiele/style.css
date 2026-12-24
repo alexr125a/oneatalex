@@ -277,6 +277,19 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .mini{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.mini .pc{--w:36px}
 .promo .opt .pc{--w:50px}.promo .opt>.su{width:40px;height:40px;margin:0}.promo small{color:var(--accent-ink);font-size:13px}
 
+/* Bayerisches Kartenbild: Zeichnungen aus karten/, etwas höher als die einfachen Karten */
+.pc.bild{height:calc(var(--w) * 1.7);border-radius:calc(var(--w) * .08);background:#fbf4e1}
+.pc.bild img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover;object-position:top;pointer-events:none}
+/* Trumpf-Stern: hängt unten links über die Ecke hinaus, damit er kein Farbzeichen verdeckt */
+.pc.bild .tr{top:auto;right:auto;left:-5px;bottom:-5px;display:grid;place-items:center;width:18px;height:18px;border:2px solid #fbf4e1;border-radius:50%;background:#e25d00;color:#fff;font-size:10px}
+.slot .pc.bild{--w:48px}
+/* Hand: 4 Karten pro Reihe. Zu sehen ist die obere Hälfte, wie bei Karten, die man aufgefächert hält */
+#oCards{flex:none;width:136px}
+#main>.hand.acht.gross{grid-template-columns:repeat(4,1fr);gap:9px 7px}
+#main>.hand.acht.gross .pc{--w:100%;width:100%;aspect-ratio:1/.76}
+#main>.hand.acht.gross.eine .pc{aspect-ratio:1/1.25}
+#main>.hand.acht.gross .tr{left:auto;right:4px;bottom:4px;width:20px;height:20px;font-size:11px}
+
 /* Fenster: fährt am Handy von unten herein */
 .sheet{width:min(520px,100%);max-width:none;max-height:min(86vh,760px);margin:auto auto 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:620px){.sheet{margin:auto;border-radius:22px}}
@@ -296,3 +309,20 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 @view-transition{navigation:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+
+/* ---------- Dame (dame.js) ---------- Brett, Punkte und Rahmen kommen vom Schach-Brett oben, hier nur das Besondere */
+.dm-rim{fill:none;stroke:#17251f38;stroke-width:1.600px}
+.b .dm-rim{stroke:#fff3d040}
+.dm-crown{fill:#ffc93c;stroke:#17251f;stroke-width:2.200px;stroke-linejoin:round;transform-box:fill-box;transform-origin:center}
+/* muss schlagen: gelber Ring, der sanft pulsiert */
+.dm-must::before{content:"";position:absolute;inset:2px;border:4px solid #ffc93c;border-radius:12px;animation:dm-puls .8s ease-in-out infinite alternate}
+@keyframes dm-puls{from{opacity:1}to{opacity:.45}}
+/* Zielfeld, auf dem man geschlagen wird */
+.sq.dm-risk::before{content:"";position:absolute;inset:3px;border:3px dashed #ff6f59;border-radius:10px}
+.sq.dm-risk::after{background:#e2483b}
+/* schon übersprungen, liegt aber bis zum Ende des Zuges noch da */
+.dm-out .fig{opacity:.35}
+/* geschlagene Steine: die Scheiben sind breiter als Schachfiguren, deshalb rechts etwas Luft */
+.dm-lost{padding-right:6px}
+/* Tipp: heller Rahmen, weil hier alle Felder ohnehin grün sind */
+.dm-tipp::before{content:"";position:absolute;inset:2px;border:3px solid #fff8ea;border-radius:10px}
