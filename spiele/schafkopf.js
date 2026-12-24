@@ -87,9 +87,9 @@ function rules(){
 // Alle Kartenbilder einmal vorladen, damit beim Austeilen nichts nachlädt
 const bilder=[];
 const ladeBilder=()=>{if(D.cards!=='einfach'&&!bilder.length)for(const c of K.DECK){const i=new Image();i.src=`karten/${c}.svg`;bilder.push(i)}};
-function game(){
+function game(P){                                     // P: siehe Kopf von lernen.js
   ladeBilder();
-  let g=D.game, timer=null, alive=true, tip=null, note='', busy=false, lastHead='';
+  let g=P.game, timer=null, alive=true, tip=null, note='', busy=false, lastHead='';
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
   const G=()=>g.G||SAU, T=c=>K.isTrump(G(),c), mine=()=>!busy&&g.turn===0&&(g.phase==='bid'||g.phase==='play');
   const names=a=>a.map(p=>p?NAME[p]:'du').sort((x,y)=>(x==='du')-(y==='du')).join(', ').replace(/, ([^,]*)$/,' und $1');
@@ -99,8 +99,8 @@ function game(){
 
   function start(){
     clearTimeout(timer);
-    D.dealer=D.dealer===null?3:(D.dealer+1)%4;                       // beim ersten Spiel bist du gleich vorne dran
-    g=D.game=K.create(D.dealer);save();tip=null;busy=false;lastHead='';
+    P.dealer=P.dealer===null?3:(P.dealer+1)%4;                       // beim ersten Spiel bist du gleich vorne dran
+    g=P.game=K.create(P.dealer);save();tip=null;busy=false;lastHead='';
     note=g.lead?`${NAME[g.lead]} sitzt links vom Geber und fängt an.`:'Du sitzt links vom Geber und fängst an.';
     draw(true);step(1100);
   }
@@ -149,10 +149,10 @@ function game(){
     if(g.phase==='trick')return '<button type="button" class="btn wide" data-act="next">Weiter</button>';
     if(g.phase==='pass')return '<button type="button" class="btn wide" data-act="again">Neu geben</button>';
     if(g.phase==='bid'){
-      const a=my&&D.help?advice().type:'x', b=(t,n)=>`<button type="button" class="btn ${a===t?'':'ghost'}" data-bid="${t||''}" ${my&&(!t||K.canBid(g,t))?'':'disabled'}>${n}</button>`;
+      const a=my&&P.help?advice().type:'x', b=(t,n)=>`<button type="button" class="btn ${a===t?'':'ghost'}" data-bid="${t||''}" ${my&&(!t||K.canBid(g,t))?'':'disabled'}>${n}</button>`;
       return `<div class="acts vier">${b(null,'Weiter')}${b('sau','Sauspiel')}${b('wenz','Wenz')}${b('solo','Solo')}</div>`;
     }
-    return `<div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="order">★ Reihenfolge</button></div>`;
+    return `<div class="acts ${P.real?'eins':''}">${P.real?'':`<button type="button" class="btn ghost" data-act="tip" ${my?'':'disabled'}>💡 Tipp</button>`}<button type="button" class="btn ghost" data-act="order">★ Reihenfolge</button></div>`;
   }
   function draw(first){
     const old=first?new Map():spots(main), my=mine(), l=my&&g.phase==='play'?K.legal(g):[], [head,txt]=coach();
@@ -161,10 +161,10 @@ function game(){
       <div class="table tisch">${[1,2,3].map(seat).join('')}
         ${g.trick.map(x=>`<span class="slot p${x.p} ${x.p===w?'win':''}">${card(x.c,{trump:T})}</span>`).join('')}
         ${(g.phase==='bid'||g.phase==='pass')&&g.bids[0]?`<b class="says mine">${bidName(g.bids[0])}</b>`:''}</div>
-      ${coachHtml({mine:my||g.phase==='trick',tip:tip?.txt,note,head,txt:!tip&&(D.help||!my)?txt:''})}
+      ${coachHtml({real:P.real&&P.level,mine:my||g.phase==='trick',tip:tip?.txt,note:P.real&&g.phase==='trick'?txt:note,head,txt:!tip&&(P.help||!my)?txt:''})}
       ${acts(my)}
       <div class="hand-h"><span class="who">Deine Karten</span><span class="who">Deine Augen: <b>${g.pts[0]}</b></span></div>
-      <div class="hand acht ${D.cards!=='einfach'?'gross':''}" style="--k:${g.hands[0].length};--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(D.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
+      <div class="hand acht ${D.cards!=='einfach'?'gross':''}" style="--k:${g.hands[0].length};--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(P.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
     // Karten bewegen: Hand wird ausgeteilt, Karten der anderen fliegen verdeckt von ihrem Platz herein
     const box=main.querySelector('.tisch').getBoundingClientRect(), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
     let n=0;
@@ -214,19 +214,19 @@ function game(){
   // Wer ist dran? Computer warten kurz, damit man mitkommt
   function step(extra=0){
     if(g.phase==='bid'&&g.turn)later(()=>{const a=K.bidAdvice(g.hands[g.turn],true);doBid(a.type&&K.canBid(g,a.type)?{type:a.type,suit:a.suit}:null)},1100+extra);
-    else if(g.phase==='play'&&g.turn)later(()=>doPlay(K.computer(g,D.level)),1150+extra);
-    else if(g.phase==='trick'&&!D.help)later(next,2200);              // ohne Coach geht es von allein weiter
+    else if(g.phase==='play'&&g.turn)later(()=>doPlay(K.computer(g,P.level)),1150+extra);
+    else if(g.phase==='trick'&&!P.help)later(next,2200);              // ohne Coach geht es von allein weiter
   }
 
   function finish(){
     const r=K.result(g), me=K.team(g,0), won=me===r.win, S=r.players;
-    D.game=null;D.played++;if(won)D.won++;save();lastHead='';
+    zaehle(P,won?1:-1);lastHead='';
     const other=[0,1,2,3].filter(p=>!S.includes(p));
     const extra=r.schwarz?`Die ${r.win?'Gegner sind':'Spieler sind'} sogar <b>schwarz</b>: kein einziger Stich!`:r.schneider?`Die ${r.win?'Gegner sind':'Spieler sind'} sogar <b>Schneider</b>!`:'';
     endScreen('schafkopf',{win:won,pics:karlo(won?'cheer':'sad')+robo(false,false,COLOR[(me?S:other).find(p=>p)??1]),
       title:won?'Gewonnen!':'Diesmal leider nicht',
       text:`${gameName(g.G)}<br><b>${r.pts} Augen</b> für die Spieler (${names(S)}),<br><b>${120-r.pts} Augen</b> für die Gegner (${names(other)}).${extra?`<br>${extra}`:''}`,
-      hint:won?'':me?'Die Spieler brauchen mindestens 61 Augen. Zieh früh Trümpfe und lass dir von deinem Partner Augen schmieren.':'Als Gegner hilft es, die Rufsau früh zu suchen und Trümpfe für fette Stiche aufzuheben.'});
+      hint:won?'':me?'Die Spieler brauchen mindestens 61 Augen. Zieh früh Trümpfe und lass dir von deinem Partner Augen schmieren.':'Als Gegner hilft es, die Rufsau früh zu suchen und Trümpfe für fette Stiche aufzuheben.'},P);
   }
 
   const WHY={only:c=>`Du hast keine Wahl: Nur ${c} ist erlaubt.`,topTrump:c=>`Spiel ${c}. Das ist der höchste Trumpf, der noch im Spiel ist. Der Stich ist dir sicher.`,drawTrump:c=>`Spiel ${c}. So ziehst du den Gegnern die Trümpfe.`,
@@ -258,7 +258,7 @@ function game(){
     const h=g.hands[0], a=K.bidAdvice(h), l=type==='sau'?K.callable(h):[...K.SUITS];
     openDlg(`<div class="sheet-head"><h2>${type==='sau'?'Welche Sau rufst du?':'Welche Farbe wird Trumpf?'}</h2><button type="button" class="btn ghost" data-close>Zurück</button></div>
       <p>${type==='sau'?'Wer sie hat, ist dein Partner. Am besten eine Farbe, von der du nur wenige Karten hast.':'Ober und Unter sind sowieso Trumpf. Nimm die Farbe, von der du am meisten hast.'}</p>
-      <div class="promo">${l.map(s=>`<button type="button" class="opt" data-suit="${s}">${type==='sau'?card(s+'A'):ico(s)}${type==='sau'?SAUNAME[s].replace(/^d/,'D'):SUIT_NAME[s]}${a.type===type&&a.suit===s&&D.help?'<small>Karlos Tipp</small>':''}</button>`).join('')}</div>`);
+      <div class="promo">${l.map(s=>`<button type="button" class="opt" data-suit="${s}">${type==='sau'?card(s+'A'):ico(s)}${type==='sau'?SAUNAME[s].replace(/^d/,'D'):SUIT_NAME[s]}${a.type===type&&a.suit===s&&P.help?'<small>Karlos Tipp</small>':''}</button>`).join('')}</div>`);
     $('dlg').querySelectorAll('[data-suit]').forEach(b=>b.onclick=()=>{closeDlg();if(mine()&&g.phase==='bid')doBid({type,suit:b.dataset.suit})});
   }
 
@@ -268,8 +268,8 @@ function game(){
     if(a==='rules')return rules();
     if(a==='order')return openDlg(`<div class="sheet-head"><h2>Wer schlägt wen?</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>${orderHtml(G())}<h3>Augen</h3><p>${AUGEN}</p>`);
     if(a==='opts'){
-      const redraw=()=>{if(!busy&&D.game){draw();step()}};
-      return gameOpts({D,levels:[['leicht','Leicht'],['normal','Normal']],levelHint:'„Leicht“ macht absichtlich Fehler',redraw,start,
+      const redraw=()=>{if(!busy&&P.game){draw();step()}};
+      return gameOpts({D:P,levelHint:'„Leicht“ macht absichtlich Fehler',redraw,start,
         extra:`<label class="set-row"><span>Kartenbild<small>„Einfach“ zeigt nur Buchstabe und Farbe</small></span><select id="oCards"><option value="bild">Bayerisch</option><option value="einfach">Einfach</option></select></label>`,
         bind(){$('oCards').value=D.cards;$('oCards').onchange=e=>{D.cards=e.target.value;save();redraw()}}});
     }
@@ -295,5 +295,6 @@ function game(){
 addGame({id:'schafkopf',name:'Schafkopf',text:'Bayerns Kultspiel: zu viert, mit heimlichem Partner.',
   icon:'<svg viewBox="0 0 24 24" fill="currentColor"><use href="#s-e"/></svg>',
   ...course({id:'schafkopf',name:'Schafkopf',D,lessons:LESSONS,trump:TR,hero:card('gA')+card('eO')+card('sU'),intro:'Der bayerische Klassiker zu viert. In etwa 10 Minuten kannst du mitspielen.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game})});
+    score:()=>`${D.won}-mal gewonnen`,rules,game,begonnen:g=>!!g.G,
+    stufen:{leicht:'Alle drei machen oft Fehler, auch dein Partner.',mittel:'Alle drei spielen nach den üblichen Faustregeln.',schwer:'Alle drei merken sich jede Karte und rechnen voraus.'},fair:'Fair gespielt: Keiner schaut in fremde Karten. Am Ende gehört aber immer Glück dazu.'})});
 }

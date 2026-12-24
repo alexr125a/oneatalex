@@ -198,8 +198,8 @@ function rules(){
 }
 
 /* ---------- Übungsspiel ---------- */
-function game(){
-  let g=D.game, s, seen, last, sel=null, path=[], tip=null, note='', timer=null, alive=true, over=false, lastHead='';
+function game(P){                                     // P: siehe Kopf von lernen.js
+  let g=P.game, s, seen, last, sel=null, path=[], tip=null, note='', timer=null, alive=true, over=false, lastHead='';
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
   const me=()=>g.me==='w'?1:-1, mine=()=>!over&&s.w===me();
   // Gespeichert werden nur die Züge – die Stellung wird daraus nachgespielt
@@ -212,12 +212,12 @@ function game(){
   }
   function start(){
     clearTimeout(timer);
-    g=D.game={moves:[],me:D.me};save();over=false;sel=tip=null;path=[];lastHead='';replay();
+    g=P.game={moves:[],me:P.me==='z'?Math.random()<.5?'w':'b':P.me};save();over=false;sel=tip=null;path=[];lastHead='';replay();
     note=g.me==='w'?'Du spielst Weiß und fängst an.':'Du spielst Schwarz. Der Computer fängt an.';
     draw();main.querySelectorAll('.brett .fig').forEach((el,i)=>anim(el,[{transform:'translateY(-60px) scale(.6)',opacity:0},{transform:'translateY(0) scale(1.15,.85)',opacity:1,offset:.7},{}],460,i*18));step(700);
   }
   // Gefährliche Zielfelder des gewählten Steins (dort verlierst du etwas)
-  const risks=()=>sel===null||!D.help?[]:options(s,sel,path).filter(m=>m.p.length===path.length+1&&S.risky(s,m)).map(m=>m.t);
+  const risks=()=>sel===null||!P.help?[]:options(s,sel,path).filter(m=>m.p.length===path.length+1&&S.risky(s,m)).map(m=>m.t);
   const musts=()=>[...new Set(S.jumps(s).map(m=>m.f))];
 
   function coach(){
@@ -235,12 +235,12 @@ function game(){
   // Geschlagene Steine der Farbe c
   const lost=c=>piece(c>0?'w':'b').repeat(12-S.count(s,c));
   function draw(){
-    const my=mine(), v=look(s,sel,path), [head,txt]=coach(), free=my&&D.help&&sel===null;
-    main.innerHTML=`<div class="g-top"><div class="opp">${robo(!my&&!over)}<span class="lost dm-lost">${lost(me())}</span></div>${toolsHtml}</div>
+    const my=mine(), v=look(s,sel,path), [head,txt]=coach(), free=my&&P.help&&sel===null;
+    main.innerHTML=`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="lost dm-lost">${lost(me())}</span></div>${toolsHtml}</div>
       ${board(v.s,{...v,live:1,flip:me()<0,risk:risks(),last:last&&[last.f,...last.p],must:free?musts():[],warn:free&&!musts().length?S.danger(s,me()):[],tip:tip&&[tip.m.f,...tip.m.p]})}
       <div class="lost mine dm-lost">${lost(-me())}</div>
-      ${coachHtml({mine:my,tip:tip?.txt,note,head:D.help||!my||path.length?head:'Du bist dran',txt:!tip&&(D.help||!my)?txt:''})}
-      <div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my&&!path.length?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="undo" ${my&&(path.length||g.moves.length>1)?'':'disabled'}>↩ Zug zurück</button></div>`;
+      ${coachHtml({real:P.real&&P.level,mine:my,tip:tip?.txt,note,head:P.help||!my||path.length?head:'Du bist dran',txt:!tip&&(P.help||!my)?txt:''})}
+      ${P.real?path.length?'<div class="acts eins"><button type="button" class="btn ghost" data-act="undo">↩ Sprung neu wählen</button></div>':'':`<div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my&&!path.length?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="undo" ${my&&(path.length||g.moves.length>1)?'':'disabled'}>↩ Zug zurück</button></div>`}`;
     if(head!==lastHead){pop(main.querySelector('.bubble'));lastHead=head}
     if(tip)hopSmall(main.querySelector('.karlo'),true);
   }
@@ -251,19 +251,19 @@ function game(){
     g.moves.push(S.id(m));s=S.make(s,m);seen.push(S.key(s));last=m;sel=tip=null;path=[];
     note=his?`${n?`Der Computer schlägt ${n===1?dein(b.b[m.x[0]]):n+' deiner Steine'}`:`Computer: ${what(b.b[m.f])} nach ${S.nm(m.t)}`}${m.pr?' und bekommt eine Dame':''}.`:'';
     const end=S.status(s,seen), won=(end==='weg'||end==='fest')&&!his;
-    if(end){over=true;D.game=null;D.played++;if(won)D.won++}
-    save();draw();slide(main,from,way,{gone:m.x.map(x=>[x,b.b[x]]),crown:m.pr});
+    if(end){over=true;zaehle(P,won?1:end==='weg'||end==='fest'?-1:0)}else save();
+    draw();slide(main,from,way,{gone:m.x.map(x=>[x,b.b[x]]),crown:m.pr});
     const ms=calm.matches?0:way.length*HOP;
     if(!his&&(n||m.pr)&&!end)setTimeout(()=>alive&&at(main,m.t)&&confetti(at(main,m.t)),ms);
     if(end)later(()=>finish(end,won),calm.matches?300:1300+ms);else step();
   }
-  function step(extra=0){if(!over&&s.w!==me())later(()=>move(S.computer(s,D.level,seen)),900+extra)}
+  function step(extra=0){if(!over&&s.w!==me())later(()=>move(S.computer(s,P.level,seen)),900+extra)}
 
   function finish(end,won){
     const draw=!['weg','fest'].includes(end), stuck=end==='fest';
-    endScreen('dame',won?{pics:karlo('cheer')+robo(false,true),title:'Du hast gewonnen!',text:stuck?'Der Computer kann keinen Stein mehr bewegen. Clever eingesperrt!':'Du hast alle Steine des Computers geschlagen. Fantastisch!',win:true}
+    endScreen('dame',won?{pics:karlo('cheer')+robo(false,true,roboCol(P)),title:'Du hast gewonnen!',text:stuck?'Der Computer kann keinen Stein mehr bewegen. Clever eingesperrt!':'Du hast alle Steine des Computers geschlagen. Fantastisch!',win:true}
       :!draw?{pics:karlo('sad')+robo(),title:'Diesmal verloren',text:stuck?'Deine Steine stecken alle fest. Damit gewinnt der Computer.':'Der Computer hat alle deine Steine geschlagen. Aus jeder verlorenen Partie lernt man etwas.',hint:'Tipp: Schau vor jedem Zug, ob der Gegner danach über deinen Stein springen kann.'}
-      :{pics:karlo('happy')+robo(),title:'Unentschieden!',text:{damen:'Jeder hat nur noch eine Dame, und keine kann die andere fangen.',ruhe:'25 Züge lang sind nur Damen gezogen, und niemand hat geschlagen.',wiederholung:'Dreimal dieselbe Stellung, das zählt als Unentschieden.'}[end]});
+      :{pics:karlo('happy')+robo(),title:'Unentschieden!',text:{damen:'Jeder hat nur noch eine Dame, und keine kann die andere fangen.',ruhe:'25 Züge lang sind nur Damen gezogen, und niemand hat geschlagen.',wiederholung:'Dreimal dieselbe Stellung, das zählt als Unentschieden.'}[end]},P);
   }
 
   // Tipp: guten Zug suchen und in einfachen Worten begründen
@@ -283,9 +283,9 @@ function game(){
     sel=tip=null;path=[];draw();
   }
   function opts(){
-    gameOpts({D,levels:[['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']],levelHint:'„Leicht“ übersieht absichtlich vieles',redraw:()=>{if(!over)draw()},start,
-      extra:'<label class="set-row"><span>Deine Farbe<small>gilt ab dem nächsten Spiel</small></span><select id="oMe"><option value="w">Weiß</option><option value="b">Schwarz</option></select></label>',
-      bind(){$('oMe').value=D.me;$('oMe').onchange=e=>{D.me=e.target.value;save()}}});
+    gameOpts({D:P,levelHint:'„Leicht“ übersieht absichtlich vieles',redraw:()=>{if(!over)draw()},start,
+      extra:P.real?'':'<label class="set-row"><span>Deine Farbe<small>gilt ab dem nächsten Spiel</small></span><select id="oMe"><option value="w">Weiß</option><option value="b">Schwarz</option></select></label>',
+      bind(){if(P.real)return;$('oMe').value=D.me;$('oMe').onchange=e=>{D.me=e.target.value;save()}}});
   }
   main.onclick=e=>{
     const a=e.target.closest('[data-act]')?.dataset.act, q=e.target.closest('.brett [data-sq]');
@@ -316,5 +316,6 @@ function game(){
 addGame({id:'dame',name:'Dame',text:'Überspring deine Gegner und hol dir die Krone.',
   icon:'<svg viewBox="0 0 48 48"><g fill="currentColor"><path d="M13 19 8 4l9.500 6L24 1l6.500 9L40 4l-5 15q-11 4-22 0Z"/><path d="M4 26c6 8 34 8 40 0v7c0 7-9 12-20 12S4 40 4 33Z"/></g></svg>',
   ...course({id:'dame',name:'Dame',D,lessons:LESSONS,hero:piece('w')+piece('W')+piece('b'),intro:'Schnell gelernt und voller Fallen. In etwa 10 Minuten kennst du alle Regeln.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds})});
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,begonnen:g=>g.moves.length>1,
+    stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Fallen, macht aber noch Fehler.',schwer:'Rechnet viele Züge voraus und stellt selbst Fallen.'}})});
 }

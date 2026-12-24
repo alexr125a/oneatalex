@@ -25,7 +25,7 @@ const Schafkopf=(()=>{
   function create(dealer=Math.floor(Math.random()*4)){
     const d=shuffle([...DECK]), lead=(dealer+1)%4;
     return {hands:[0,1,2,3].map(p=>d.slice(p*8,p*8+8)),dealer,lead,turn:lead,phase:'bid',bids:[null,null,null,null],G:null,partner:null,
-      trick:[],tricks:0,pts:[0,0,0,0],won:[0,0,0,0],played:[],led:'',sought:false,sauOut:false};
+      trick:[],tricks:0,pts:[0,0,0,0],won:[0,0,0,0],played:[],leer:['','','',''],led:'',sought:false,sauOut:false};
   }
 
   /* ---------- Ansagen ---------- */
@@ -71,7 +71,8 @@ const Schafkopf=(()=>{
   }
   function play(g,c){
     if(g.phase!=='play'||!legal(g).includes(c))return false;
-    const p=g.turn;
+    const p=g.turn, led=g.trick.length?suitOf(g.G,g.trick[0].c):null;
+    if(led&&suitOf(g.G,c)!==led&&g.leer)g.leer[p]+=led;                    // nicht bedient: Das merkt sich jeder am Tisch
     g.hands[p]=g.hands[p].filter(x=>x!==c);g.trick.push({p,c});g.played.push(c);
     if(c===rufsau(g))g.sauOut=true;
     if(g.trick.length===4)g.phase='trick';else g.turn=(p+1)%4;
@@ -167,8 +168,38 @@ const Schafkopf=(()=>{
     }
     return {card:cheap[0],why:fr===true?'unsure':'lowFollow'};
   }
-  function computer(g,level){
-    if(level==='leicht'&&Math.random()<.25){const l=legal(g);return l[Math.floor(Math.random()*l.length)]}
+  /* ---------- Stufe „schwer“ ----------
+     Schummelt nicht: Unbekannte Karten werden zufällig auf die anderen verteilt (passend zu allem, was man am Tisch gesehen hat),
+     dann wird die Runde im Kopf zu Ende gespielt. Das passiert viele Male, die im Schnitt beste Karte gewinnt. */
+  function guess(g,p){
+    const G=g.G, R=rufsau(g), rest=DECK.filter(c=>!g.played.includes(c)&&!g.hands[p].includes(c)), others=[0,1,2,3].filter(q=>q!==p);
+    const can=(q,c)=>!g.leer[q].includes(suitOf(G,c))&&!(c===R&&q===G.by);
+    for(let k=0;;k++){
+      const hands=[[],[],[],[]], free=q=>g.hands[q].length-hands[q].length;hands[p]=[...g.hands[p]];
+      const ok=shuffle([...rest]).map(c=>[c,others.filter(q=>k>30||can(q,c))]).sort((a,b)=>a[1].length-b[1].length).every(([c,l])=>{
+        const slots=l.flatMap(q=>Array(free(q)).fill(q));if(!slots.length)return false;
+        hands[slots[Math.floor(Math.random()*slots.length)]].push(c);return true});
+      if(ok)return {...g,hands,partner:R&&rest.includes(R)?hands.findIndex(h=>h.includes(R)):g.partner};
+    }
+  }
+  function think(g,ms){
+    const l=legal(g), p=g.turn, good=advise(g).card;
+    if(l.length<2||!g.leer)return good;
+    const sum=l.map(c=>c===good?.01:0), stop=performance.now()+ms;
+    do{
+      const s=guess(g,p);
+      l.forEach((c,i)=>{
+        const n={...s,hands:s.hands.map(h=>[...h]),trick:[...s.trick],played:[...s.played],pts:[...s.pts],won:[...s.won],leer:null};
+        play(n,c);
+        while(n.phase!=='end')if(n.phase==='trick')collect(n);else play(n,advise(n).card);
+        const r=result(n), me=team(n,p);sum[i]+=(me===r.win?1:0)+(me?r.pts:120-r.pts)/300;
+      });
+    }while(performance.now()<stop);
+    return l[sum.indexOf(Math.max(...sum))];
+  }
+  function computer(g,level,ms=200){
+    if(level==='schwer')return think(g,ms);
+    if(level==='leicht'&&Math.random()<.5){const l=legal(g);return l[Math.floor(Math.random()*l.length)]}
     return advise(g).card;
   }
   return {SUITS,DECK,PTS,RANG,val,isTrump,suitOf,power,beats,winner,create,callable,canBid,bestBid,bid,legal,whyNot,play,collect,trickPts,team,result,friend,rufsau,bidAdvice,advise,computer};

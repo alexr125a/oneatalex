@@ -11,10 +11,11 @@ const Durak=(()=>{
   function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
   /* Neues Spiel. deck[0] ist die unterste Karte = der offene Trumpf, gezogen wird von hinten.
-     phase: 'attack' (Angreifer ist dran) · 'defend' (Verteidiger ist dran). taking = Verteidiger nimmt auf */
+     phase: 'attack' (Angreifer ist dran) · 'defend' (Verteidiger ist dran). taking = Verteidiger nimmt auf
+     gone = Karten, die aus dem Spiel sind · known = Karten, von denen jeder weiß, dass Spieler 0/1 sie hat (z. B. aufgenommen) */
   function create(){
     const deck=shuffle(SUITS.flatMap(s=>[6,7,8,9,10,11,12,13,14].map(r=>s+r)));
-    const g={deck,trumpCard:deck[0],trump:suit(deck[0]),hands:[[],[]],table:[],attacker:0,phase:'attack',taking:false,out:0,limit:6,over:false,loser:null};
+    const g={deck,trumpCard:deck[0],trump:suit(deck[0]),hands:[[],[]],table:[],attacker:0,phase:'attack',taking:false,out:0,gone:[],known:[[],[]],limit:6,over:false,loser:null};
     for(let i=0;i<6;i++)for(const p of [0,1])g.hands[p].push(deck.pop());
     // Wer den niedrigsten Trumpf hat, fängt an. Hat keiner einen, fängst du an.
     const low=g.hands.map(h=>Math.min(99,...h.filter(c=>suit(c)===g.trump).map(rank)));
@@ -48,6 +49,7 @@ const Durak=(()=>{
       if(!g.taking)g.phase='defend';                          // nimmt der andere schon auf, darf man einfach weiter nachlegen
     }else{open(g).d=c;g.phase='attack'}
     g.hands[p]=g.hands[p].filter(x=>x!==c);
+    if(g.known)g.known[p]=g.known[p].filter(x=>x!==c);
     return true;
   }
   function take(g){
@@ -60,9 +62,9 @@ const Durak=(()=>{
   function done(g){
     if(!canDone(g))return null;
     const cards=g.table.flatMap(t=>t.d?[t.a,t.d]:[t.a]), a=g.attacker, d=defender(g), took=g.taking;
-    if(took)g.hands[d].push(...cards);else g.out+=cards.length;
+    if(took){g.hands[d].push(...cards);if(g.known)g.known[d].push(...cards)}else{g.out+=cards.length;if(g.gone)g.gone.push(...cards)}
     g.table=[];g.taking=false;
-    for(const p of [a,d])while(g.hands[p].length<6&&g.deck.length)g.hands[p].push(g.deck.pop());
+    for(const p of [a,d])while(g.hands[p].length<6&&g.deck.length){const c=g.deck.pop();g.hands[p].push(c);if(!g.deck.length&&g.known)g.known[p].push(c)}   // die letzte Karte ist der offene Trumpf
     if(!took)g.attacker=d;
     if(!g.deck.length&&g.hands.some(h=>!h.length)){
       g.over=true;
@@ -87,8 +89,54 @@ const Durak=(()=>{
     if(early&&g.taking&&rank(c)>=12)return {act:'done',why:'keep'};
     return {act:'play',card:c,why:g.taking?'giveMore':'pressure'};
   }
-  // Zug des Computers. „leicht“ macht öfter mal einen unüberlegten (aber erlaubten) Zug
-  function computer(g,level){
+  /* ---------- Stufe „schwer“ ----------
+     Der Computer schummelt nicht: Er merkt sich nur, was jeder am Tisch sehen konnte. Die unbekannten Karten verteilt er
+     zufällig, spielt die Runde im Kopf viele Male zu Ende und nimmt den Zug, der am häufigsten gut ausgeht.
+     Ist der Stapel leer, kann er sich deine Karten ausrechnen (alles, was noch fehlt) und rechnet genau durch. */
+  const ALL=SUITS.flatMap(s=>[6,7,8,9,10,11,12,13,14].map(r=>s+r));
+  const moves=g=>[...legal(g).map(card=>({act:'play',card})),...(g.phase==='defend'?[{act:'take'}]:canDone(g)?[{act:'done'}]:[])];
+  const copy=g=>({...g,deck:[...g.deck],hands:g.hands.map(h=>[...h]),table:g.table.map(t=>({...t})),gone:null,known:null});
+  function guess(g,p){                                         // eine mögliche Verteilung der unbekannten Karten
+    const o=1-p, sure=g.known[o], seen=new Set([...g.hands[p],...g.gone,...sure,...g.table.flatMap(t=>[t.a,t.d]),...(g.deck.length?[g.trumpCard]:[])]);
+    const rest=shuffle(ALL.filter(c=>!seen.has(c))), s=copy(g), n=g.hands[o].length-sure.length;
+    s.hands[o]=[...sure,...rest.slice(0,n)];s.deck=g.deck.length?[g.trumpCard,...rest.slice(n)]:[];
+    return s;
+  }
+  const value=(g,p)=>g.loser===null?.5:g.loser===p?0:1;
+  function solve(g,p,stop,memo){                               // Ende genau durchrechnen: 1 gewonnen, 0.5 unentschieden, 0 verloren
+    if(g.over)return value(g,p);
+    if(performance.now()>stop)throw solve;
+    const k=g.hands.map(h=>[...h].sort().join('')).join('|')+g.table.map(t=>t.a+t.d).join()+g.phase+g.attacker+g.taking+g.limit;
+    if(memo.has(k))return memo.get(k);
+    const mine=turn(g)===p;let v=mine?0:1;
+    for(const m of moves(g)){
+      const n=copy(g);apply(n,m);const r=solve(n,p,stop,memo);
+      v=mine?Math.max(v,r):Math.min(v,r);
+      if(v===(mine?1:0))break;
+    }
+    memo.set(k,v);return v;
+  }
+  function think(g,ms){
+    const l=moves(g), p=turn(g), good=advise(g), same=m=>m.act===good.act&&m.card===good.card;
+    if(l.length<2||!g.known)return l.length<2&&l[0]||good;
+    l.sort((a,b)=>same(b)-same(a));                            // bei Gleichstand gilt die Faustregel
+    const pick=v=>l[v.indexOf(Math.max(...v))];
+    if(!g.deck.length)try{
+      const memo=new Map(), stop=performance.now()+ms, s=guess(g,p), v=[];
+      for(const m of l){const n=copy(s);apply(n,m);v.push(solve(n,p,stop,memo));if(v[v.length-1]===1)break}
+      return pick(v);
+    }catch(e){if(e!==solve)throw e}
+    const sum=l.map((m,i)=>i?0:.01), stop=performance.now()+ms;
+    do{
+      const s=guess(g,p);
+      l.forEach((m,i)=>{const n=copy(s);apply(n,m);for(let k=0;k<300&&!n.over;k++)apply(n,advise(n));sum[i]+=n.over?value(n,p):.5});
+    }while(performance.now()<stop);
+    return pick(sum);
+  }
+
+  // Zug des Computers. „leicht“ macht öfter mal einen unüberlegten (aber erlaubten) Zug, „mittel“ spielt nach Faustregeln
+  function computer(g,level,ms=250){
+    if(level==='schwer')return think(g,ms);
     if(level==='leicht'&&Math.random()<.35){
       const l=legal(g);
       if(g.phase==='defend'&&l.length)return {act:'play',card:l[Math.floor(Math.random()*l.length)]};

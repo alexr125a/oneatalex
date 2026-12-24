@@ -67,7 +67,7 @@ function renderStart(){
       return `<a class="card g-card" href="#${g.id}"><span class="g-ico" aria-hidden="true">${g.icon}</span>
         <span class="g-txt"><b>${g.name}</b><span>${g.text}</span>
           <span class="bar" role="img" aria-label="${p.done} von ${p.all} Lektionen geschafft"><i style="transform:scaleX(${p.done/p.all})"></i></span>
-          <small>${p.done?`${p.done} von ${p.all} Lektionen geschafft`:`${p.all} kurze Lektionen, danach ein Übungsspiel`}</small></span>
+          <small>${p.done?`${p.done} von ${p.all} Lektionen geschafft`:`${p.all} kurze Lektionen, Übungsspiel und 3 Stufen`}</small></span>
         <span class="go" aria-hidden="true">→</span></a>`}).join('')}
     </div>`;
   rise(main.querySelectorAll('.lead,.g-card'));

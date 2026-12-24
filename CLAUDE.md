@@ -98,7 +98,11 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Pro Spiel zwei Dateien: `<spiel>-regeln.js` (nur Regeln + Computer, keine Anzeige, einzeln testbar) und `<spiel>.js` (Lektionen, Übungsspiel, Spickzettel)
 - **Neues Spiel**: beide Dateien anlegen (Vorbild Durak), am Ende `addGame({id,name,text,icon,...course({...})})`, in `spiele/index.html` einbinden, in `sw.js` ergänzen
 - Lektions-Schritte: `info` / `pick` / `choice` (siehe Kopf von `lernen.js`), Schach zusätzlich `move` / `squares` (eigene `kinds`)
-- Adressen: `#start`, `#<spiel>` (Übersicht), `#<spiel>/<lektion>`, `#<spiel>/spiel`
+- Adressen: `#start`, `#<spiel>` (Übersicht), `#<spiel>/<lektion>`, `#<spiel>/spiel` (Übungsspiel mit Karlo), `#<spiel>/stufen` (Stufe wählen), `#<spiel>/partie` (normales Spiel)
+- **Zwei Spielarten, eine Funktion** `game(P)`: Übungsspiel `P = D`, normales Spiel `P = D.partie` (`P.real = true`: kein Karlo, kein Tipp, kein „Zug zurück“, eigene Statistik pro Stufe).
+  In `game` deshalb Hilfe/Stufe/laufendes Spiel immer über `P`, nie über `D`; Ergebnis nur über `zaehle(P, 1|0|-1)`. Beide laufen unabhängig nebeneinander
+- **Stufen** überall Leicht/Mittel/Schwer (`LEVELS` in `lernen.js`), Texte pro Spiel in `course({stufen})`. Aufgeben zählt als verloren, sobald die Partie begonnen hat (`begonnen`)
+- „Schwer“ bei Durak/Schafkopf (`think` in den Regeln-Dateien): merkt sich nur öffentlich Sichtbares (`gone`/`known` bzw. `leer`), verteilt die unbekannten Karten zufällig und spielt im Kopf zu Ende; Durak rechnet das Ende genau durch
 - **Eigener Look** (bewusst nicht One@Alex-Schwarz/Orange): grüner Spieltisch, Sonnengelb `#ffc93c`, Koralle `#ff6f59`, Schrift Fredoka für Überschriften/Knöpfe, Tasten-Knöpfe mit Kante, Lernpfad aus Spielchips. Hell/Dunkel über dieselbe `theme.js`
 - `effekte.js`: **Karlo** (Karte, Coach; `karlo(stimmung, narrenkappe)`), Computer (`robo(denkt, kappe, farbe)`), `confetti()`, fliegende Karten (`spots()` merkt Plätze vor dem Neuzeichnen, `flyFrom()` lässt sie zum neuen Platz fliegen)
 - Karten und Schachfiguren sind selbst gezeichnet (SVG-Symbole in `spiele/index.html`, `FORM` in `schach.js`), Trumpf immer mit Stern ★
@@ -113,7 +117,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Unentschieden: 3x gleiche Stellung, 25 Züge je Seite nur mit Damen ohne Schlagen, 1 Dame gegen 1 Dame (außer auf a1/h8). Geprüft mit `Dame.perft` (Startstellung Tiefe 7 = 179740).
   Gespeichert wird nur die Zugliste („c3-d4“, „c3xe5xg7“). Lektions-Schritte zusätzlich `move`, `squares`, `men`. Brett-Optik von den Schach-Klassen, Eigenes beginnt mit `dm-`
 - Computer schauen nie in fremde Karten
-- Daten (`spiele-v1`): pro Spiel `{done:{lektion:true}, help, level, played, …, game}`; laufendes Spiel wird gespeichert (Durak/Schafkopf ganzer Stand, Schach nur die Zugliste)
+- Daten (`spiele-v1`): pro Spiel `{done:{lektion:true}, help, level, played, …, game, partie:{level, me, game, stats:{leicht:{n,w,u},…}}}`; laufendes Spiel wird gespeichert (Durak/Schafkopf ganzer Stand, Schach nur die Zugliste)
 - CSS-Klassen gelten für alle Spiele gemeinsam: vor neuen Namen prüfen, ob es sie schon gibt (z. B. `ghost` = Knopf)
 
 ## Veröffentlichung

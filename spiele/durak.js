@@ -65,14 +65,14 @@ function rules(){
 }
 
 /* ---------- Übungsspiel ---------- */
-function game(){
-  let g=D.game, timer=null, note='', tip=null, busy=false, alive=true;
+function game(P){                                     // P: siehe Kopf von lernen.js
+  let g=P.game, timer=null, note='', tip=null, busy=false, alive=true;
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
   // Hand sortieren: nach Farbe und Wert, Trümpfe ganz rechts
   const sorted=h=>[...h].sort((a,b)=>(suit(a)===g.trump)-(suit(b)===g.trump)||'SHCD'.indexOf(suit(a))-'SHCD'.indexOf(suit(b))||rank(a)-rank(b));
 
   function start(){
-    g=Durak.create();D.game=g;save();tip=null;busy=false;
+    g=Durak.create();P.game=g;save();tip=null;busy=false;
     note=g.firstTrump?`${g.attacker?'Der Computer hat':'Du hast'} den niedrigsten Trumpf (${cardTxt(g.firstTrump)}) und ${g.attacker?'fängt':'fängst'} an.`:'Keiner hat einen Trumpf. Du fängst an.';
     draw(true);step(900);
   }
@@ -93,16 +93,16 @@ function game(){
     const old=first?new Map():spots(main);        // merken, wo jede Karte gerade liegt
     const oppN=first?0:main.querySelectorAll('.backs .pc').length;
     const mine=Durak.turn(g)===0&&!busy, l=mine?Durak.legal(g):[], [head,txt]=coach();
-    main.innerHTML=`<div class="g-top"><div class="opp">${robo(Durak.turn(g)===1&&!busy)}<span class="backs">${g.hands[1].slice(0,10).map(()=>back()).join('')}</span><b class="cnt">${g.hands[1].length}</b></div>
+    main.innerHTML=`<div class="g-top"><div class="opp">${robo(Durak.turn(g)===1&&!busy,false,roboCol(P))}<span class="backs">${g.hands[1].slice(0,10).map(()=>back()).join('')}</span><b class="cnt">${g.hands[1].length}</b></div>
         ${toolsHtml}</div>
       <div class="table"><div class="stock"><span class="deck">${g.deck.length?card(g.trumpCard,{trump:g.trump,cls:'tcard'})+(g.deck.length>1?back('top'):''):`<span class="nodeck">${ico(g.trump)}</span>`}</span>
           <small><b>${g.deck.length?`Noch ${g.deck.length}`:'Stapel leer'}</b></small><small>Trumpf ${SUIT_NAME[g.trump]}</small></div>
         <div class="field">${g.table.length?g.table.map(t=>pairHtml([t.a,t.d],g.trump)).join(''):'<span class="empty">Der Tisch ist leer</span>'}</div></div>
-      ${coachHtml({mine,tip:tip?.txt,note,head,txt:D.help||!mine?txt:''})}
-      <div class="acts"><button type="button" class="btn ghost" data-act="tip" ${mine?'':'disabled'}>💡 Tipp</button>
+      ${coachHtml({real:P.real&&P.level,mine,tip:tip?.txt,note,head,txt:P.help||!mine?txt:''})}
+      <div class="acts ${P.real?'eins':''}">${P.real?'':`<button type="button" class="btn ghost" data-act="tip" ${mine?'':'disabled'}>💡 Tipp</button>`}
         ${mine&&g.phase==='defend'?`<button type="button" class="btn ${l.length?'ghost':''}" data-act="take">Aufnehmen</button>`:`<button type="button" class="btn ${l.length?'ghost':''}" data-act="done" ${mine&&Durak.canDone(g)?'':'disabled'}>Fertig</button>`}</div>
       <div class="hand-h"><span class="who">Deine Karten</span><b class="cnt">${g.hands[0].length}</b></div>
-      <div class="hand">${sorted(g.hands[0]).map(c=>card(c,{trump:g.trump,btn:1,cls:(D.help&&mine?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
+      <div class="hand">${sorted(g.hands[0]).map(c=>card(c,{trump:g.trump,btn:1,cls:(P.help&&mine?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
     animate(old,oppN,head);
   }
   /* Karten bewegen: Was schon da war, gleitet an den neuen Platz. Neue Handkarten kommen verdeckt vom Stapel,
@@ -142,14 +142,15 @@ function game(){
     note=m.act==='take'?'':p?`Computer: ${cardTxt(m.card)}`:'';
     save();draw();step();
   }
-  function step(extra=0){if(!g.over&&Durak.turn(g)===1)later(()=>move(Durak.computer(g,D.level)),1400+extra)}
+  function step(extra=0){if(!g.over&&Durak.turn(g)===1)later(()=>move(Durak.computer(g,P.level)),1400+extra)}
 
   function finish(){
-    D.game=null;D.played++;if(g.loser!==0)D.safe++;save();
+    if(!P.real&&g.loser!==0)D.safe++;
+    zaehle(P,g.loser===null?0:g.loser?1:-1);
     lastHead='';
     endScreen('durak',g.loser===null?{pics:karlo('happy')+robo(),title:'Unentschieden!',text:'Ihr habt gleichzeitig eure letzten Karten gelegt.'}
-      :g.loser?{pics:karlo('cheer')+robo(false,true),title:'Der Computer ist der Durak!',text:'Du bist alle Karten losgeworden. Stark gespielt!',win:true}
-      :{pics:karlo('sad',true)+robo(),title:'Diesmal bist du der Durak',text:`Dir ${g.hands[0].length===1?'ist 1 Karte':`sind ${g.hands[0].length} Karten`} übrig geblieben. Das passiert jedem, nochmal!`,hint:'Tipp: Heb dir Trümpfe für das Ende auf, wenn der Stapel leer ist.'});
+      :g.loser?{pics:karlo('cheer')+robo(false,true,roboCol(P)),title:'Der Computer ist der Durak!',text:'Du bist alle Karten losgeworden. Stark gespielt!',win:true}
+      :{pics:karlo('sad',true)+robo(),title:'Diesmal bist du der Durak',text:`Dir ${g.hands[0].length===1?'ist 1 Karte':`sind ${g.hands[0].length} Karten`} übrig geblieben. Das passiert jedem, nochmal!`,hint:'Tipp: Heb dir Trümpfe für das Ende auf, wenn der Stapel leer ist.'},P);
   }
 
   const WHY={none:'Du kannst nicht abwehren. Nimm auf.',saveTrump:'Dafür müsstest du einen starken Trumpf opfern. So früh im Spiel ist Aufnehmen oft besser.',full:'Es geht keine Karte mehr. Tipp auf „Fertig“.',nothing:'Du hast nichts zum Nachlegen. Tipp auf „Fertig“.',keep:'Deine passenden Karten sind zu wertvoll. Heb sie auf und tipp auf „Fertig“.'};
@@ -169,7 +170,7 @@ function game(){
     coachNo(txt);
   }
   function opts(){
-    gameOpts({D,levels:[['leicht','Leicht'],['normal','Normal']],levelHint:'„Leicht“ macht absichtlich Fehler',redraw:()=>{if(!busy&&!g.over)draw()},start:()=>{clearTimeout(timer);start()}});
+    gameOpts({D:P,levelHint:'„Leicht“ macht absichtlich Fehler',redraw:()=>{if(!busy&&!g.over)draw()},start:()=>{clearTimeout(timer);start()}});
   }
 
   main.onclick=e=>{
@@ -191,5 +192,6 @@ function game(){
 addGame({id:'durak',name:'Durak',text:'Russisches Kartenspiel: Wer zuletzt Karten hat, verliert.',
   icon:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="10" height="15" rx="2" fill="currentColor" opacity=".55" transform="rotate(-12 8 12)"/><rect x="10" y="4.500" width="10" height="15" rx="2" fill="currentColor" transform="rotate(8 15 12)"/></svg>',
   ...course({id:'durak',name:'Durak',D,lessons:LESSONS,hero:card('S11')+card('H14')+card('D7'),intro:'Das beliebte russische Kartenspiel. In etwa 5 Minuten kennst du die Regeln.',
-    score:()=>`${D.safe}-mal nicht der Durak`,rules,game,whyNot:(c,s)=>whyNotBeat(c,s.attack,s.trump)})});
+    score:()=>`${D.safe}-mal nicht der Durak`,rules,game,begonnen:g=>g.table.length>0||g.out>0||g.deck.length<24,
+    stufen:{leicht:'Macht immer wieder Fehler. Gut für die ersten Partien.',mittel:'Spielt vernünftig und passt auf seine Trümpfe auf.',schwer:'Merkt sich jede Karte und rechnet voraus.'},fair:'Fair gespielt: Der Computer schaut nie in deine Karten.',whyNot:(c,s)=>whyNotBeat(c,s.attack,s.trump)})});
 }

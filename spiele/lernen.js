@@ -8,23 +8,32 @@
      dazu passend Karten zeigen: show (Reihe) · pairs [unten, oben] · attack (Angriff) · table (Karten auf dem Tisch, cap = Überschrift)
    Weitere Arten bringt ein Spiel selbst mit (kinds), z. B. Schach: move = Zug machen. */
 const pairHtml=(p,trump)=>`<span class="pair">${card(p[0],{trump})}${p[1]?card(p[1],{trump,cls:'on'}):''}</span>`;
+/* Zwei Arten zu spielen, beide mit derselben Funktion game(P):
+     #spiel/spiel  = Übungsspiel mit Karlo   (P = D, der Speicher des Spiels)
+     #spiel/partie = normales Spiel ohne Hilfe (P = D.partie, mit P.real = true). Die Stufe wählt man unter #spiel/stufen */
+const LEVELS=[['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']], LEVEL_NAME=Object.fromEntries(LEVELS), LEVEL_COLOR={leicht:'#7ddc9a',mittel:'#ffc93c',schwer:'#ff6f59'};
+const roboCol=P=>P.real?LEVEL_COLOR[P.level]:undefined;                    // Computer-Figur in der Farbe der Stufe
 const ROW=112;   // Höhe einer Station im Lernpfad (gleicher Wert in style.css)
 
 function course(o){
-  const {id,name,D,lessons}=o, href=i=>i<lessons.length?`#${id}/${lessons[i].id}`:`#${id}/spiel`;
+  const {id,name,D,lessons}=o;
+  if(D.level==='normal')D.level='mittel';                                 // hieß früher so
+  const P=D.partie=Object.assign({id,real:true,help:false,level:'leicht',me:'w',dealer:null,game:null,stats:{}},D.partie);
+  const href=i=>i<lessons.length?`#${id}/${lessons[i].id}`:`#${id}/spiel`;
 
   /* ---------- Übersicht ---------- */
   function overview(){
     const next=lessons.findIndex(l=>!D.done[l.id]), n=lessons.filter(l=>D.done[l.id]).length;
     main.innerHTML=`<div class="hero-d"><div class="fan" aria-hidden="true">${o.hero}</div>
         <h2>${name}</h2><p>${o.intro}</p>
-        <a class="btn wide" href="${href(next<0?99:next)}">${next<0?'Übungsspiel starten':n?'Weiterlernen':'Los geht’s'}</a></div>
+        ${next<0?'':`<a class="btn wide" href="${href(next)}">${n?'Weiterlernen':'Los geht’s'}</a>`}
+        <a class="btn wide ${next<0?'':'ghost'}" href="#${id}/${P.game?'partie':'stufen'}">${P.game?`Partie fortsetzen (${LEVEL_NAME[P.level]})`:next<0?'Spielen':'Ich kann’s schon: Spielen'}</a></div>
       <!-- Lernpfad: Spielchips links und rechts, dazwischen eine gestrichelte Schlangenlinie -->
       <div class="path-box"><svg class="trail" viewBox="0 0 100 ${lessons.length*ROW}" preserveAspectRatio="none" aria-hidden="true">${lessons.slice(1).map((l,i)=>{
           const y=i*ROW+ROW/2, a=i%2?86:14, b=100-a;return `<path class="${D.done[lessons[i].id]?'done':''}" d="M${a} ${y}C${a} ${y+ROW*.75} ${b} ${y+ROW*.25} ${b} ${y+ROW}"/>`}).join('')}</svg>
       <ol class="path">${lessons.map((l,i)=>`<li><a class="step ${D.done[l.id]?'done':i===next?'next':''}" href="${href(i)}">
           <span class="chip-no"><span>${D.done[l.id]?'✓':i+1}</span></span><span class="g-txt"><b>${l.name}</b><span>${l.sub}</span></span>${i===next?`<span class="here">${karlo()}</span>`:''}</a></li>`).join('')}</ol></div>
-      <a class="card play-card" href="#${id}/spiel"><span class="g-txt"><b>${D.game?'Spiel fortsetzen':'Übungsspiel gegen den Computer'}</b>
+      <a class="card play-card" href="#${id}/spiel"><span class="g-txt"><b>${D.game?'Übungsspiel fortsetzen':'Übungsspiel mit Karlo'}</b>
         <span>${D.played?`${D.played===1?'1 Spiel':D.played+' Spiele'} gespielt, ${o.score()}`:'Mit Coach, der dir jeden Schritt erklärt.'}</span></span><span class="go" aria-hidden="true">→</span></a>
       <button type="button" class="btn ghost wide" data-rules>Spickzettel: alle Regeln auf einen Blick</button>`;
     main.querySelector('[data-rules]').onclick=o.rules;
@@ -34,6 +43,24 @@ function course(o){
     main.querySelectorAll('.chip-no').forEach((el,i)=>anim(el,[{transform:'scale(0) rotate(-160deg)'},{transform:'scale(1.15) rotate(10deg)',offset:.7},{transform:'none'}],560,250+i*70));
     main.querySelectorAll('.step .g-txt,.trail path').forEach((el,i)=>anim(el,[{opacity:0},{}],400,350+i*50));
     hop(main.querySelector('.here .karlo'));
+  }
+
+  /* ---------- Normales Spiel: Stufe wählen ---------- */
+  function stufen(){
+    main.innerHTML=`<div class="hero-d"><h2>Spielen</h2><p>Ohne Tipps und ohne Karlo. Wie stark soll der Computer sein?</p></div>
+      ${o.farbe?`<label class="set-row farbe"><span>Deine Farbe</span><select id="pMe"><option value="w">Weiß</option><option value="b">Schwarz</option><option value="z">Zufall</option></select></label>`:''}
+      ${LEVELS.map(([v,n])=>{const s=P.stats[v];return `<button type="button" class="card stufe" data-level="${v}"><span class="st-fig">${robo(false,false,LEVEL_COLOR[v])}</span>
+        <span class="g-txt"><b>${n}</b><span>${o.stufen[v]}</span><small>${s?`${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}`:'Noch nicht gespielt'}</small></span>${s&&s.w?'<i class="st-star" role="img" aria-label="schon geschafft">★</i>':'<span class="go" aria-hidden="true">→</span>'}</button>`}).join('')}
+      ${o.fair?`<p class="hint">${o.fair}</p>`:''}`;
+    if(o.farbe){$('pMe').value=P.me;$('pMe').onchange=e=>{P.me=e.target.value;save()}}
+    const los=v=>{P.level=v;P.game=null;save();location.hash=`#${id}/partie`};
+    main.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{
+      if(!P.game)return los(b.dataset.level);
+      openDlg(`<div class="sheet-head"><h2>Du hast noch eine Partie offen</h2></div><p>Stufe ${LEVEL_NAME[P.level]}. Fängst du neu an, ${o.begonnen(P.game)?'zählt sie als verloren':'ist sie weg'}.</p>
+        <a class="btn wide" href="#${id}/partie">Weiterspielen</a><button type="button" class="btn ghost wide" id="pNeu">Aufgeben und neu anfangen</button>`);
+      $('pNeu').onclick=()=>{if(o.begonnen(P.game))zaehle(P,-1);closeDlg();los(b.dataset.level)};
+    });
+    rise(main.children);main.querySelectorAll('.st-fig svg').forEach(hop);
   }
 
   /* ---------- Eine Lektion ---------- */
@@ -107,18 +134,37 @@ function course(o){
     draw();
   }
 
-  return {progress:()=>({done:lessons.filter(l=>D.done[l.id]).length,all:lessons.length}),
+  return {begonnen:o.begonnen,progress:()=>({done:lessons.filter(l=>D.done[l.id]).length,all:lessons.length}),
     show([sub]){
       const i=lessons.findIndex(l=>l.id===sub);
-      if(sub==='spiel')return o.game();
+      if(sub==='spiel')return o.game(D);
+      if(sub==='partie')return o.game(P);
+      if(sub==='stufen')return stufen();
       if(i>=0)return lesson(i);
       overview();
     }};
 }
 
-/* ---------- Bausteine für das Übungsspiel ---------- */
+/* ---------- Bausteine für beide Spielarten ---------- */
+// Ergebnis einer Partie zählen: 1 gewonnen, 0 unentschieden, -1 verloren
+function zaehle(P,erg){
+  P.game=null;
+  if(P.real){const s=P.stats[P.level]=P.stats[P.level]||{n:0,w:0,u:0};s.n++;if(erg>0)s.w++;if(!erg)s.u++}
+  else{P.played++;if(erg>0)P.won=(P.won||0)+1}
+  save();
+}
 // Einstellungen (⋯). levels: [[wert,name],…], extra: weitere Zeilen, redraw: neu zeichnen, start: neues Spiel
-function gameOpts({D,levels,levelHint,extra='',redraw,start,bind}){
+function gameOpts({D,levels=LEVELS,levelHint,extra='',redraw,start,bind}){
+  if(D.real){                                                                // normales Spiel: Stufe steht fest, nur Aufgeben geht
+    const zaehlt=games[D.id].begonnen(D.game);
+    openDlg(`<div class="sheet-head"><h2>Stufe ${LEVEL_NAME[D.level]}</h2><button type="button" class="btn ghost" data-close>Weiterspielen</button></div>${extra}
+      <button type="button" class="btn ghost wide" id="oAuf">Partie ${zaehlt?'aufgeben':'beenden'}</button><p class="hint" id="oSure" hidden>${zaehlt?'Sie zählt dann als verloren. ':''}Zum Bestätigen noch einmal tippen.</p>`);
+    $('oAuf').onclick=()=>{if($('oSure').hidden){$('oSure').hidden=false;return}
+      if(!D.game)return closeDlg();                                          // inzwischen schon zu Ende gespielt
+      if(zaehlt)zaehle(D,-1);D.game=null;save();location.hash=`#${D.id}/stufen`};
+    if(bind)bind();
+    return;
+  }
   openDlg(`<div class="sheet-head"><h2>Übungsspiel</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
     <label class="set-row"><span>Hilfe vom Coach<small>zeigt, was erlaubt ist, und erklärt jeden Schritt</small></span><input type="checkbox" id="oHelp" ${D.help?'checked':''}></label>
     <label class="set-row"><span>Computer<small>${levelHint}</small></span><select id="oLevel">${levels.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label>${extra}
@@ -130,7 +176,8 @@ function gameOpts({D,levels,levelHint,extra='',redraw,start,bind}){
   if(bind)bind();
 }
 // Karlo mit Sprechblase im Spiel
-const coachHtml=({mine,tip,note,head,txt,face})=>`<div class="talk coach ${mine?'you':''}"><button type="button" class="buddy" aria-label="Karlo">${karlo(face||(tip?'cheer':mine?'happy':'think'))}</button>
+// (im normalen Spiel ohne Karlo: nur eine schmale Zeile mit dem Stand)
+const coachHtml=({mine,tip,note,head,txt,face,real})=>real?`<div class="coach schmal ${mine?'you':''}"><div class="bubble" aria-live="polite"><b>${head}</b>${note||txt?`<p>${note||txt}</p>`:''}</div><span class="st-chip" style="--st:${LEVEL_COLOR[real]}">${LEVEL_NAME[real]}</span></div>`:`<div class="talk coach ${mine?'you':''}"><button type="button" class="buddy" aria-label="Karlo">${karlo(face||(tip?'cheer':mine?'happy':'think'))}</button>
   <div class="bubble" aria-live="polite">${note?`<p class="note">${note}</p>`:''}<b>${head}</b>${txt?`<p>${txt}</p>`:''}${tip?`<p class="tip">💡 ${tip}</p>`:''}</div></div>`;
 // Karlo erklärt, warum etwas nicht geht
 function coachNo(txt){
@@ -139,9 +186,11 @@ function coachNo(txt){
 }
 const toolsHtml='<div class="g-tools"><button type="button" class="chip" data-act="rules">Regeln</button><button type="button" class="chip" data-act="opts" aria-label="Spiel-Einstellungen">⋯</button></div>';
 // Schluss-Seite einer Partie
-function endScreen(id,{pics,title,text,hint,win}){
-  main.innerHTML=`<div class="card l-card end"><div class="big duo">${pics}</div><h2>${title}</h2><p>${text}</p>${hint?`<p class="hint">${hint}</p>`:''}</div>
-    <button type="button" class="btn wide" data-act="again">Nochmal spielen</button><a class="btn ghost wide" href="#${id}">Zur Übersicht</a>`;
+function endScreen(id,{pics,title,text,hint,win},P){
+  const s=P&&P.real&&P.stats[P.level], mehr=s&&win&&{leicht:'Mittel',mittel:'Schwer'}[P.level];
+  if(s)hint=mehr?`Zu leicht? Dann probier die Stufe <b>${mehr}</b>.`:win?'Du hast die höchste Stufe geschlagen. Respekt!':'';
+  main.innerHTML=`<div class="card l-card end"><div class="big duo">${pics}</div><h2>${title}</h2><p>${text}</p>${s?`<p class="st-erg"><b>${LEVEL_NAME[P.level]}</b> ${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}</p>`:''}${hint?`<p class="hint">${hint}</p>`:''}</div>
+    <button type="button" class="btn wide" data-act="again">Nochmal spielen</button>${s?`<a class="btn ghost wide" href="#${id}/stufen">Andere Stufe</a>`:''}<a class="btn ghost wide" href="#${id}">Zur Übersicht</a>`;
   rise(main.children);main.querySelectorAll('.duo svg').forEach(hop);scrollTo(0,0);
   if(win)confetti(null,true);
 }

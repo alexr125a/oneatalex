@@ -298,6 +298,19 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 /* Stern unter Buchstabe und Farbe, damit er auch bei überlappten Karten zu sehen ist */
 #main>.hand.acht.gross .tr{left:4px;right:auto;top:38px;bottom:auto;width:17px;height:17px;border-width:1.500px;font-size:9px}
 
+/* Normales Spiel: Stufen-Auswahl und schmale Statuszeile statt Karlo */
+.stufe{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:transform .2s var(--soft)}
+.stufe:active{transform:translateY(4px)}
+.st-fig svg{display:block;width:58px;height:auto}
+.st-star{margin-left:auto;font:normal 30px/1 var(--fun);color:var(--accent-ink)}
+.set-row.farbe{border:0;margin-top:6px}
+.coach.schmal{display:flex;align-items:center;gap:10px;min-height:78px}
+.schmal .bubble{padding:10px 14px;transform-origin:50% 50%}.schmal .bubble::before{display:none}
+.schmal .bubble>b:first-child{font-size:18px}
+.st-chip{flex:none;padding:6px 11px;border-radius:99px;background:var(--st);color:#17251f;font:600 14px/1.2 var(--fun)}
+.acts.eins{grid-template-columns:1fr}
+.st-erg{margin-top:10px;padding-top:10px;border-top:2px dashed var(--line)}
+
 /* Fenster: fährt am Handy von unten herein */
 .sheet{width:min(520px,100%);max-width:none;max-height:min(86vh,760px);margin:auto auto 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:620px){.sheet{margin:auto;border-radius:22px}}

@@ -169,8 +169,8 @@ function rules(){
 }
 
 /* ---------- Übungsspiel ---------- */
-function game(){
-  let g=D.game, s, seen, last, sel=null, tip=null, note='', timer=null, alive=true, over=false, lastHead='';
+function game(P){                                     // P: siehe Kopf von lernen.js
+  let g=P.game, s, seen, last, sel=null, tip=null, note='', timer=null, alive=true, over=false, lastHead='';
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
   const me=()=>g.me==='w'?1:-1, mine=()=>!over&&s.w===me();
   // Gespeichert werden nur die Züge – die Stellung wird daraus nachgespielt
@@ -180,7 +180,7 @@ function game(){
   }
   function start(){
     clearTimeout(timer);
-    g=D.game={moves:[],me:D.me};save();over=false;sel=tip=null;lastHead='';replay();
+    g=P.game={moves:[],me:P.me==='z'?Math.random()<.5?'w':'b':P.me};save();over=false;sel=tip=null;lastHead='';replay();
     note=g.me==='w'?'Du spielst Weiß und fängst an.':'Du spielst Schwarz. Der Computer fängt an.';
     draw();main.querySelectorAll('.brett .fig').forEach((el,i)=>anim(el,[{transform:'translateY(-60px) scale(.6)',opacity:0},{transform:'translateY(0) scale(1.15,.85)',opacity:1,offset:.7},{}],460,i*14));step(700);
   }
@@ -205,12 +205,12 @@ function game(){
     return o;
   }
   function draw(m,before){
-    const my=mine(), [head,txt]=coach(), warn=my&&D.help&&sel===null?S.hanging(s,me()).slice(0,1):[];
-    main.innerHTML=`<div class="g-top"><div class="opp">${robo(!my&&!over)}<span class="lost">${lost(me())}</span></div>${toolsHtml}</div>
+    const my=mine(), [head,txt]=coach(), warn=my&&P.help&&sel===null?S.hanging(s,me()).slice(0,1):[];
+    main.innerHTML=`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="lost">${lost(me())}</span></div>${toolsHtml}</div>
       ${board(s,{live:1,flip:me()<0,sel,dots:sel===null?[]:S.legal(s).filter(x=>x.f===sel).map(x=>x.t),last:last&&[last.f,last.t],warn,tip:tip&&[tip.m.f,tip.m.t]})}
       <div class="lost mine">${lost(-me())}</div>
-      ${coachHtml({mine:my,tip:tip?.txt,note,head:D.help||!my||S.inCheck(s)?head:'Du bist dran',txt:D.help||!my?txt:''})}
-      <div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="undo" ${my&&g.moves.length>1?'':'disabled'}>↩ Zug zurück</button></div>`;
+      ${coachHtml({real:P.real&&P.level,mine:my,tip:tip?.txt,note,head:P.help||!my||S.inCheck(s)?head:'Du bist dran',txt:P.help||!my?txt:''})}
+      ${P.real?'':`<div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="undo" ${my&&g.moves.length>1?'':'disabled'}>↩ Zug zurück</button></div>`}`;
     if(m)slide(main,m,before);
     if(head!==lastHead){pop(main.querySelector('.bubble'));lastHead=head}
     if(tip)hopSmall(main.querySelector('.karlo'),true);
@@ -224,17 +224,16 @@ function game(){
     if(end)over=true;
     draw(m,b);
     if(!his&&hit!=='.'&&!end)setTimeout(()=>alive&&at(main,m.t)&&confetti(at(main,m.t)),calm.matches?0:420);
-    if(end){D.game=null;save();later(()=>finish(end),calm.matches?300:1700);return}
+    if(end){zaehle(P,end!=='matt'?0:his?-1:1);later(()=>finish(end),calm.matches?300:1700);return}
     step();
   }
-  function step(extra=0){if(!over&&s.w!==me())later(()=>move(S.computer(s,D.level,seen)),900+extra)}
+  function step(extra=0){if(!over&&s.w!==me())later(()=>move(S.computer(s,P.level,seen)),900+extra)}
 
   function finish(end){
     const won=end==='matt'&&s.w!==me(), lostIt=end==='matt'&&!won;
-    D.played++;if(won)D.won++;save();
-    endScreen('schach',won?{pics:karlo('cheer')+robo(false,true),title:'Schachmatt! Du gewinnst!',text:'Der König des Computers kommt nicht mehr weg. Fantastisch!',win:true}
+    endScreen('schach',won?{pics:karlo('cheer')+robo(false,true,roboCol(P)),title:'Schachmatt! Du gewinnst!',text:'Der König des Computers kommt nicht mehr weg. Fantastisch!',win:true}
       :lostIt?{pics:karlo('sad')+robo(),title:'Schachmatt',text:'Diesmal hat der Computer deinen König erwischt. Aus jeder verlorenen Partie lernt man etwas.',hint:'Tipp: Frag dich vor jedem Zug, was der Gegner danach schlagen oder angreifen kann.'}
-      :{pics:karlo('happy')+robo(),title:'Unentschieden!',text:{patt:'Das ist ein Patt: kein Zug mehr möglich, aber auch kein Schach.',wiederholung:'Dreimal dieselbe Stellung, das zählt als Unentschieden.',fuenfzig:'50 Züge lang wurde nichts geschlagen und kein Bauer bewegt.',material:'Mit so wenigen Figuren kann niemand mehr matt setzen.'}[end]});
+      :{pics:karlo('happy')+robo(),title:'Unentschieden!',text:{patt:'Das ist ein Patt: kein Zug mehr möglich, aber auch kein Schach.',wiederholung:'Dreimal dieselbe Stellung, das zählt als Unentschieden.',fuenfzig:'50 Züge lang wurde nichts geschlagen und kein Bauer bewegt.',material:'Mit so wenigen Figuren kann niemand mehr matt setzen.'}[end]},P);
   }
 
   // Tipp: guten Zug suchen und in einfachen Worten begründen
@@ -256,9 +255,9 @@ function game(){
       const m=mine()&&S.legal(s).find(m=>m.f===f&&m.t===t&&m.pr===b.dataset.pr);closeDlg();if(m)move(m)});      // „m“ fehlt beim versehentlichen Doppeltipp
   }
   function opts(){
-    gameOpts({D,levels:[['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']],levelHint:'„Leicht“ übersieht absichtlich vieles',redraw:()=>{if(!over)draw()},start,
-      extra:'<label class="set-row"><span>Deine Farbe<small>gilt ab dem nächsten Spiel</small></span><select id="oMe"><option value="w">Weiß</option><option value="b">Schwarz</option></select></label>',
-      bind(){$('oMe').value=D.me;$('oMe').onchange=e=>{D.me=e.target.value;save()}}});
+    gameOpts({D:P,levelHint:'„Leicht“ übersieht absichtlich vieles',redraw:()=>{if(!over)draw()},start,
+      extra:P.real?'':'<label class="set-row"><span>Deine Farbe<small>gilt ab dem nächsten Spiel</small></span><select id="oMe"><option value="w">Weiß</option><option value="b">Schwarz</option></select></label>',
+      bind(){if(P.real)return;$('oMe').value=D.me;$('oMe').onchange=e=>{D.me=e.target.value;save()}}});
   }
   main.onclick=e=>{
     const a=e.target.closest('[data-act]')?.dataset.act, q=e.target.closest('.brett [data-sq]');
@@ -284,5 +283,6 @@ function game(){
 addGame({id:'schach',name:'Schach',text:'Der Klassiker: Fang den gegnerischen König.',
   icon:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M14 39c0-8 4-11 7-15l-7 3q-5 0-4-5l7-9 1-8 6 4c10 1 15 11 12 30ZM10 41h28v4H10Z"/></svg>',
   ...course({id:'schach',name:'Schach',D,lessons:LESSONS,hero:piece('N')+piece('K')+piece('q'),intro:'Das berühmteste Brettspiel der Welt. In etwa 10 Minuten kennst du alle Züge.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds})});
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,begonnen:g=>g.moves.length>1,
+    stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Drohungen, macht aber noch Fehler.',schwer:'Rechnet mehrere Züge voraus und verschenkt nichts.'}})});
 }
