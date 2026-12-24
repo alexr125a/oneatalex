@@ -173,6 +173,26 @@ const Schach=(()=>{
     return best(s,{ms:500*2**((Math.min(e,ELO_MAX)-1500)/100),seen});     // alle 100 Punkte doppelt so viel Zeit, höchstens 2 Sekunden
   }
 
+  /* ---------- Rückblick nach der Partie ----------
+     Wie gut war der gespielte Zug (str, z. B. „e2e4“)? Rechnet ihn und alle anderen gleich tief durch, immer tiefer, bis die Zeit um ist.
+     → {best: bester Zug, v: Wert des besten, w: Wert des gespielten, reply: beste Antwort darauf}. Werte in Hundertstel-Bauern aus Sicht des Spielers */
+  function urteil(s,str,{ms=150,depth=8,seen=[]}={}){
+    let l=order(s,legal(s));
+    const mine=l.find(m=>id(m)===str), n=make(s,mine);
+    const wert=(x,d,a)=>seen.filter(k=>k===key(x)).length>=2?0:-search(x,d-1,-1e6,-a,1);     // dritte Wiederholung = unentschieden
+    let out={best:str,v:0,w:0};
+    stop=performance.now()+ms;nodes=0;
+    try{for(let d=1;d<=depth;d++){
+      const w=wert(n,d,-1e6);let a=w,top=mine;
+      for(const m of l){if(m===mine)continue;const v=wert(make(s,m),d,a);if(v>a){a=v;top=m}}
+      out={best:id(top),v:a,w,tief:d};
+      l=[top,...l.filter(m=>m!==top)];
+      if(w>90000)break;                                                   // der gespielte Zug setzt selbst matt
+    }}catch(e){if(e!==LATE)throw e}
+    if(ms>300&&legal(n).length)out.reply=id(best(n,{ms:ms/3}));
+    return out;
+  }
+
   /* ---------- Hilfen für den Coach ---------- */
   // Figuren der Farbe c, die der Gegner gerade günstig schlagen könnte (ungeschützt oder von etwas Billigerem angegriffen)
   function hanging(s,c){
@@ -197,5 +217,5 @@ const Schach=(()=>{
   }
   function perft(s,d){if(!d)return 1;let n=0;for(const m of legal(s))n+=d>1?perft(make(s,m),d-1):1;return n}
 
-  return {START,VAL,parse,key,sq,nm,col,up,legal,make,inCheck,king,attacked,status,id,find,best,computer,hanging,whyNot,perft,score,ELO_MAX};
+  return {START,VAL,parse,key,sq,nm,col,up,legal,make,inCheck,king,attacked,status,id,find,best,urteil,computer,hanging,whyNot,perft,score,ELO_MAX};
 })();

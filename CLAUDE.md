@@ -17,7 +17,7 @@ icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in 
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, muscles.js, logo.svg)
-spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js, zuzweit.js, denker.js, dazu pro Spiel <spiel>-regeln.js und <spiel>.js)
+spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js, zuzweit.js, sichern.js, denker.js, dazu pro Spiel <spiel>-regeln.js und <spiel>.js)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -44,7 +44,7 @@ spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js,
 ## Wichtig: Daten
 - Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
-  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `oneatalex-theme` (gemeinsam)
+  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `spiele-letztes-backup`, `oneatalex-theme` (gemeinsam)
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
   kommen per Export → Import ins Toolkit
 - Jedes Tool speichert **nach jeder Änderung automatisch** und fordert beim Start dauerhaften Speicher an (`navigator.storage.persist()`)
@@ -119,13 +119,17 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Die Stärke der Computer-Stufen (`ELO_COMP` in `schach.js`) ist geschätzt, nicht offiziell. Gespeichert unter `partie.elo:{r,n,last:[…5]}`
 - **Mitwachsender Computer** (nur Schach, Zusatz-Stufe `elo`, `P.bot` = seine Elo in dieser Partie, höchstens `Schach.ELO_MAX` 1700): spielt immer mit deiner aktuellen Elo. `nachElo` in `schach-regeln.js` mischt pro Zug zwischen zwei Stufen; je höher die Elo, desto seltener der schwächere Zug.
   Eine Stufe erscheint in der Auswahl, sobald sie in `course({stufen})` steht (Text oder Funktion); Name und Farbe in `LEVEL_NAME`/`LEVEL_COLOR`
+- **Rückblick** (nur Schach, `#schach/rueckblick`): zeigt höchstens die 3 teuersten eigenen Züge der letzten Partie (auch Übungsspiel und Aufgeben) mit „Dein Zug“ / „Besser“ zum Vorspielen.
+  Bewertet mit `Schach.urteil` (erst alle Züge kurz, dann die auffälligen genauer, im Hintergrund über `denken`); Fehler ab 1,3 Bauern (`FEHLER`). Gespeichert unter `schach.letzte:{moves,me,erg,funde}`
+- **Fortschritt sichern** (`sichern.js`, Karte unten auf der Startseite): ganzes `store` als JSON (`app:"spielebeibringer", version:1`) speichern/laden. `pruefen()` übernimmt nur bekannte Spiele und passende Arten von Werten und entfernt `< > "`; danach wird neu geladen
+- **Kein Nachfedern:** `overscroll-behavior-y:none` am `html` in `spiele/style.css` (die iPhone-App federte sonst am Spieltisch; im Simulator geprüft)
 - **Zu zweit an einem Handy** (Schach, Dame, Mancala; `#<spiel>/zuzweit`): gemeinsamer Baustein `zuZweit({id,D,farben,start,steine,partie(k)})` in `zuzweit.js` → `{zeile,seite}`; jedes Spiel liefert nur seinen Teil (`partie`).
   Ohne Computer, ohne Internet, zählt nicht für Elo und Statistik. Zwei Ansichten: `drehen` (Handy weitergeben, Brett dreht sich nach jedem Zug) und `tisch` (Handy liegt dazwischen, Gegenüber steht auf dem Kopf).
   Seite 0 = fängt an/Weiß, 1 = die andere. Gespeichert unter `<spiel>.zuzweit:{namen,weiss,ansicht,st,game:{moves,w}}`. Namen sind eingetippter Text: nur über `esc()` anzeigen. CSS beginnt mit `zz-`
   Ein Online-Modus über PeerJS war kurz drin und ist auf Wunsch wieder raus: Zwei iPhones im selben Hotspot fanden keine direkte Verbindung. Ein Dienst mit Konto (Firebase) ist nicht gewünscht
 - **Computer denkt im Hintergrund** (`denker.js`, Web Worker): Züge nie direkt berechnen, sondern über `denken('<Spiel>','computer',…)` in `lernen.js` (gibt ein Versprechen zurück) – sonst ruckelt die Anzeige bis zu 2 s.
   Nach dem `await` immer prüfen, ob Seite und Stellung noch dieselben sind (`alive && s===bei`). Neues Spiel: Regel-Datei auch in `denker.js` eintragen. Regel-Dateien deshalb ohne `document`/`store`
-- Anschlüsse in `course({...})` für Eigenes: `zusatz()` (HTML unter Übersicht und Stufenwahl), `seiten:{name:fn}` (eigene Adresse `#<spiel>/name`), `gezaehlt(P,erg)` (nach jedem Ergebnis im normalen Spiel), `extra` in `endScreen`
+- Anschlüsse in `course({...})` für Eigenes: `zusatz()` (HTML unter Übersicht und Stufenwahl), `seiten:{name:fn}` (eigene Adresse `#<spiel>/name`), `gezaehlt(P,erg)` (nach jedem Ergebnis im normalen Spiel), `beendet(g,erg)` (Partie des normalen Spiels, kurz bevor sie gelöscht wird), `extra` in `endScreen`
 - **Schafkopf**: zu viert (Sepp, Resi, Vroni), lange Karte (32), Sauspiel mit Rufsau-Regeln (suchen, nicht abwerfen, davonlaufen ab 4), Wenz, Farbsolo. Vereinfacht: jeder sagt genau einmal an, sagen alle „Weiter“, wird neu gegeben; kein Ramsch, kein Geld. Computer sagen mutiger an (`bidAdvice(hand, true)`), als Karlo rät
 - **Schafkopf-Karten**: `spiele/karten/<karte>.svg` (32 eigene Zeichnungen im bayerischen Stil, z. B. `eO.svg`, `sA.svg`, `hZ.svg`), keine fremden Kartenbilder verwenden (Rechte). Umschaltbar unter „⋯“: `schafkopf.cards` = `bild` / `einfach`.
   Hand (`.hand.acht.gross`): eine Reihe, Karten überlappen sich (`--k` = Anzahl); Buchstabe, Farbe und Trumpf-Stern stehen deshalb am linken Rand.

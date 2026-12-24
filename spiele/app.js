@@ -44,7 +44,7 @@ const back=(cls='')=>`<span class="pc back ${cls}" aria-hidden="true"></span>`;
 /* ---------- Fenster ---------- */
 function openDlg(html){
   const d=$('dlg');d.innerHTML=html;d.classList.remove('out','zz-kopf');
-  if(!d.open)d.showModal();
+  if(!d.open){d.showModal();d.tabIndex=-1;d.focus()}                          // sonst wählt das iPhone den ersten Knopf aus und malt einen Rahmen darum
   d.scrollTop=0;
 }
 function closeDlg(){
@@ -69,8 +69,9 @@ function renderStart(){
           <span class="bar" role="img" aria-label="${p.done} von ${p.all} Lektionen geschafft"><i style="transform:scaleX(${p.done/p.all})"></i></span>
           <small>${p.done?`${p.done} von ${p.all} Lektionen geschafft`:`${p.all} kurze Lektionen, Übungsspiel und 3 Stufen`}</small></span>
         <span class="go" aria-hidden="true">→</span></a>`}).join('')}
-    </div>`;
-  rise(main.querySelectorAll('.lead,.g-card'));
+    </div>${sicherKarte()}`;
+  main.onclick=e=>{if(e.target.closest('[data-sichern]'))sicherFenster()};leave=()=>{main.onclick=null};
+  rise(main.querySelectorAll('.lead,.g-card,.si-karte'));
   hop(main.querySelector('.karlo'));
 }
 

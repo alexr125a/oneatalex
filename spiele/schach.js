@@ -64,6 +64,14 @@ function umwandeln(farbe,dann){
     <div class="promo">${['Q','R','B','N'].map(p=>`<button type="button" class="opt" data-pr="${p}">${piece(farbe>0?p:p.toLowerCase())}${PNAME[p]}</button>`).join('')}</div>`);
   $('dlg').querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{closeDlg();dann(b.dataset.pr)});
 }
+// Zug in Worten („Den Turm von a1 nach a8“) und warum er gut ist – für Tipp und Rückblick
+const wohin=(s,m)=>`${cap(art(s.b[m.f],true))} von ${S.nm(m.f)} nach ${S.nm(m.t)}`;
+function grund(s,m,anfang){
+  const p=s.b[m.f], T=S.up(p), n=S.make(s,m), hit=m.ep?'p':s.b[m.t], x=m.t%8, home=S.col(p)>0?m.f>55:m.f<8, my=S.col(p);
+  return S.status(n)==='matt'?'Das ist Schachmatt!':m.pr?'Dein Bauer verwandelt sich in eine Dame.':hit!=='.'?`So schlägst du ${art(hit,true)}.`:S.inCheck(s)?'So kommst du aus dem Schach.'
+    :S.hanging(s,my).includes(m.f)?'Dort ist die Figur in Sicherheit.':m.ca?'Die Rochade bringt deinen König in Sicherheit.':S.hanging(s,my).length&&!S.hanging(n,my).length?'Damit beschützt du deine Figur in Gefahr.':S.inCheck(n)?'Du gibst Schach und machst Druck.'
+    :(T==='N'||T==='B')&&home?'Damit kommt eine neue Figur ins Spiel.':T==='P'&&x>1&&x<6&&anfang?'Das stärkt deine Mitte.':S.hanging(n,-my).length?'Damit greifst du etwas an.':'Dort steht die Figur besser.';
+}
 // Erklärung, warum ein Zug nicht geht
 function noTxt(s,f,t){
   const p=s.b[f], T=S.up(p);
@@ -224,6 +232,85 @@ function eloSeite(){
   $('eK').value=eloK(e.n);rechnen();rise(main.children);
 }
 
+/* ---------- Rückblick: Was waren in der letzten Partie die teuersten Züge? (#schach/rueckblick) ----------
+   D.letzte = {moves, me, erg, funde}. Erst werden alle eigenen Züge kurz geprüft, dann die auffälligen genauer.
+   funde = höchstens 3 Züge: {i: Nummer in moves, best, v, w, reply} (siehe urteil in schach-regeln.js) */
+const FEHLER=130, deckel=v=>Math.max(-1000,Math.min(1000,v));               // ab 1,3 Bauern zählt es; wer eh haushoch gewinnt oder verliert, wird nicht belehrt
+const verlust=f=>Math.max(deckel(f.v)-deckel(f.w),f.v>90000&&f.w<90000?200:0);   // ein verpasstes Matt zählt immer
+const merken=(g,erg)=>{if(g&&g.moves.length>1)D.letzte={moves:[...g.moves],me:g.me,erg}};
+const rueckZeile=()=>D.letzte?'<a class="card el-link" href="#schach/rueckblick"><span class="g-txt"><b>Rückblick</b><span>Karlo zeigt dir, was in deiner letzten Partie besser gegangen wäre</span></span><span class="go" aria-hidden="true">→</span></a>':'';
+function rueckblick(){
+  const L=D.letzte;let alive=true, nr=0, lauf=0;
+  if(!L){main.innerHTML='<div class="hero-d"><h2>Rückblick</h2><p>Spiel erst eine Partie zu Ende. Danach schaut Karlo sie mit dir an.</p><a class="btn wide" href="#schach/stufen">Spielen</a></div>';return}
+  const me=L.me==='w'?1:-1, st=[S.parse(S.START)], keys=[S.key(st[0])];
+  for(const id of L.moves){const m=S.find(st[st.length-1],id);if(!m)break;st.push(S.make(st[st.length-1],m));keys.push(S.key(st[st.length-1]))}
+  const meine=[...Array(st.length-1).keys()].filter(i=>st[i].w===me);
+  const pruefe=(i,ms)=>denken('Schach','urteil',st[i],L.moves[i],{ms,seen:keys.slice(0,i+1)}).then(u=>({i,...u}));
+
+  async function suchen(){
+    main.innerHTML=`<div class="talk lead">${karlo('think')}<div class="bubble"><b>Ich schaue mir deine Partie an …</b><p id="rbTxt">Das dauert ein paar Sekunden.</p><span class="bar"><i></i></span></div></div>`;
+    const bar=x=>main.querySelector('.bar i').style.transform=`scaleX(${x})`, alle=[];
+    for(const i of meine){
+      alle.push(await pruefe(i,140));if(!alive)return;
+      $('rbTxt').textContent=`Zug ${alle.length} von ${meine.length}`;bar(alle.length/meine.length*.8);
+    }
+    const top=alle.filter(f=>verlust(f)>=FEHLER*.6).sort((a,b)=>verlust(b)-verlust(a)).slice(0,6), genau=[];
+    for(const f of top){genau.push(await pruefe(f.i,700));if(!alive)return;bar(.8+genau.length/top.length*.2)}
+    L.funde=genau.filter(f=>f.best!==L.moves[f.i]&&verlust(f)>=FEHLER).sort((a,b)=>verlust(b)-verlust(a)).slice(0,3).sort((a,b)=>a.i-b.i);
+    save();zeigen();
+  }
+
+  // Was war daran schlecht?
+  function warum(f){
+    const s=st[f.i], n=st[f.i+1], r=f.reply&&S.find(n,f.reply), hit=r&&(r.ep?'p':n.b[r.t]), b=S.find(s,f.best);
+    if(f.v>90000&&f.w<90000)return S.status(S.make(s,b))==='matt'?'Hier hättest du sofort matt setzen können!':'Hier hättest du ein Matt erzwingen können.';
+    if(f.w<-90000)return r&&S.status(S.make(n,r))==='matt'?'Danach konnte dich der Computer sofort matt setzen.':'Danach konnte der Computer ein Matt erzwingen.';
+    const m=S.find(s,L.moves[f.i]), nahm=m.ep?'p':s.b[m.t];                // hast du mit dem Zug selbst etwas geschlagen?
+    if(r&&hit!=='.')return `${nahm==='.'?'Danach':`Du hast zwar ${art(nahm,true)} geschlagen, aber danach`} konnte der Computer ${dein(hit,true)} auf ${S.nm(r.t)} schlagen.`;
+    if(r&&r.pr)return 'Danach konnte der Computer einen Bauern in eine Dame verwandeln.';
+    const o=b.ep?'p':s.b[b.t];
+    return o!=='.'?`Du hättest ${art(o,true)} auf ${S.nm(b.t)} schlagen können.`:'Danach stand der Computer deutlich besser.';
+  }
+  const preis=f=>{const v=verlust(f);return Math.abs(f.v)>90000||Math.abs(f.w)>90000?'':`Das hat ungefähr so viel gekostet wie ${v<220?'ein Bauer':v<420?'ein Springer':v<750?'ein Turm':'eine Dame'}.`};
+
+  function zeigen(){
+    const F=L.funde, ende='<a class="btn wide" href="#schach/stufen">Nächste Partie</a><a class="btn ghost wide" href="#schach">Zur Übersicht</a>';
+    if(!F.length){
+      main.innerHTML=`<div class="card l-card end"><div class="big">${karlo('cheer')}</div><h2>Keine groben Fehler!</h2><p>Ich habe alle ${meine.length} Züge von dir geprüft und nichts gefunden, was richtig teuer war.${L.erg<0?' Oft entscheiden dann viele kleine Dinge.':''}</p></div>${ende}`;
+      rise(main.children);hop(main.querySelector('.karlo'));return;
+    }
+    const f=F[nr], s=st[f.i], m=S.find(s,L.moves[f.i]), b=S.find(s,f.best), flip=me<0, letzter=nr===F.length-1;
+    main.innerHTML=`<div class="l-head rb-kopf"><b>Rückblick: ${F.length===1?'der teuerste Zug':`Stelle ${nr+1} von ${F.length}`}</b><span class="rb-zug">Zug ${(f.i>>1)+1}</span></div>
+      <div class="rb-brett"></div>
+      <div class="rb-wahl"><button type="button" class="btn ghost" data-rb="dein">Dein Zug</button><button type="button" class="btn ghost" data-rb="besser">Besser</button></div>
+      <div class="talk coach rb-coach"><span class="buddy">${karlo('think')}</span><div class="bubble" aria-live="polite"></div></div>
+      ${letzter?ende:'<button type="button" class="btn wide" data-rb="weiter">Weiter</button>'}`;
+    const brett=main.querySelector('.rb-brett'), blase=main.querySelector('.bubble');
+    const male=(x,o)=>{brett.innerHTML=board(x,{flip,...o})};
+    const warte=(fn,ms)=>{const l=lauf;setTimeout(()=>{if(alive&&l===lauf)fn()},ms)};
+    // Stellung vorher zeigen, dann den Zug vorspielen; bei „Dein Zug“ auch die Antwort des Computers
+    function spiel(was){
+      lauf++;
+      const z=was==='dein'?m:b, n=S.make(s,z), feld=was==='dein'?'last':'tip';
+      main.querySelectorAll('.rb-wahl .btn').forEach(x=>{const an=x.dataset.rb===was;x.classList.toggle('an',an);x.setAttribute('aria-pressed',an)});
+      blase.innerHTML=was==='dein'?`<b>${wohin(s,m)}</b><p>${warum(f)} ${preis(f)}</p>`:`<b>${wohin(s,b)}</b><p>${grund(s,b,f.i<12)}</p>`;
+      mood(main.querySelector('.rb-coach'),was==='dein'?'think':'cheer');
+      male(s,{[feld]:[z.f,z.t]});
+      warte(()=>{male(n,{[feld]:[z.f,z.t]});slide(brett,z,s);
+        const r=was==='dein'&&f.reply&&S.find(n,f.reply);
+        if(r)warte(()=>{male(S.make(n,r),{last:[r.f,r.t]});slide(brett,r,n)},1500);
+      },900);
+    }
+    main.onclick=e=>{
+      const a=e.target.closest('[data-rb]')?.dataset.rb;
+      if(a==='weiter'){lauf++;nr++;zeigen();scrollTo(0,0)}else if(a)spiel(a);
+    };
+    spiel('dein');rise([main.firstElementChild,brett]);
+  }
+  L.funde?zeigen():suchen();
+  return ()=>{alive=false;main.onclick=null};
+}
+
 /* ---------- Übungsspiel ---------- */
 function game(P){                                     // P: siehe Kopf von lernen.js
   let g=P.game, s, seen, last, sel=null, tip=null, note='', timer=null, alive=true, over=false, lastHead='';
@@ -275,7 +362,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(end)over=true;
     draw(m,b);
     if(!his&&hit!=='.'&&!end)setTimeout(()=>alive&&at(main,m.t)&&confetti(at(main,m.t)),calm.matches?0:420);
-    if(end){zaehle(P,end!=='matt'?0:his?-1:1);later(()=>finish(end),calm.matches?300:1700);return}
+    if(end){const erg=end!=='matt'?0:his?-1:1;if(!P.real)merken(g,erg);zaehle(P,erg);later(()=>finish(end),calm.matches?300:1700);return}
     step();
   }
   function step(extra=0){if(!over&&s.w!==me()){
@@ -287,18 +374,13 @@ function game(P){                                     // P: siehe Kopf von lerne
     const won=end==='matt'&&s.w!==me(), lostIt=end==='matt'&&!won;
     endScreen('schach',{...(won?{pics:karlo('cheer')+robo(false,true,roboCol(P)),title:'Schachmatt! Du gewinnst!',text:'Der König des Computers kommt nicht mehr weg. Fantastisch!',win:true}
       :lostIt?{pics:karlo('sad')+robo(),title:'Schachmatt',text:'Diesmal hat der Computer deinen König erwischt. Aus jeder verlorenen Partie lernt man etwas.',hint:'Tipp: Frag dich vor jedem Zug, was der Gegner danach schlagen oder angreifen kann.'}
-      :{pics:karlo('happy')+robo(),title:'Unentschieden!',text:{patt:'Das ist ein Patt: kein Zug mehr möglich, aber auch kein Schach.',wiederholung:'Dreimal dieselbe Stellung, das zählt als Unentschieden.',fuenfzig:'50 Züge lang wurde nichts geschlagen und kein Bauer bewegt.',material:'Mit so wenigen Figuren kann niemand mehr matt setzen.'}[end]}),...(P.level==='elo'&&{hint:`Beim nächsten Mal spielt der Computer mit Elo ${botElo()}.${elo().r>S.ELO_MAX?' Stärker kann er nicht werden.':''}`}),extra:P.real?eloEnde():''},P);
+      :{pics:karlo('happy')+robo(),title:'Unentschieden!',text:{patt:'Das ist ein Patt: kein Zug mehr möglich, aber auch kein Schach.',wiederholung:'Dreimal dieselbe Stellung, das zählt als Unentschieden.',fuenfzig:'50 Züge lang wurde nichts geschlagen und kein Bauer bewegt.',material:'Mit so wenigen Figuren kann niemand mehr matt setzen.'}[end]}),...(P.level==='elo'&&{hint:`Beim nächsten Mal spielt der Computer mit Elo ${botElo()}.${elo().r>S.ELO_MAX?' Stärker kann er nicht werden.':''}`}),extra:(P.real?eloEnde():'')+'<a class="btn ghost wide" href="#schach/rueckblick">Rückblick: Was ging besser?</a>'},P);
   }
 
   // Tipp: guten Zug suchen und in einfachen Worten begründen
   async function showTip(){
     const bei=s, m=await denken('Schach','best',s,{ms:500,seen});if(!alive||s!==bei)return;
-    const p=s.b[m.f], T=S.up(p), n=S.make(s,m), hit=m.ep?'p':s.b[m.t], x=m.t%8, where=`${cap(art(p,true))} von ${S.nm(m.f)} nach ${S.nm(m.t)}`;
-    const home=S.col(p)>0?m.f>55:m.f<8, my=S.col(p);
-    const why=S.status(n)==='matt'?'Das ist Schachmatt!':m.pr?'Dein Bauer verwandelt sich in eine Dame.':hit!=='.'?`So schlägst du ${art(hit,true)}.`:S.inCheck(s)?'So kommst du aus dem Schach.'
-      :S.hanging(s,my).includes(m.f)?'Dort ist die Figur in Sicherheit.':m.ca?'Die Rochade bringt deinen König in Sicherheit.':S.hanging(s,my).length&&!S.hanging(n,my).length?'Damit beschützt du deine Figur in Gefahr.':S.inCheck(n)?'Du gibst Schach und machst Druck.'
-      :(T==='N'||T==='B')&&home?'Damit kommt eine neue Figur ins Spiel.':T==='P'&&x>1&&x<6&&g.moves.length<12?'Das stärkt deine Mitte.':S.hanging(n,-my).length?'Damit greifst du etwas an.':'Dort steht die Figur besser.';
-    tip={m,txt:`${where}. ${why}`};sel=null;draw();
+    tip={m,txt:`${wohin(s,m)}. ${grund(s,m,g.moves.length<12)}`};sel=null;draw();
   }
   function undo(){                                                  // eigenen und Computer-Zug zurücknehmen
     g.moves.splice(-2);save();replay();sel=tip=null;note='Zug zurückgenommen. Probier etwas anderes!';draw();
@@ -367,7 +449,7 @@ const zuzweit=zuZweit({id:'schach',D,farben:true,start:'Du fängst an. Tipp auf 
 addGame({id:'schach',name:'Schach',text:'Der Klassiker: Fang den gegnerischen König.',
   icon:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M14 39c0-8 4-11 7-15l-7 3q-5 0-4-5l7-9 1-8 6 4c10 1 15 11 12 30ZM10 41h28v4H10Z"/></svg>',
   ...course({id:'schach',name:'Schach',D,lessons:LESSONS,hero:piece('N')+piece('K')+piece('q'),intro:'Das berühmteste Brettspiel der Welt. In etwa 10 Minuten kennst du alle Züge.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>zuzweit.zeile()+eloZeile(),seiten:{elo:eloSeite,zuzweit:zuzweit.seite},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>rueckZeile()+zuzweit.zeile()+eloZeile(),beendet:merken,seiten:{elo:eloSeite,rueckblick,zuzweit:zuzweit.seite},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Drohungen, macht aber noch Fehler.',schwer:'Rechnet mehrere Züge voraus und verschenkt nichts.',
       elo:()=>`Immer so stark wie du, jetzt mit Elo ${botElo()}. Steigt deine Elo, wird er schwerer.`}})});
 }

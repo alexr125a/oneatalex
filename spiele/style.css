@@ -13,7 +13,7 @@
   --glas:linear-gradient(165deg,#ffffffe6,#ffffff8c 50%,#ffffffb3);--kante:inset 0 1px 0 #fff;--fall:0 10px 22px -12px #0005;--fenster:rgb(250 249 246 / .7);
   --paper:#fffdf8;--felt:#2b6650;--rim:#b9b2a5;--limb:#1b1d1e;--eichel:#7b4a1c;--gras:#23803b;--schell:#8a5a00;--say-ink:#1b1d1e;--say-mute:#5d605d}
 *{box-sizing:border-box;min-width:0}
-html{overflow-x:hidden}
+html{overflow-x:hidden;overscroll-behavior-y:none}   /* kein Nachfedern am iPhone, wenn man über den Rand hinaus schiebt */
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;
   background-image:radial-gradient(ellipse 100% 100% at 50% 0,var(--bg2),transparent);background-size:100% 600px;background-repeat:no-repeat}
@@ -368,6 +368,17 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 
 /* ---------- Schach: Elo ---------- */
 .el-link{display:flex;align-items:center;gap:14px;margin-top:14px;color:inherit;text-decoration:none}
+/* Schach-Rückblick */
+.rb-kopf{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.rb-zug{color:var(--mute);font-size:14px;white-space:nowrap}
+.rb-wahl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.rb-wahl .btn{margin:0}
+.rb-wahl .an{border-color:var(--accent);color:var(--accent-ink)}
+.talk.rb-coach{height:auto}.rb-coach .bubble{min-height:132px}   /* feste Mindesthöhe: beim Umschalten hüpft nichts */
+.sheet:focus{outline:none}
+/* Fortschritt sichern */
+.si-karte{width:100%;margin-top:22px;text-align:left;font:inherit;cursor:pointer}
+#siInfo{margin-top:12px}
 .el-card{margin-top:14px}
 .el-card h3{margin:0 0 4px}
 .el-card p+p,.el-card p+.set-row{margin-top:8px}

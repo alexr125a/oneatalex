@@ -135,7 +135,7 @@ function course(o){
     draw();
   }
 
-  return {begonnen:o.begonnen,gezaehlt:o.gezaehlt,progress:()=>({done:lessons.filter(l=>D.done[l.id]).length,all:lessons.length}),
+  return {begonnen:o.begonnen,gezaehlt:o.gezaehlt,beendet:o.beendet,progress:()=>({done:lessons.filter(l=>D.done[l.id]).length,all:lessons.length}),
     show([sub]){
       const i=lessons.findIndex(l=>l.id===sub);
       if(sub==='spiel')return o.game(D);
@@ -168,6 +168,7 @@ function denken(spiel,was,...werte){
 /* ---------- Bausteine für beide Spielarten ---------- */
 // Ergebnis einer Partie zählen: 1 gewonnen, 0 unentschieden, -1 verloren
 function zaehle(P,erg){
+  games[P.id]?.beendet?.(P.game,erg);                                   // beendet: Spiel darf sich die Partie merken, auch beim Aufgeben (Schach: Rückblick)
   P.game=null;
   if(P.real){const s=P.stats[P.level]=P.stats[P.level]||{n:0,w:0,u:0};s.n++;if(erg>0)s.w++;if(!erg)s.u++;games[P.id].gezaehlt?.(P,erg)}   // gezaehlt: Spiel darf mitrechnen (Schach: Elo)
   else{P.played++;if(erg>0)P.won=(P.won||0)+1}
