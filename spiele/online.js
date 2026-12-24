@@ -20,32 +20,50 @@ const ladePeer=()=>peerDatei=peerDatei||new Promise((ok,nein)=>{
 /* Verbindung aufbauen und halten. o:
      spiel, code  = welcher Raum
      host         = true: ich habe den Raum geöffnet
+     platz        = Ausweis des Gastgebers beim Vermittler: Damit bekommt er nach einer Unterbrechung sofort seinen Raum zurück
      schluessel   = Geheimwort des Gastes. Der Raum merkt sich das vom ersten Gast (merken), danach kommt kein anderer mehr herein
      hallo()      = sobald die Verbindung steht (hier den eigenen Stand schicken)
      post(m)      = Nachricht vom anderen Handy. Achtung: immer prüfen, nie direkt anzeigen!
-     zustand(z)   = laden · wartet (Raum offen, noch niemand da) · sucht · da · weg (verloren, versucht es weiter) · fehlt (kein Raum mit dem Code)
+     zustand(z)   = laden · wartet (Raum offen, noch niemand da) · sucht · da · weg (verloren, versucht es weiter) · fehlt (Raum gerade nicht zu finden, sucht weiter)
+                    · direkt (Raum gefunden, aber die Handys kommen nicht direkt zueinander, versucht es weiter)
                     · voll (Raum ist schon besetzt) · netz (kein Internet oder Vermittler nicht erreichbar)
    Rückgabe: {senden(m), zu()} */
 function raumVerbinden(o){
   const id=`spielraum-${o.spiel}-${o.code}`, TAKT=4000, STILL=13000;         // alle 4 s ein Lebenszeichen; 13 s Stille = Verbindung weg
   let peer=null, leitung=null, ende=false, warten=null, zuletzt=0, takt=Date.now(), schluessel=o.schluessel, war=false;
-  const melde=z=>{if(!ende)o.zustand(z)};
+  let stand='', spaet=null, lauf=0, schlecht=0, frisch=Date.now(), klopft=0, versteckt=0;
+  const netz=o.platz?{...NETZ,token:o.platz}:NETZ;
+  const melde=z=>{if(!ende){stand=z;o.zustand(z)}};
   const nochmal=(fn,ms)=>{clearTimeout(warten);warten=setTimeout(()=>{if(!ende)fn()},ms)};
   const offen=()=>!!leitung&&leitung.open;
   const wieder=()=>{if(!peer||peer.destroyed)anmelden();else if(peer.disconnected)peer.reconnect()};   // beim Vermittler wieder anmelden
 
+  // Sind wir beim Vermittler wirklich noch angemeldet? Schläft das iPhone kurz ein, ist diese Leitung tot, und niemand findet den Raum
+  const gemeldet=()=>!!peer&&!peer.destroyed&&peer.open&&!(peer.socket?._socket?.readyState>1);
+  // Neu anmelden, ohne eine laufende direkte Leitung zu stören
+  function auffrischen(){
+    frisch=Date.now();schlecht=0;
+    if(!peer||peer.destroyed)return anmelden();
+    if(!peer.disconnected)peer.disconnect();
+    nochmal(wieder,150);
+  }
+
   async function anmelden(){
-    if(!war)melde('laden');
-    try{await ladePeer()}catch(e){melde('netz');return nochmal(anmelden,4000)}
-    if(ende)return;
+    const nr=++lauf;frisch=Date.now();
+    if(!war&&!['fehlt','direkt','netz'].includes(stand))melde('laden');
+    try{await ladePeer()}catch(e){if(nr!==lauf)return;melde('netz');return nochmal(anmelden,4000)}
+    if(ende||nr!==lauf)return;
     if(peer)peer.destroy();
-    const p=peer=o.host?new Peer(id,NETZ):new Peer(NETZ), gilt=f=>x=>{if(!ende&&p===peer)f(x)};
-    p.on('open',gilt(()=>{if(offen())return;if(o.host)melde(war?'weg':'wartet');else rufen()}));
-    p.on('connection',gilt(c=>o.host?gast(c):c.close()));
+    const p=peer=o.host?new Peer(id,netz):new Peer(netz), gilt=f=>x=>{if(!ende&&p===peer)f(x)};
+    p.on('open',gilt(()=>{schlecht=0;if(offen())return;if(o.host)melde(war?'weg':'wartet');else rufen()}));
+    p.on('connection',gilt(c=>{klopft=Date.now();o.host?gast(c):c.close()}));
     // Vermittler weg: Die direkte Leitung läuft trotzdem weiter. Nur wieder anmelden, damit der andere uns später findet
-    p.on('disconnected',gilt(()=>nochmal(wieder,3000)));
+    p.on('disconnected',gilt(()=>{
+      nochmal(wieder,1500);clearTimeout(spaet);
+      spaet=setTimeout(()=>{if(!offen()&&!gemeldet())melde(war?'weg':'laden')},3000);     // nur anzeigen, wenn es länger dauert
+    }));
     p.on('error',gilt(e=>{
-      if(e.type==='peer-unavailable'){melde(war?'weg':'fehlt');return nochmal(rufen,war?3000:5000)}
+      if(e.type==='peer-unavailable'){melde(war?'weg':'fehlt');return nochmal(rufen,3000)}
       if(e.type==='webrtc')return nochmal(o.host?anmelden:rufen,3000);
       if(offen())return;
       // „unavailable-id“: Nach einem Neustart hält der Vermittler unseren alten Platz noch kurz besetzt
@@ -58,8 +76,10 @@ function raumVerbinden(o){
     if(offen())return;
     if(!peer||peer.destroyed)return anmelden();
     if(peer.disconnected)return wieder();                                   // „open“ ruft danach wieder hier an
-    if(!war)melde('sucht');
-    if(leitung)leitung.close();
+    // Hat der andere beim letzten Versuch geantwortet, und trotzdem steht keine Leitung? Dann liegt es am Netz, nicht am Code
+    const antwort=!!leitung?.peerConnection?.remoteDescription;
+    if(!war){if(antwort)melde('direkt');else if(stand!=='fehlt'&&stand!=='direkt')melde('sucht')}
+    if(leitung){const alt=leitung;leitung=null;alt.close()}
     const c=leitung=peer.connect(id,{serialization:'json',reliable:true});
     if(!c)return nochmal(anmelden,3000);
     nochmal(rufen,12000);                                                   // nicht durchgekommen? Neuer Versuch
@@ -102,11 +122,21 @@ function raumVerbinden(o){
   // Lebenszeichen. War das Handy gesperrt, stand auch diese Uhr still: dann dem anderen erst noch ein paar Sekunden geben
   const uhr=setInterval(()=>{
     const jetzt=Date.now();if(jetzt-takt>TAKT*2)zuletzt=Math.max(zuletzt,jetzt-STILL+TAKT*1.5);takt=jetzt;
+    // Beim Vermittler abgemeldet, ohne es zu merken? Neu anmelden. Wer noch auf den Gast wartet, frischt die Anmeldung alle 30 s auf
+    if(!document.hidden){
+      if(gemeldet())schlecht=0;else if(++schlecht>=3){schlecht=0;offen()?auffrischen():anmelden()}
+      if(o.host&&!offen()&&gemeldet()&&jetzt-frisch>30000&&jetzt-klopft>15000)auffrischen();
+    }
     if(!leitung||!war)return;
     if(offen())leitung.send({t:'da'});
     if(jetzt-zuletzt>STILL)verloren();
   },TAKT);
-  function zu(){ende=true;clearTimeout(warten);clearInterval(uhr);leitung=null;if(peer)peer.destroy();peer=null}
+  // Zurück in der App (aus WhatsApp, den Einstellungen, nach der Bildschirmsperre) oder neues Netz: sofort neu anmelden, nicht erst abwarten
+  const sehen=()=>{if(document.hidden){versteckt=Date.now();return}if(versteckt&&Date.now()-versteckt>1500)auffrischen();versteckt=0};
+  const neuesNetz=()=>auffrischen();
+  document.addEventListener('visibilitychange',sehen);window.addEventListener('online',neuesNetz);
+  function zu(){document.removeEventListener('visibilitychange',sehen);window.removeEventListener('online',neuesNetz);clearTimeout(spaet);
+    ende=true;clearTimeout(warten);clearInterval(uhr);leitung=null;if(peer)peer.destroy();peer=null}
   anmelden();
   return {senden:m=>{if(offen()&&war)leitung.send(m)},zu};
 }

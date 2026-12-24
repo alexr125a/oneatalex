@@ -1,7 +1,7 @@
 /* Schach gegen Freunde: jeder am eigenen Handy. Die Verbindung macht online.js, Brett und Figuren kommen aus schach.js.
    Beide Handys haben die ganze Partie gespeichert (Liste der Züge). Nach jedem Zug und nach jedem Verbinden schicken sie sich ihren Stand.
    Wer weniger Züge hat, holt auf. So geht nichts verloren, auch wenn die Verbindung mal weg ist.
-   Gespeichert in store.schach.freund: {code, host, schluessel, nr: wievielte Partie, gast: Farbe des Gastes, moves, auf: wer aufgegeben hat,
+   Gespeichert in store.schach.freund: {code, host, platz, schluessel, nr: wievielte Partie, gast: Farbe des Gastes, moves, auf: wer aufgegeben hat,
      will/er: möchte ich/er eine Revanche, st: [ich, er, unentschieden], fertig: Partie schon gezählt} */
 {
 const S=Schach, {D,PNAME,HOW,piece,dein,board,at,slide,lost,umwandeln,noTxt,rules}=S.zeigen;
@@ -42,15 +42,14 @@ S.freunde=link=>{
   function verbinden(){
     if(raum)raum.zu();
     netz='laden';
-    raum=raumVerbinden({spiel:'schach',code:f.code,host:f.host,schluessel:f.schluessel,
+    raum=raumVerbinden({spiel:'schach',code:f.code,host:f.host,platz:f.platz,schluessel:f.schluessel,
       merken:k=>{f.schluessel=k;save()},
       hallo:()=>{if(f.nr)schicken()},
       post,
       zustand(z){
         if(z==='voll')return raus(`Im Raum ${f.code} wird schon gespielt.`);
-        if(z==='fehlt'&&!f.nr)return raus(`Den Raum ${f.code} gibt es gerade nicht. Stimmt der Code, und ist der Raum beim anderen noch offen?`);
         if(z===netz)return;
-        netz=z;if(z==='da')bildschirm();
+        netz=z;if(z==='da'||!bereit())bildschirm();
         if(bereit()&&main.querySelector('.fr-wer')){if(ende())leiste();else zeichnen()}else if(!main.querySelector('.end'))zeigen();
       }});
   }
@@ -122,7 +121,10 @@ S.freunde=link=>{
   function zeigen(austeilen){
     if(!f)return start();
     if(!bereit()){                                                          // Warteraum
-      const text={laden:'Verbinde …',sucht:'Suche den Raum …',netz:'Ich komme gerade nicht ins Netz und versuche es weiter. Hast du Internet?'}[netz]||'Sobald dein Freund den Code eingibt, geht es los.';
+      const text={laden:f.host?'Raum wird geöffnet …':'Verbinde …',sucht:'Suche den Raum …',
+        fehlt:`<b>Raum ${f.code} noch nicht gefunden.</b> Ich suche weiter. Dein Freund muss die App mit dem Raum gerade offen auf dem Bildschirm haben. Stimmt der Code?`,
+        direkt:'<b>Raum gefunden,</b> aber eure Handys kommen noch nicht direkt zueinander. Ich versuche es weiter. Tipp: Geht beide ins selbe WLAN.',
+        netz:'Ich komme gerade nicht ins Netz und versuche es weiter. Hast du Internet?'}[netz]||'<b>Raum ist offen.</b> Lass diese Seite auf dem Bildschirm, bis dein Freund da ist. Musst du kurz raus, z. B. um den Code zu verschicken, komm danach hierher zurück.';
       main.innerHTML=`<div class="hero-d"><h2>${f.host?'Dein Raum':'Einen Moment'}</h2><p>${f.host?'Gib diesen Code deinem Freund:':`Raum ${f.code}`}</p></div>
         ${f.host?`<div class="fr-code" role="img" aria-label="Code ${[...f.code].join(' ')}">${[...f.code].map(c=>`<b>${c}</b>`).join('')}</div><button type="button" class="btn wide" data-act="teilen">Code teilen</button>
           <p class="hint" style="text-align:center">Oder er öffnet hier selbst Schach, „Gegen Freunde“ und tippt den Code ein.</p>`:''}
@@ -187,7 +189,7 @@ S.freunde=link=>{
 
   main.onclick=e=>{
     const a=e.target.closest('[data-act]')?.dataset.act, q=e.target.closest('.brett [data-sq]');
-    if(a==='oeffnen'){const w=$('fFarbe').value;return neu({code:raumCode(),host:true,schluessel:null,nr:1,gast:w==='z'?Math.random()<.5?'w':'b':andere(w)})}
+    if(a==='oeffnen'){const w=$('fFarbe').value;return neu({code:raumCode(),host:true,platz:raumSchluessel(),schluessel:null,nr:1,gast:w==='z'?Math.random()<.5?'w':'b':andere(w)})}
     if(a==='teilen')return teilen();
     if(a==='raus')return raus();
     if(a==='rules')return rules();
@@ -203,7 +205,7 @@ S.freunde=link=>{
     if(l[0].pr)return umwandeln(me(),pr=>{const m=alive&&f&&mine()&&S.legal(s).find(m=>m.f===von&&m.t===i&&m.pr===pr);if(m)ziehe(m)});
     ziehe(l[0]);
   };
-  const sichtbar=()=>{if(!document.hidden&&netz==='da')bildschirm()};
+  const sichtbar=()=>{if(!document.hidden&&f&&(netz==='da'||!bereit()))bildschirm()};
   document.addEventListener('visibilitychange',sichtbar);
 
   // Noch ein Raum offen? Dann gleich wieder verbinden. Ein Link zu einem anderen Raum fragt erst nach
