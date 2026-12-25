@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Alex’ Spielebeibringer · One@Alex</title>
+<title>Alex’ Spielesammlung · One@Alex</title>
 <!-- iPhone-App: gemeinsamer Steckbrief und Symbol von One@Alex (ein Ordner höher) -->
 <link rel="manifest" href="../manifest.json">
 <link rel="apple-touch-icon" href="../icon-180.png">
@@ -12,12 +12,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="One@Alex">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#0b0c0d" data-hell="#e6e4df"><!-- wie --bg in style.css, dunkel und hell -->
 <script src="../theme.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="casino.css">
+<link rel="stylesheet" href="blackjack.css">
+<link rel="stylesheet" href="poker.css">
 <link rel="stylesheet" href="../desktop.css">
+<link rel="stylesheet" href="../handy.css">
 </head>
 <body>
 
@@ -42,7 +46,7 @@
     <a class="home-btn" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="../icon.svg" alt="" width="24" height="24">One@Alex</a>
     <a class="up-link" id="upLink" href="#start" hidden></a>
   </div>
-  <h1 id="title"><img class="logo" src="logo.svg" alt="" width="44" height="44">Alex’ Spielebeibringer</h1>
+  <h1 id="title"><img class="logo" src="logo.svg" alt="" width="44" height="44">Alex’ Spielesammlung</h1>
 </header>
 
 <!-- Der Inhalt jeder Ansicht wird von app.js / durak.js hier hineingeschrieben -->
@@ -69,6 +73,11 @@
 <script src="dame.js"></script>
 <script src="mancala-regeln.js"></script>
 <script src="mancala.js"></script>
+<script src="casino.js"></script>
+<script src="poker-regeln.js"></script>
+<script src="poker.js"></script>
+<script src="blackjack-regeln.js"></script>
+<script src="blackjack.js"></script>
 <script>route()</script>
 </body>
 </html>

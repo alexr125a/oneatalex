@@ -8,14 +8,17 @@
 const CACHE = 'alex-toolkit';   // eigener Name, damit er nicht mit der alten Fixkosten-App kollidiert
 const FILES = [
   // Startseite
-  './', 'index.html', 'style.css', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon.svg', 'bg.svg', 'theme.js', 'desktop.css',
+  './', 'index.html', 'style.css', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon.svg', 'bg.svg', 'theme.js', 'desktop.css', 'handy.css',
   // Fixkosten Optimierer
   'fixkosten/', 'fixkosten/index.html', 'fixkosten/style.css', 'fixkosten/app.js', 'fixkosten/logo.png',
   // Trainingstracker
   'training/', 'training/index.html', 'training/style.css', 'training/app.js', 'training/muscles.js', 'training/logo.svg',
-  // Alex’ Spielebeibringer
+  // Alex’ Spielesammlung
   'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/app.js', 'spiele/effekte.js', 'spiele/lernen.js', 'spiele/zuzweit.js', 'spiele/sichern.js', 'spiele/denker.js',
   'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/schach-regeln.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/dame-regeln.js', 'spiele/dame.js', 'spiele/mancala-regeln.js', 'spiele/mancala.js', 'spiele/watten-regeln.js', 'spiele/watten.js', 'spiele/logo.svg', 'spiele/korn.png',
+  'spiele/casino.css', 'spiele/casino.js', 'spiele/poker.css', 'spiele/poker-regeln.js', 'spiele/poker.js', 'spiele/blackjack.css', 'spiele/blackjack-regeln.js', 'spiele/blackjack.js',
+  // Zwei gezeichnete Kartendesigns für Poker und Blackjack (Klassisch = fr, Dunkle Sage = sage): je S2 bis C14 und die Rückseite; bei „sage“ sind Bube bis Ass (11 bis 14) PNG
+  ...['fr', 'sage'].flatMap(d => [`spiele/karten/${d}/back.png`, ...[...'SHDC'].flatMap(s => Array.from({ length: 13 }, (_, i) => `spiele/karten/${d}/${s}${i + 2}.${d === 'sage' && i > 8 ? 'png' : 'svg'}`))]),
   // 32 Schafkopf-Karten: spiele/karten/eA.svg bis s7.svg
   ...[...'eghs'].flatMap(s => [...'AZKOU987'].map(r => `spiele/karten/${s}${r}.svg`)),
 ];

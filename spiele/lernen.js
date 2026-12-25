@@ -47,7 +47,7 @@ function course(o){
 
   /* ---------- Normales Spiel: Stufe wählen ---------- */
   function stufen(){
-    main.innerHTML=`<div class="hero-d"><h2>Spielen</h2><p>Ohne Tipps und ohne Karlo. Wie stark soll der Computer sein?</p></div>
+    main.innerHTML=`<div class="hero-d"><h2>Spielen</h2><p>${o.frage||'Ohne Tipps und ohne Karlo. Wie stark soll der Computer sein?'}</p></div>
       ${o.farbe?`<label class="set-row farbe"><span>Deine Farbe</span><select id="pMe"><option value="w">Weiß</option><option value="b">Schwarz</option><option value="z">Zufall</option></select></label>`:''}
       ${o.zusatz?o.zusatz():''}
       ${Object.keys(LEVEL_NAME).filter(v=>o.stufen[v]).map(v=>{const n=LEVEL_NAME[v], s=P.stats[v];return `<button type="button" class="card stufe" data-level="${v}"><span class="st-fig">${robo(false,false,LEVEL_COLOR[v],{leicht:'I',mittel:'II',schwer:'III'}[v]||'↗')}</span>
@@ -153,7 +153,7 @@ function course(o){
 let denker=null, denkNr=0;
 const denkWartet=new Map();
 function denken(spiel,was,...werte){
-  const hier=()=>({Durak,Schach,Schafkopf,Watten,Dame,Mancala})[spiel][was](...werte);
+  const hier=()=>({Durak,Schach,Schafkopf,Watten,Dame,Mancala,Poker})[spiel][was](...werte);
   const aus=()=>{if(denker)denker.terminate();denker=null;[...denkWartet.values()].forEach(f=>f({fehler:1}))};
   return new Promise(ok=>{
     const nr=++denkNr, uhr=setTimeout(aus,6000);

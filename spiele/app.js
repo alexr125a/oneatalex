@@ -1,4 +1,4 @@
-/* Alex’ Spielebeibringer – der Rahmen für alle Spiele:
+/* Alex’ Spielesammlung – der Rahmen für alle Spiele:
    Speichern, Seitenwechsel, Karten zeichnen, Fenster. Jedes Spiel meldet sich mit addGame({...}) an.
    Neues Spiel: Regeln-Datei und Anzeige-Datei anlegen (Vorbild: durak-regeln.js, durak.js) und in index.html einbinden. */
 const $=id=>document.getElementById(id), main=$('main');
@@ -33,11 +33,19 @@ const suitTxt=s=>`<b class="ct">${ico(s)}${SUIT_NAME[s]}</b>`;     // Farbe im T
 const cardTxt=c=>`<b class="ct">${ico(c[0])}${cardName(c)}</b>`;     // Karte im Text
 // Schafkopf-Karten gibt es als bayerisches Bild (Ordner karten/) oder einfach (großer Buchstabe). Umschalten: „⋯“ im Übungsspiel
 const bildKarte=c=>german(c)&&store.schafkopf?.cards!=='einfach';
+// Gezeichnetes französisches Blatt für diese Spiele. Durak soll es auch bekommen? → 'durak' hier ergänzen
+const BLATT_SPIELE=['poker','blackjack'];
+// Kartendesigns zum Auswählen: Ordnername in karten/ → Anzeigename. Das gewählte steht in store.blatt und gilt für alle Spiele in BLATT_SPIELE
+const BLAETTER={fr:'Klassisch',sage:'Dunkle Sage'};
+const blatt=()=>Object.hasOwn(BLAETTER,store.blatt)?store.blatt:'fr';
+// Bild einer Karte. Bube bis Ass sind bei „Dunkle Sage“ fertige Bilder (PNG): Als SVG ruckelten die vielen Linien beim Austeilen
+const kartenBild=(c,d=blatt())=>`karten/${d}/${c}.${d==='sage'&&c.slice(1)>10?'png':'svg'}`;
+const blattKarte=c=>!german(c)&&BLATT_SPIELE.includes(document.body.dataset.spiel);
 // Eine Karte. o: {trump: Trumpf-Farbe oder Funktion „ist Trumpf?“ (→ Stern), cls, btn: antippbar, off: gedimmt}
 function card(c,o={}){
-  const r=c.slice(1), tr=typeof o.trump==='function'?o.trump(c):o.trump===c[0], tag=o.btn?'button':'span', bild=bildKarte(c);
-  return `<${tag}${o.btn?` type="button" data-card="${c}"`:' role="img"'} data-id="${c}" class="pc ${bild?'bild':''} ${suitCls(c[0])} ${o.cls||''}" aria-label="${cardName(c)}${tr?' (Trumpf)':''}">
-    ${bild?`<img src="karten/${c}.svg" alt="" draggable="false" decoding="sync">`:`<span class="r">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg><svg aria-hidden="true"><use href="#s-${c[0]}"/></svg>`}${tr?'<i class="tr" aria-hidden="true">★</i>':''}</${tag}>`;
+  const r=c.slice(1), tr=typeof o.trump==='function'?o.trump(c):o.trump===c[0], tag=o.btn?'button':'span', bild=bildKarte(c), fr=blattKarte(c);
+  return `<${tag}${o.btn?` type="button" data-card="${c}"`:' role="img"'} data-id="${c}" class="pc ${bild?'bild':fr?'fr':''} ${suitCls(c[0])} ${o.cls||''}" aria-label="${cardName(c)}${tr?' (Trumpf)':''}">
+    ${bild?`<img src="karten/${c}.svg" alt="" draggable="false" decoding="sync">`:fr?`<img src="${kartenBild(c)}" alt="" draggable="false" decoding="sync"><span class="r r${r}">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg>`:`<span class="r">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg><svg aria-hidden="true"><use href="#s-${c[0]}"/></svg>`}${tr?'<i class="tr" aria-hidden="true">★</i>':''}</${tag}>`;
 }
 const back=(cls='')=>`<span class="pc back ${cls}" aria-hidden="true"></span>`;
 
@@ -80,6 +88,7 @@ function route(){
   if(leave){leave();leave=null}
   document.querySelectorAll('.confetti').forEach(c=>c.remove());
   const [id,...rest]=location.hash.slice(1).split('/'), g=games[id];
+  document.body.dataset.spiel=g?id:'';blattSetzen(BLATT_SPIELE.includes(id));   // Kartendesign, siehe casino.js
   document.body.dataset.view=g?(rest[0]||'uebersicht'):'start';
   const up=$('upLink');
   up.hidden=!g;

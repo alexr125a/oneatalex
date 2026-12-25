@@ -1,0 +1,126 @@
+/* Poker (poker.js). Tisch und Chips kommen aus casino.css, Knöpfe und Sprechblase aus style.css. Alle Namen beginnen mit pk-
+   Aufbau am Handy: Bühne mit ovalem Tisch (nimmt die Höhe, die übrig bleibt) · deine Karten · Karlo oder Einsatz-Regler · Knöpfe.
+   Alles außer der Bühne hat feste Höhen, deshalb hüpft nichts */
+main.wrap:has(>.pk-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.pk-spiel{--feld:104px;--ich:104px;--rest:calc(74px + 10px + var(--feld) + var(--ich) - 30px + 50px + 16px);user-select:none;-webkit-user-select:none}
+.pk-real{--feld:98px}
+/* --kw = Breite der Karten in der Mitte: wächst auf hohen Handys mit dem Tisch mit */
+.pk-buehne{--kw:clamp(46px,min(calc((100vw - 160px) / 5),calc((100svh - var(--rest)) * .104 + 11px)),60px);position:relative;height:clamp(268px,calc(100vh - var(--rest)),470px);height:clamp(268px,calc(100svh - var(--rest) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),470px)}
+.pk-oval{position:absolute;inset:26px 24px 0;will-change:transform}   /* eigene Ebene: sonst wird der ganze Filz neu gemalt, wenn sich nur ein Chip ändert */
+.pk-info{position:absolute;left:0;top:0;display:grid;line-height:1.25;font-size:14px}.pk-info small{color:var(--mute);font-size:11.500px}
+.pk-buehne>.g-tools{position:absolute;right:0;top:0;z-index:3}
+.pk-leer{visibility:hidden}
+/* Plätze: 1 bis 5 im Uhrzeigersinn, links unten beginnend */
+.pk-sitz{position:absolute;display:grid;justify-items:center;width:74px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;transition:opacity .3s}
+.pk-p1{left:-4px;top:60%}.pk-p2{left:-4px;top:17%}.pk-p3{left:calc(50% - 37px);top:-2px}.pk-p4{right:-4px;top:17%}.pk-p5{right:-4px;top:60%}
+.pk-figur{width:42px;height:42px}.pk-figur .robo{width:42px}
+.pk-schild{position:relative;z-index:2;display:grid;min-width:62px;margin-top:-6px;padding:2px 7px 3px;border:1px solid var(--line);border-radius:11px;background:var(--solid);line-height:1.150;text-align:center;box-shadow:var(--fall)}
+.pk-schild b{font-size:12.500px}.pk-schild small{color:var(--accent-ink);font-size:12px;font-weight:700}
+.pk-tag{position:absolute;z-index:3;left:50%;top:-7px;translate:-50% 0;padding:1px 7px;border-radius:9px;background:#f8f4ea;color:#17251f;font:700 11px/1.450 var(--fun);white-space:nowrap;box-shadow:0 3px 8px -3px #0009}
+.pk-heiss{background:var(--accent);color:var(--on-accent)}
+.pk-weg .pk-figur,.pk-weg .pk-schild{opacity:.45}.pk-raus{opacity:.35}
+.pk-sieg .pk-schild{border-color:var(--accent)}
+/* verdeckte Karten der Gegner klein neben der Plakette, aufgedeckt groß darüber */
+.pk-blatt{position:absolute;z-index:1;top:11px;left:51px;display:flex}
+.pk-blatt .pc{--w:18px}.pk-blatt .pc+.pc{margin-left:-9px}
+.pk-p4 .pk-blatt,.pk-p5 .pk-blatt{left:auto;right:51px}
+.pk-blatt.pk-auf{top:-3px;left:50%;right:auto;translate:-50% 0}.pk-auf .pc{--w:35px}.pk-auf .pc+.pc{margin-left:-3px}
+.pk-auf~.pk-tag{top:-20px}
+/* Einsätze vor den Plätzen, dein Platz ist 0 */
+.pk-bet{position:absolute;z-index:1;display:flex;align-items:center;gap:4px;height:22px;color:var(--ca-ink);font-size:13px}
+.pk-bet .ca-stapel,.pk-topf .ca-stapel,.pk-flug .ca-stapel{--b:18px}
+.pk-b0{left:50%;bottom:37px;translate:-50% 0}.pk-b1{left:78px;top:calc(60% + 29px)}.pk-b2{left:78px;top:calc(17% + 45px)}.pk-b3{left:50%;top:75px;translate:-50% 0}.pk-b4{right:78px;top:calc(17% + 45px);flex-direction:row-reverse}.pk-b5{right:78px;top:calc(60% + 29px);flex-direction:row-reverse}
+.pk-geber{position:absolute;z-index:3;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#f8f4ea;color:#17251f;font:800 11px/1 var(--fun);box-shadow:inset 0 0 0 1.500px #17251f40,0 2px 5px -1px #000a}
+.pk-g0{left:calc(50% + 62px);bottom:36px}.pk-g1{left:56px;top:calc(60% + 50px)}.pk-g2{left:56px;top:calc(17% + 50px)}.pk-g3{left:calc(50% - 50px);top:46px}.pk-g4{right:56px;top:calc(17% + 50px)}.pk-g5{right:56px;top:calc(60% + 50px)}
+.pk-mitte{position:absolute;left:0;right:0;top:calc(49% - 25px - var(--kw) * .71);display:grid;justify-items:center;gap:5px;pointer-events:none}
+.pk-topf{display:flex;align-items:center;gap:6px;height:24px;color:var(--ca-ink);font-size:16px}
+.pk-board{display:flex;gap:4px}
+.pk-slot{display:block;width:var(--kw);height:calc(var(--kw) * 1.42);border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff1a}
+.pk-slot .pc{--w:var(--kw);display:grid}
+.pk-flug{position:absolute;z-index:6;pointer-events:none}
+/* deine Karten */
+.pk-ich{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px;height:var(--ich);margin-top:-30px;pointer-events:none}
+.pk-karten{display:flex;gap:5px;align-self:start}.pk-karten .pc{--w:72px}
+.pk-links,.pk-rechts{display:grid;align-content:start;height:76px;line-height:1.220}.pk-rechts{text-align:right;justify-items:end}
+.pk-links small,.pk-rechts small{color:var(--mute);font-size:12px}
+.pk-links>b{font-size:21px;line-height:1.200}.pk-rechts>b{font-size:14px;line-height:1.200}
+.pk-links .pk-mtag{color:var(--accent-ink);font-weight:700}
+.pk-chance b{color:var(--accent-ink);font-size:14px}
+/* Karlo oder Regler: gleiche Höhe */
+.pk-feld{height:var(--feld);margin:8px 0}
+.pk-feld .talk.coach,.pk-feld .coach.schmal{height:100%}
+.pk-feld .talk.coach{gap:10px}.pk-feld .talk.coach .karlo{width:56px}
+.pk-feld .bubble{padding:8px 14px}
+.pk-feld .coach p{font-size:14px;line-height:1.340}.pk-feld .coach .note{font-size:13px;margin-bottom:1px}
+.pk-feld .bubble>b:first-child,.pk-feld .coach .note+b{font-size:17px;line-height:1.250}
+.pk-feld .coach .tip{margin-top:0;padding-top:0;border:0}.pk-feld .bubble:has(.tip)>b,.pk-feld .bubble:has(.tip)>.note{display:none}
+.pk-regler{display:grid;align-content:center;gap:8px;height:100%}
+.pk-zeile{display:flex;align-items:center;gap:8px}.pk-zeile input{flex:1;height:44px;margin:0;accent-color:var(--accent)}
+.pk-regler [data-act]{width:48px;font-size:22px;line-height:1}
+.pk-wahlen{gap:6px}.pk-wahlen .chip{flex:1;padding:0 4px}.pk-an{border-color:var(--accent);color:var(--accent-ink)}
+.pk-acts{display:grid;grid-template-columns:1fr 1.200fr 1fr;gap:8px}.pk-vier{grid-template-columns:50px 1fr 1.250fr 1fr}.pk-zwei{grid-template-columns:1fr 1.700fr}.pk-eins{grid-template-columns:1fr}
+.pk-acts .btn{height:50px;padding:0 6px;font-size:16px;white-space:nowrap}
+.pk-acts .btn span{display:grid;line-height:1.150}.pk-acts small{font-size:13px;font-weight:600}
+.pk-acts .pk-warn{background:linear-gradient(#ff9384,#e0604f);color:#2a0c07}
+.pk-log{display:none}
+
+/* Lektionen */
+[data-spiel=poker] .l-row{gap:9px}[data-spiel=poker] .l-row:not(.small) .pc{--w:min(58px,calc((100vw - 104px) / 5))}   /* fünf Karten passen in eine Reihe */
+.pk-tafel{position:relative;height:236px;max-width:310px;margin:0 auto 20px}
+.pk-tafel .ca-tisch{position:absolute;inset:24px 26px 22px}
+.pk-tp{position:absolute;display:grid;justify-items:center;width:78px;min-height:56px;padding:0;border:0;border-radius:16px;background:none;color:var(--ink);line-height:1.200}
+button.pk-tp{cursor:pointer}
+.pk-tp .robo,.pk-du{width:42px;height:42px}.pk-du{display:grid;place-items:center;border:2px solid var(--accent);border-radius:50%;background:var(--solid);color:var(--accent-ink);font:700 15px/1 var(--fun)}
+.pk-tp small{margin-top:1px;padding:0 6px;border-radius:8px;background:var(--solid);font-size:12px;font-weight:700;white-space:nowrap}
+.pk-t0{left:calc(50% - 39px);bottom:-4px}.pk-t1{left:-6px;bottom:42px}.pk-t2{left:-6px;top:28px}.pk-t3{left:calc(50% - 39px);top:0}.pk-t4{right:-6px;top:28px}.pk-t5{right:-6px;bottom:42px}
+.pk-g{position:absolute;right:8px;top:-4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#f8f4ea;color:#17251f;font:800 12px/1 var(--fun);box-shadow:0 2px 5px -1px #000a}
+.pk-tp.pk-gut small{background:var(--green);color:#0f2a19}
+.pk-tb{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:18px}.pk-tb b{font-size:20px}
+.pk-duell{display:flex;justify-content:center;gap:26px;margin-bottom:20px}.pk-duell small{display:block;margin-bottom:4px;color:var(--mute);font-size:13px;font-weight:700}.pk-duell span{display:flex;gap:4px}.pk-duell .pc{--w:54px}
+.pc.pk-wahl{transform:translateY(-10px);box-shadow:0 0 0 3px var(--accent)}.pc.pk-wahl.right{box-shadow:none}
+.pk-paare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pk-paar{display:flex;justify-content:center;gap:4px;padding:12px 4px;border:1.500px solid var(--line);border-radius:18px;background:var(--glas);cursor:pointer}.pk-paar .pc{--w:56px}
+.pk-paar.pk-gut{border-color:var(--green)}.pk-aus{opacity:.45}
+.pk-schaetz{display:grid;gap:8px;justify-items:center}.pk-schaetz output{font-size:30px;font-weight:700;line-height:1.200}.pk-schaetz output small{display:block;color:var(--accent-ink);font-size:15px}.pk-schaetz input{width:100%;height:44px;margin:0;accent-color:var(--accent)}
+
+/* Spickzettel, Einstellungen, Verlauf */
+.pk-rang{list-style:none;margin:8px 0 12px;padding:0}.pk-rang li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);line-height:1.250}
+.pk-rang small{display:block;color:var(--mute);font-size:12.500px}
+.pk-mini{display:flex;flex:none;gap:3px}.pk-mini .pc{--w:33px}
+.pk-hv{display:flex;align-items:center;gap:12px;padding:5px 0}
+.pk-start{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;margin:10px 0 8px}
+.pk-start i{display:grid;place-items:center;aspect-ratio:1;border-radius:4px;font:600 clamp(9px,2.500vw,12px)/1 var(--fun);letter-spacing:-.04em}
+.pk-r1{background:var(--accent);color:var(--on-accent)}.pk-r2{background:color-mix(in srgb,var(--accent) 52%,var(--solid));color:var(--ink)}.pk-r3{background:color-mix(in srgb,var(--accent) 22%,var(--solid));color:var(--ink)}.pk-r4{background:var(--card);color:var(--mute)}
+.pk-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}.pk-leg span{display:flex;align-items:center;gap:6px}.pk-leg i{width:14px;height:14px;border-radius:4px}
+.pk-anz{grid-template-columns:repeat(5,1fr)}.pk-anz .btn{padding:0}
+.pk-zahlen{text-align:center}
+.pk-kurve{display:block;width:100%;height:80px;margin:12px 0 4px;overflow:visible}.pk-kurve path{fill:none;stroke:var(--accent);stroke-width:2px;stroke-linejoin:round;vector-effect:non-scaling-stroke}.pk-kurve .pk-null{stroke:var(--mute);stroke-width:1px;stroke-dasharray:4 5;opacity:.7}
+
+/* schmale Handys */
+@media(max-width:374px){.pk-topf .ca-stapel{display:none}.pk-buehne{--kw:42px}.pk-karten .pc{--w:68px}.pk-spiel{--ich:98px}.pk-acts .btn{font-size:15px}.pk-vier{gap:6px;grid-template-columns:46px 1fr 1.250fr 1fr}.pk-feld .talk.coach .karlo{width:48px}.pk-feld .bubble{padding:7px 11px}.pk-feld .coach p{font-size:13.500px}}
+
+/* Computer: links der Tisch im Querformat und deine Karten, rechts Verlauf, Karlo und Knöpfe. --hoch und --lupe: siehe style.css, desktop.css */
+@media(min-width:1000px) and (min-height:600px){
+  #main:has(>.pk-spiel){max-width:1092px;padding-bottom:0}
+  .pk-spiel{--ich:128px;--feld:170px;display:grid;grid-template-columns:1fr 340px;grid-template-rows:1fr auto 50px;gap:0 28px;height:min(calc(var(--hoch) + 4px),590px)}
+  .pk-buehne{--kw:62px;grid-area:1/1/4/2;height:auto;margin-bottom:calc(var(--ich) - 44px)}
+  .pk-ich{grid-area:1/1/4/2;align-self:end;margin:0}
+  .pk-log{display:flex;flex-direction:column;grid-area:1/2;overflow:hidden;contain:size;align-self:stretch;margin:0;padding:14px 18px;border:1px solid var(--line);border-radius:20px;background:var(--card);font-size:14px;line-height:1.500}
+  .pk-log h3{margin-bottom:6px}.pk-log ol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;list-style:none;margin:0;padding:0}.pk-log ol:not(:has(li:nth-child(8))){justify-content:flex-start}.pk-log li{flex:none}.pk-log li{color:var(--mute)}.pk-log .pk-ls{color:var(--accent-ink);font-weight:700}
+  .pk-feld{grid-area:2/2;margin:12px 0}.pk-acts{grid-area:3/2}
+  .pk-oval{inset:34px 40px 0}
+  .pk-sitz{width:92px}.pk-figur,.pk-figur .robo{width:54px;height:54px}
+  .pk-schild{min-width:80px}.pk-schild b{font-size:14px}.pk-schild small{font-size:13.500px}.pk-tag{font-size:12.500px}
+  .pk-p1{left:0;top:52%}.pk-p2{left:21%;top:3%}.pk-p3{left:calc(50% - 46px);top:-6px}.pk-p4{right:21%;top:3%}.pk-p5{right:0;top:52%}
+  .pk-blatt{top:14px;left:64px}.pk-p4 .pk-blatt,.pk-p5 .pk-blatt{right:64px}.pk-blatt .pc{--w:24px}.pk-blatt .pc+.pc{margin-left:-11px}
+  .pk-sitz .pk-blatt.pk-auf{top:-3px;left:50%;right:auto}.pk-auf .pc{--w:46px}.pk-auf .pc+.pc{margin-left:-4px}
+  .pk-bet{font-size:15px}.pk-bet .ca-stapel,.pk-topf .ca-stapel,.pk-flug .ca-stapel{--b:22px}
+  .pk-b0{bottom:50px}.pk-b1{left:104px;top:calc(52% + 38px)}.pk-b2{left:calc(21% + 92px);top:calc(3% + 62px)}.pk-b3{top:88px}.pk-b4{right:calc(21% + 92px);top:calc(3% + 62px)}.pk-b5{right:104px;top:calc(52% + 38px)}
+  .pk-g0{left:calc(50% + 84px);bottom:50px}.pk-g1{left:76px;top:calc(52% + 60px)}.pk-g2{left:calc(21% + 76px);top:calc(3% + 38px)}.pk-g3{left:calc(50% + 32px);top:54px}.pk-g4{right:calc(21% + 76px);top:calc(3% + 38px)}.pk-g5{right:76px;top:calc(52% + 60px)}
+  .pk-geber{width:24px;height:24px;font-size:13px}
+  .pk-mitte{top:calc(52% - 62px)}.pk-topf{font-size:19px;height:28px}.pk-board{gap:7px}
+  .pk-karten .pc{--w:88px}.pk-links,.pk-rechts{height:80px;padding:0 24px}.pk-links>b{font-size:26px}.pk-rechts>b{font-size:17px}.pk-links small,.pk-rechts small{font-size:13.500px}.pk-chance b{font-size:17px}
+  .pk-feld .coach p{font-size:15px;line-height:1.400}.pk-feld .talk.coach .karlo{width:70px}
+  .pk-feld .coach.schmal{flex-direction:column;align-items:stretch;justify-content:center}.pk-feld .coach.schmal .bubble{flex:0 1 auto}.pk-feld .st-chip{align-self:flex-start}
+  .pk-start i{font-size:11px}
+}

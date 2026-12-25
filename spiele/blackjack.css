@@ -1,0 +1,108 @@
+/* Blackjack (blackjack.js): Tisch-Aufteilung, Einsatz und Knöpfe. Filz und Chips kommen aus casino.css. Alle Namen beginnen mit bj- */
+/* --h = Höhe vom Tisch: So hoch, wie unter der Kopfzeile neben Sprechblase und Knöpfen Platz ist. --kw = Kartenbreite, wächst mit dem Tisch */
+.bj-tisch{--rest:410px;--h:clamp(230px,calc(100svh - var(--rest) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),400px);--kv:116px;--kf:.35;--kw:calc((var(--h) - var(--kv)) * var(--kf));--kh:calc(var(--kw) * 1.42);
+  display:flex;flex-direction:column;height:var(--h);margin:8px 0 10px;padding:11px 14px 0}
+.bj-tisch.bj-real{--rest:372px}
+.bj-tisch::before{inset:6px;border-radius:24px}
+.bj-tisch .pc{--w:var(--kw)}
+/* Kartenreihe: höchstens 6px Luft. Passen sie nicht nebeneinander, rutschen sie übereinander (--k = Anzahl), links bleiben Wert und Zeichen sichtbar */
+.bj-reihe{display:flex;justify-content:center;width:100%}
+.bj-reihe .pc+.pc{margin-left:min(6px,calc((100% - var(--k) * var(--kw)) / (var(--k) - 1)))}
+/* drei oder vier Hände: Wer nicht dran ist, bekommt kleinere Karten. So bleiben auch dort alle Werte lesbar */
+.bj-haende .bj-reihe{height:var(--kh);align-items:flex-end}
+.bj-haende:is([data-n="3"],[data-n="4"]) .bj-hand:not(.bj-dran) .bj-reihe{--kw:calc((var(--h) - var(--kv)) * var(--kf) * .78)}
+/* Zahl der Hand: sitzt auf der Unterkante der Karten */
+.bj-zahl{position:relative;z-index:1;display:grid;place-items:center;min-width:34px;height:24px;margin-top:-13px;padding:0 9px;border-radius:12px;background:#f8f4ea;color:#17251f;font:700 15px/1 var(--fun);box-shadow:0 3px 8px -3px #000c}
+.bj-zahl.bj-zu{background:#e2483b;color:#fff}
+/* oben: Plakette, Karten vom Geber, Schuh mit den restlichen Karten */
+.bj-geber{display:grid;grid-template-columns:46px 1fr 46px;gap:8px;height:calc(var(--kw) * 1.42 + 12px)}
+.bj-wer{display:grid;justify-items:center;align-content:start;gap:1px}.bj-wer .robo{width:40px}
+.bj-wer small,.bj-schuh small{color:var(--ca-mute);font-size:12px;font-weight:600;line-height:1.3}
+.bj-oben{display:flex;flex-direction:column;align-items:center}
+.bj-schuh{display:grid;justify-items:center;align-content:start;gap:4px}
+.bj-schuh .pc{--w:28px;box-shadow:2px 2px 0 -.5px var(--unten),4px 4px 0 -1px var(--unten2),5px 7px 10px -3px #000a}
+.bj-satz{margin:auto 0;color:var(--accent);font-size:12.5px;font-weight:600;line-height:18px;text-align:center;opacity:.9;white-space:nowrap}
+:root[data-theme=light] .bj-satz{color:#f3cf74}
+/* unten: Einsatz-Kreis oder deine Hände (bis zu vier nebeneinander) */
+.bj-haende{display:grid;grid-template-columns:var(--sp);gap:7px;height:calc(var(--kh) + 46px)}
+.bj-hand{position:relative;display:flex;flex-direction:column;align-items:center;border-radius:12px;transition:opacity .25s}
+.bj-ruht{opacity:.62}
+.bj-dran::before{content:"";position:absolute;inset:-5px -3px 4px;border:1.500px solid var(--accent);border-radius:12px;background:#e9b9491a}
+.bj-dran>*{position:relative}
+.bj-fuss{display:grid;place-items:center;height:26px;margin-top:2px;font-size:14px;line-height:1;white-space:nowrap}
+.bj-geld{display:flex;align-items:center;gap:6px}
+.bj-geld .ca-stapel{--b:20px;zoom:.85}
+.bj-erg{padding:4px 11px;border-radius:11px;background:#0006;font-weight:600}
+.bj-erg.bj-plus{background:#d8f7e0;color:#0f4427}.bj-erg.bj-minus{color:#ffc4b8}
+.bj-haende:is([data-n="3"],[data-n="4"]) .bj-erg{padding:4px 7px}
+.bj-kreis{display:grid;grid-auto-flow:column;place-content:center;align-items:center;gap:10px;width:min(210px,72%);height:calc(var(--kw) * 1.42 + 22px);margin:0 auto 24px;border:1.500px dashed var(--ca-linie);border-radius:999px;font:700 24px/1 var(--fun)}
+.bj-kreis span:not(.ca-stapel){color:var(--ca-mute);font-size:15px;font-weight:600}
+.bj-kreis .ca-stapel{--b:34px}
+
+/* Chips oben links */
+.bj-kasse{display:flex;align-items:center;gap:9px;height:44px}
+.bj-vorrat{display:grid;align-items:end;width:26px;height:34px}.bj-vorrat .ca-stapel{--b:26px}
+.bj-stand{display:grid;line-height:1.2}.bj-stand b{justify-self:start;font:700 19px/1.2 var(--fun);transform-origin:0 50%}.bj-stand small{color:var(--mute);font-size:12.5px;white-space:nowrap}
+.bj-flug{position:absolute;left:0;top:0;z-index:12;pointer-events:none;line-height:0}
+.bj-flug .ca-stapel{--b:28px}
+
+/* Sprechblase und Knöpfe: feste Höhen, damit beim Spielen nichts springt */
+.bj-tisch~.talk.coach{height:128px}.bj-tisch~.talk.coach .bubble{height:100%;padding:9px 14px}
+.bj-tisch~.talk.coach p{font-size:14px;line-height:1.36}.bj-tisch~.talk.coach .note{margin-bottom:2px;color:var(--say-ink)}
+.bj-tisch~.coach .bubble>b,.bj-tisch~.coach .note+b{font-size:17px}
+.bj-tisch~.talk.coach .tip{margin-top:4px;padding-top:5px}
+.bj-tisch~.coach.schmal .bubble{align-content:center;height:100%}
+.bj-gut{color:var(--green)}.bj-schlecht{color:var(--red)}
+.bj-acts{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:48px 48px;gap:8px;margin-top:10px}
+.bj-acts .btn{min-height:48px;padding:0 8px;transition:transform .15s var(--soft),opacity .2s}
+.bj-acts .bj-tipp{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}
+.bj-chips{grid-column:1/-1;display:flex;justify-content:space-evenly;align-items:center}
+.bj-chip{padding:0;border:0;border-radius:50%;background:none;line-height:0;cursor:pointer;transition:transform .15s var(--soft)}
+.bj-chip .ca-chip{--c:48px}.bj-chip:active{transform:scale(.92)}
+.bj-weiter{grid-column:1/-1}
+.bj-bilanz{grid-column:1/-1;align-self:center;color:var(--mute);text-align:center}.bj-bilanz b{margin-left:4px;color:var(--ink);font-size:20px}.bj-bilanz .bj-gut{color:var(--green)}
+
+/* Lektionen: kleiner Tisch, eine Zeile Geber, eine Zeile du */
+.bj-mini{--kw:46px;display:grid;gap:10px;max-width:360px;margin:0 auto 18px;padding:14px 12px;border-width:5px;border-radius:26px}
+.bj-mini::before{inset:5px;border-radius:18px}
+.bj-mini .pc{--w:var(--kw)}
+.bj-z{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px}
+.bj-z.bj-zwei{grid-template-columns:28px 1fr 38px 1fr 38px;gap:4px}
+.bj-n{color:var(--ca-mute);font-size:14px;font-weight:700;text-align:left}
+.bj-z .bj-zahl{margin:0;padding:0 6px;justify-self:end}
+.bj-zahlen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.bj-zahlen .opt{font-size:21px}
+.bj-wahl{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bj-wahl .btn:nth-child(3):last-child{grid-column:1/-1}
+.bj-merk{display:flex;gap:10px;margin-top:9px;text-align:left}.bj-merk b{color:var(--accent-ink)}
+.bj-hero{--c:78px;align-self:center;margin-left:-20px;z-index:3}
+
+/* Spickzettel: Tabelle mit dem besten Zug */
+.bj-tab{width:100%;margin-top:10px;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-size:13px;line-height:1;text-align:center}
+.bj-tab th{padding:6px 0;font-weight:700}.bj-tab th:first-child{width:62px;text-align:left;white-space:nowrap}
+.bj-tab .bj-tg{padding-top:10px;color:var(--mute)}
+.bj-tab td{height:25px;border-radius:5px;font-weight:700}.bj-tab abbr{text-decoration:none}
+.bj-t-ziehen{background:#2f6f57;color:#fff}.bj-t-stehen{background:#8d2f3d;color:#fff}.bj-t-doppel{background:#e9b949;color:#1d1503}.bj-t-teilen{background:#44618f;color:#fff}
+.sheet .bj-leg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:14px}
+.bj-leg span{display:grid;place-items:center;width:24px;height:24px;border-radius:5px;font-weight:700}.bj-leg span:not(:first-child){margin-left:6px}
+
+@media(max-width:380px){.bj-tisch~.talk.coach{height:128px}.bj-tisch~.talk.coach .bubble{padding:8px 12px}.bj-tisch~.talk.coach p{font-size:13.5px}.g-top:has(~.bj-tisch){gap:6px}.g-top:has(~.bj-tisch) .chip{padding:0 9px;font-size:13px}}
+
+/* Am Computer: links der Tisch, rechts Text und Knöpfe (wie die anderen Spiele am Ende von style.css) */
+@media(min-width:1000px) and (min-height:600px){
+  #main:has(>.bj-tisch){display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto auto 1fr;column-gap:28px;align-items:start;max-width:1092px}
+  #main:has(>.bj-tisch)>.g-top{grid-area:1/1}
+  #main>.bj-tisch,#main>.bj-tisch.bj-real{--h:clamp(400px,calc(var(--hoch) - 72px),610px);--kv:150px;--kf:.33;grid-area:2/1;margin:12px 0 0;padding:20px 24px 0}
+  .bj-tisch::before{inset:10px}
+  .bj-geber{grid-template-columns:70px 1fr 70px}.bj-wer .robo{width:56px}.bj-schuh .pc{--w:46px}
+  .bj-wer small,.bj-schuh small{font-size:13px}.bj-satz{font-size:15px}
+  .bj-zahl{height:28px;margin-top:-15px;border-radius:14px;font-size:17px}
+  .bj-haende{height:calc(var(--kh) + 64px);gap:14px}.bj-fuss{height:34px;margin-top:4px;font-size:16px}
+  .bj-kreis{margin-bottom:42px;font-size:32px}.bj-kreis span:not(.ca-stapel){font-size:18px}.bj-kreis .ca-stapel{--b:48px}
+  #main>.bj-tisch~.coach{grid-area:1/2/3/3;flex-direction:column;align-items:flex-start;align-self:stretch;gap:12px;height:auto;margin-bottom:128px;contain:size}
+  #main>.bj-tisch~.coach .bubble{flex:0 1 auto;width:100%;height:auto;min-height:0}
+  #main>.bj-tisch~.coach p{font-size:15.5px;line-height:1.45}
+  #main>.bj-tisch~.coach .bubble>b,#main>.bj-tisch~.coach .note+b{font-size:19px}
+  #main>.bj-tisch~.coach.schmal .st-chip{display:block}
+  #main>.bj-tisch~.coach .karlo{width:84px}
+  #main>.bj-tisch~.bj-acts{grid-area:2/2;align-self:end;margin:0;grid-template-rows:52px 52px}
+}
+@media(hover:hover){.bj-chip:hover{transform:translateY(-3px)}}

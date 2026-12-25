@@ -1,0 +1,32 @@
+/* Gemeinsames Aussehen von Blackjack und Poker: weinroter Tisch und Spiel-Chips. Alle Namen beginnen mit ca- */
+:root{--ca-filz:#4a1620;--ca-filz2:#2b0c13;--ca-rand:#26282a;--ca-linie:#e9b9494d;--ca-ink:#f4ece2;--ca-mute:#cdb3ae}
+:root[data-theme=light]{--ca-filz:#7d2b3a;--ca-filz2:#5b1c29;--ca-rand:#b9b2a5}
+/* Der Tisch: Filz mit goldener Linie. .oval = Poker-Tisch */
+.ca-tisch{position:relative;border:8px solid var(--ca-rand);border-radius:34px;color:var(--ca-ink);background:radial-gradient(ellipse 75% 65% at 50% 42%,var(--ca-filz),var(--ca-filz2));box-shadow:inset 0 0 0 1px #0008,inset 0 10px 30px #0007,var(--fall)}
+.ca-tisch::before{content:"";position:absolute;inset:10px;border:1px solid var(--ca-linie);border-radius:22px;pointer-events:none}
+.ca-tisch.oval{border-radius:999px}.ca-tisch.oval::before{border-radius:999px}
+/* Chip von oben: Farbe --cf, sechs helle Kerben am Rand */
+.ca-chip{--c:44px;display:inline-grid;place-items:center;flex:none;width:var(--c);height:var(--c);border-radius:50%;color:var(--ct);
+  background:radial-gradient(circle,var(--cf) 0 56%,#0000 57%),repeating-conic-gradient(from -11deg,#f6efe0 0 22deg,var(--cf) 22deg 60deg);
+  box-shadow:inset 0 0 0 1px #0006,inset 0 2px 2px #ffffff40,0 3px 7px -2px #000a}
+.ca-chip b{display:grid;place-items:center;width:62%;height:62%;border:1px dashed currentColor;border-radius:50%;font-size:calc(var(--c) * .27);font-weight:800;line-height:1;letter-spacing:-.03em}
+/* Stapel schräg von der Seite */
+.ca-stapel{--b:22px;position:relative;display:inline-block;flex:none;width:var(--b);height:calc(var(--b) * .62 + (var(--n) - 1) * 4px)}
+.ca-stapel i{position:absolute;left:0;bottom:calc(var(--i) * 4px);width:100%;height:calc(var(--b) * .55);border-radius:50%;background:radial-gradient(ellipse,var(--cf) 0 50%,#0000 52%),repeating-conic-gradient(#f6efe0 0 24deg,var(--cf) 24deg 60deg);box-shadow:0 3px 0 -.5px color-mix(in srgb,var(--cf) 65%,#000),0 0 0 .5px #0008}
+/* Gezeichnete Karten: Bild auf Papier, Wert und Farbzeichen links oben. data-blatt = gewähltes Design (Ordner in karten/).
+   --papier Untergrund, --ecke ob Wert/Zeichen als Schrift darüberliegen (bei „Dunkle Sage“ stecken sie schon im Bild), --unten Rand der Karten im Stapel */
+[data-blatt=fr]{--papier:linear-gradient(160deg,#fffdf6,#f3ecdd);--ecke:visible;--unten:#5c1a22;--unten2:#45131a;--backside:url(karten/fr/back.png) center/100% 100%}
+[data-blatt=sage]{--papier:linear-gradient(160deg,#eceeed,#cdd1d1);--ecke:hidden;--unten:#3a4045;--unten2:#2a2f33;--backside:url(karten/sage/back.png) center/100% 100%}
+.pc.fr{background:var(--papier);color:#1d2126}.pc.fr.red{color:#a8242c}
+.pc.fr img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none}
+.pc.fr .r{top:4%;left:8%;font-size:calc(var(--w) * .32);line-height:1.1;visibility:var(--ecke)}.pc.fr .r10{left:4%;letter-spacing:-.12em}
+.pc.fr .eck{top:28.5%;left:8%;width:20%;height:14%;visibility:var(--ecke)}
+/* Rückseite: fertiges Bild (PNG) statt SVG, sonst rechnet das iPhone die vielen Linien für jede fliegende Karte neu. .cover = liegt beim Umdrehen kurz über der Karte */
+[data-blatt] .pc.back{box-shadow:0 3px 8px -3px #000a}
+[data-blatt] .cover{inset:0;border:0}
+/* Auswahl des Designs: zwei Kacheln mit kleinen Karten */
+.bl-wahl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.bl{display:grid;justify-items:center;gap:10px;padding:14px 8px 12px;border:1.5px solid var(--line);border-radius:18px;background:var(--glas);cursor:pointer}
+.bl[aria-pressed=true]{border-color:var(--accent)}.bl[aria-pressed=true] b{color:var(--accent-ink)}
+.bl-karten{display:flex}.bl-karten .pc{--w:50px}.bl-karten .pc+.pc{margin-left:-14px}
+.bl-zeile{width:100%;text-align:left;font:inherit;cursor:pointer}

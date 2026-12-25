@@ -1,4 +1,4 @@
-/* Fortschritt sichern: alles aus dem Spielebeibringer (Lektionen, Statistik, Elo, laufende Spiele) als Datei speichern und wieder laden.
+/* Fortschritt sichern: alles aus der Spielesammlung (Lektionen, Statistik, Elo, laufende Spiele) als Datei speichern und wieder laden.
    Der Knopf dazu steht unten auf der Startseite (renderStart in app.js). */
 const SICHER_KEY='spiele-letztes-backup';                                     // nur das Datum der letzten Sicherung
 const sicherDatum=()=>{try{const t=localStorage.getItem(SICHER_KEY);return t?new Date(t).toLocaleDateString('de-DE'):null}catch(e){return null}};
@@ -32,7 +32,9 @@ function pruefen(datei){
     if(n.partie)n.partie=passt(n.partie,store[id]?.partie||{});
     for(const x of [n,n.partie])if(x&&x.game!=null&&!istObj(x.game))x.game=null;
   }
-  return Object.keys(out).length?out:null;
+  if(!Object.keys(out).length)return null;
+  out.blatt=typeof datei.data.blatt==='string'&&Object.hasOwn(BLAETTER,datei.data.blatt)?datei.data.blatt:blatt();   // Kartendesign: nur bekannte Namen
+  return out;
 }
 // Kurz sagen, was in einem Stand steckt
 function standTxt(d){
@@ -50,7 +52,7 @@ function sicherFenster(){
     <input type="file" id="siDatei" accept=".json,application/json" hidden><div id="siInfo" aria-live="polite"></div>`);
   const info=t=>{$('siInfo').innerHTML=`<p class="hint">${t}</p>`};
   $('siSpeichern').onclick=async()=>{
-    const d=new Date(), tag=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, name=`spielebeibringer-${tag}.json`;
+    const d=new Date(), tag=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, name=`spielesammlung-${tag}.json`;
     const wie=await saveFile(name,JSON.stringify({app:'spielebeibringer',version:1,saved:d.toISOString(),data:store},null,2));
     if(wie!=='abgebrochen')try{localStorage.setItem(SICHER_KEY,d.toISOString())}catch(e){}
     if(document.querySelector('.si-karte'))document.querySelector('.si-karte').outerHTML=sicherKarte();
@@ -62,7 +64,7 @@ function sicherFenster(){
     let roh=null;try{roh=JSON.parse(await f.text())}catch(e){}
     if(!$('siInfo'))return;
     const neu=pruefen(roh);
-    if(!neu)return info('Das ist keine Sicherung aus dem Spielebeibringer. Es wurde nichts geändert.');
+    if(!neu)return info('Das ist keine Sicherung aus der Spielesammlung. Es wurde nichts geändert.');
     const am=new Date(roh.saved), wann=isNaN(am)?'':` vom ${am.toLocaleDateString('de-DE')}`;
     $('siInfo').innerHTML=`<p><b>In der Datei${wann}:</b> ${standTxt(neu)}</p><p class="hint">Dein jetziger Stand (${standTxt(store)}) wird dadurch ersetzt.</p><button type="button" class="btn wide" id="siJa">Ja, diesen Stand laden</button>`;
     $('siInfo').scrollIntoView({block:'nearest'});

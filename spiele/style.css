@@ -1,4 +1,4 @@
-/* Aussehen von Alex’ Spielebeibringer: fast schwarzer Hintergrund mit feiner Körnung (korn.png), Flächen wie dunkles Glas,
+/* Aussehen von Alex’ Spielesammlung: fast schwarzer Hintergrund mit feiner Körnung (korn.png), Flächen wie dunkles Glas,
    Grün nur noch am Spieltisch, Gold als einzige Akzentfarbe.
    „Glas“ = durchscheinender Verlauf (--glas) + helle Oberkante (--kante) + weicher Schatten (--fall). Echte Unschärfe nur beim Fenster (.sheet). */
 :root{--soft:cubic-bezier(.22,1,.36,1);--fun:Figtree,system-ui,sans-serif;color-scheme:dark;

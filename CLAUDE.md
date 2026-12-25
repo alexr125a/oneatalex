@@ -13,12 +13,13 @@ damit man schnell an jedes Tool kommt. Erstes Tool: der **Fixkosten Optimierer**
 ```
 index.html, style.css   Startseite mit den Kacheln
 desktop.css             Vergrößerung an großen Bildschirmen, für alle Tools
+handy.css               Regeln fürs Handy, für alle Tools (Zoom aus, weicher Rand in Safari)
 manifest.json, sw.js    EINE iPhone-App (PWA) für alle Tools, Offline-Start
 icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in der Mitte, Orange auf Schwarz
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, muscles.js, logo.svg)
-spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js, zuzweit.js, sichern.js, denker.js, dazu pro Spiel <spiel>-regeln.js und <spiel>.js)
+spiele/                 Alex’ Spielesammlung (app.js, effekte.js, lernen.js, zuzweit.js, sichern.js, denker.js, dazu pro Spiel <spiel>-regeln.js und <spiel>.js)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -29,6 +30,10 @@ spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js,
   jede `style.css` hat `:root[data-theme=light]{…}` – Farben deshalb immer als Variablen, nie fest eintragen. Umschalten im Trainingstracker unter Einstellungen
 - **Große Bildschirme** (`desktop.css`, nach der eigenen `style.css` einbinden): ab 1000×600 fester Seitenrand und `zoom:var(--lupe)` in Stufen (1 bis 1.85) auf `.wrap`/`.sheet`; Fixkosten hat eigene Stufen (`--lupe-band`).
   In JavaScript `getBoundingClientRect()`-Werte vor `translate()`/`left`/`top` durch `lupe(el)` (`theme.js`) teilen, in den Spielen `kasten(el)` benutzen. Fensterhöhe im CSS = `100vh / var(--lupe)`. Seitenrand nie nur in `vw` (drückte den Inhalt am Mac zusammen)
+- **Handy** (`handy.css`, nach `desktop.css` einbinden): **Zoom aus** über `*{touch-action:pan-x pan-y}` (eigene Werte dürfen nur strenger sein, z. B. `pan-y`); Eingabefelder mindestens 16px Schrift, sonst zoomt das iPhone beim Antippen.
+  `theme.js` schluckt den Klick, den Safari nach einer Zwei-Finger-Geste auslöst
+- **Safari-Rand:** Safari füllt die Streifen hinter Uhrzeit und Seitenende mit der Hintergrundfarbe des `body` (`theme-color` zählt nicht mehr, ältere Versionen schon). Deshalb läuft der Hintergrund im Browser oben und unten in `--bg` aus (`body::after` in `handy.css`, nicht anderweitig benutzen), in der Home-Bildschirm-App nicht.
+  `<meta name="theme-color">` = dunkles `--bg` der Seite, abweichendes helles `--bg` in `data-hell` (sonst `#f4f4f1`)
 - Animationen: Easing `cubic-bezier(.22,1,.36,1)`, immer `prefers-reduced-motion` beachten.
   Flüssig halten: nur `transform` und `opacity` animieren (Leuchten/Schatten über eine `::after`-Ebene, deren Durchsichtigkeit sich ändert),
   keine `backdrop-filter`-Unschärfe, keine SVG-Filter auf vielen Flächen, Dauer-Animationen nicht jede Sekunde neu bauen Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
@@ -39,7 +44,7 @@ spiele/                 Alex’ Spielebeibringer (app.js, effekte.js, lernen.js,
 
 ## Neues Tool hinzufügen
 1. Ordner anlegen, z. B. `haushaltsbuch/` mit `index.html`, `style.css`, `app.js`
-2. In `index.html` des Tools: `../theme.js`, `../desktop.css`, `../manifest.json`, `../icon-180.png`, „← One@Alex“-Knopf, `../sw.js` anmelden
+2. In `index.html` des Tools: `../theme.js`, `../desktop.css`, `../handy.css`, `../manifest.json`, `../icon-180.png`, „← One@Alex“-Knopf, `../sw.js` anmelden
 3. Kachel in der Start-`index.html` ergänzen
 4. Dateien des Tools in `FILES` in `sw.js` ergänzen
 5. Eigenen `localStorage`-Schlüssel wählen (z. B. `haushaltsbuch-v1`)
@@ -95,8 +100,8 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Trainings ohne Sätze werden entfernt; Plan/Tag löschen lässt Trainingsdaten stehen (Namen stehen im workout)
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
 
-## Alex’ Spielebeibringer (`spiele/`)
-- Spiele spielerisch lernen, für **komplette Anfänger**. Name vorläufig. Spiele: **Durak**, **Schach**, **Schafkopf**, **Watten**, **Dame**, **Mancala** (Reihenfolge in der Auswahl = Reihenfolge der `<script>` in `spiele/index.html`)
+## Alex’ Spielesammlung (`spiele/`)
+- Spiele spielerisch lernen, für **komplette Anfänger**. Spiele: **Durak**, **Schach**, **Schafkopf**, **Watten**, **Dame**, **Mancala**, **Poker**, **Blackjack** (Reihenfolge in der Auswahl = Reihenfolge der `<script>` in `spiele/index.html`)
 - Aufbau: `app.js` = Rahmen (Speichern, Seitenwechsel, Karten zeichnen, Fenster), `effekte.js` = Figuren + Animationen, `lernen.js` = Baukasten (Lernpfad, Lektionen, Coach-Sprechblase, Einstellungen, Schluss-Seite).
   Pro Spiel zwei Dateien: `<spiel>-regeln.js` (nur Regeln + Computer, keine Anzeige, einzeln testbar) und `<spiel>.js` (Lektionen, Übungsspiel, Spickzettel)
 - **Neues Spiel**: beide Dateien anlegen (Vorbild Durak), am Ende `addGame({id,name,text,icon,...course({...})})`, in `spiele/index.html` einbinden, in `sw.js` und `denker.js` ergänzen
@@ -125,7 +130,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Eine Stufe erscheint in der Auswahl, sobald sie in `course({stufen})` steht (Text oder Funktion); Name und Farbe in `LEVEL_NAME`/`LEVEL_COLOR`
 - **Rückblick** (nur Schach, `#schach/rueckblick`): zeigt höchstens die 3 teuersten eigenen Züge der letzten Partie (auch Übungsspiel und Aufgeben) mit „Dein Zug“ / „Besser“ zum Vorspielen.
   Bewertet mit `Schach.urteil` (erst alle Züge kurz, dann die auffälligen genauer, im Hintergrund über `denken`); Fehler ab 1,3 Bauern (`FEHLER`). Gespeichert unter `schach.letzte:{moves,me,erg,funde}`
-- **Fortschritt sichern** (`sichern.js`, Karte unten auf der Startseite): ganzes `store` als JSON (`app:"spielebeibringer", version:1`) speichern/laden. `pruefen()` übernimmt nur bekannte Spiele und passende Arten von Werten und entfernt `< > "`; danach wird neu geladen
+- **Fortschritt sichern** (`sichern.js`, Karte unten auf der Startseite): ganzes `store` als JSON (`app:"spielebeibringer", version:1`) speichern/laden. Die Kennung heißt absichtlich noch wie früher (Spielebeibringer), damit alte Sicherungen gültig bleiben. `pruefen()` übernimmt nur bekannte Spiele und passende Arten von Werten und entfernt `< > "`; danach wird neu geladen
 - **Am Computer** (Ende von `spiele/style.css`): zwei Spalten, links Tisch/Brett und Handkarten, rechts Karlo, Text und Knöpfe; Auswahl dreispaltig, Übersicht mit Lernpfad rechts. Ein Spiel muss ab 1000×600 ohne Scrollen passen (`--hoch` = Platz unter der Kopfzeile)
 - **Kein Nachfedern:** `overscroll-behavior-y:none` am `html` in `spiele/style.css` (die iPhone-App federte sonst am Spieltisch; im Simulator geprüft)
 - **Zu zweit an einem Handy** (Schach, Dame, Mancala; `#<spiel>/zuzweit`): gemeinsamer Baustein `zuZweit({id,D,farben,start,steine,partie(k)})` in `zuzweit.js` → `{zeile,seite}`; jedes Spiel liefert nur seinen Teil (`partie`).
@@ -147,6 +152,18 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Gespeichert wird nur die Zugliste („c3-d4“, „c3xe5xg7“). Lektions-Schritte zusätzlich `move`, `squares`, `men`. Brett-Optik von den Schach-Klassen, Eigenes beginnt mit `dm-`
 - **Mancala** (Variante Kalaha): 6 Mulden mit je 4 Steinen, Brett hochkant (links du, unten deine Kalaha 6; Mulde gegenüber von i = 12−i). Extrazug, Fangen nur wenn gegenüber etwas liegt, Reststeine gehören der eigenen Seite.
   Es wird abwechselnd angefangen (`first`, pro Spielart gemerkt). „Schwer“ rechnet absichtlich nur 7 Züge weit (am Ende genau), ohne Grenze wäre es fast unschlagbar. Gespeichert: `{first, moves:[Mulden]}`. Lektions-Schritte `sow`, `land`, `find`; CSS beginnt mit `mc-`
+- **Kartendesigns** für die Spiele in `BLATT_SPIELE` (`app.js`, bisher Poker und Blackjack; Durak soll später dazukommen, dann nur dort ergänzen). Auswählbar in der Übersicht und unter „⋯“, gespeichert unter `store.blatt`, gilt für alle diese Spiele:
+  `fr` = **Klassisch**, `sage` = **Dunkle Sage** (kantige, gespiegelte Fantasy-Figuren auf Silbergrau; Stil angelehnt an ein Sammlerdeck, Figuren und Zeichen aber eigene, nichts aus The Witcher übernehmen). Je 52 Karten + Rückseite in `spiele/karten/<design>/`, alles selbst gezeichnet.
+  Neues Design: Ordner anlegen, in `BLAETTER` (`app.js`), als `[data-blatt=…]` in `casino.css` und in `sw.js` eintragen. Bildname immer über `kartenBild(c)`. Bei `fr` sind Wert und Farbzeichen HTML über dem Bild, bei `sage` stecken sie im Bild (`--ecke`).
+  Viele Linien ruckeln als SVG beim Austeilen (gemessen 11 % statt 1,5 % verspätete Bilder): deshalb sind Rückseiten und bei `sage` Bube bis Ass PNG (320×454), die Zeichnungen dazu liegen in `karten/sage/vorlage/`
+- **Gemeinsam für Poker und Blackjack:** `casino.js` (`chip`, `stapel`, `betrag`, Auswahl des Kartendesigns) und `casino.css` (weinroter Tisch `.ca-tisch`). Nur Spiel-Chips, kein echtes Geld, keine Käufe
+- **Poker** (Texas Hold’em, No Limit): 1 bis 5 Computer (Sepp vorsichtig, Resi mutig, Vroni geht mit, Xaver blufft, Leni ausgeglichen). Turnier (1.000 Chips, Blinds steigen alle `tempo` Hände) oder Freies Spiel (2.000 Chips, Nachladen, zählt nicht für die Statistik), einstellbar unter `#poker/tisch`, gespeichert unter `poker.tisch`.
+  `phase` = `setzen` / `karten` / `ende`; Züge nur über `Poker.apply`, Karten aufdecken mit `weiter`, neue Hand mit `naechste`, Nebentöpfe rechnet `toepfe`. Computer bekommen nur `Poker.sicht(g)` (ohne fremde Karten und Stapel) und spielen dann zufällig zu Ende (Schwer 3.000 Durchläufe).
+  Geprüft mit allen 2.598.960 Fünf-Karten-Händen und 60.000 Zufallshänden; nach Änderungen an Bewertung oder Computer wiederholen. Lektions-Schritte zusätzlich `funf`, `paare`, `sitz`, `schaetz`; Lektionen nie `start` oder `uebersicht` nennen. CSS beginnt mit `pk-`
+- **Blackjack**: 6 Kartenspiele, Geber steht ab 17 (auch weich), Blackjack 3:2, Verdoppeln auf zwei Karten (auch nach Teilen), Teilen bis 4 Hände, geteilte Asse je eine Karte, keine Versicherung.
+  Hände merken sich die Platznummer im Schuh (`g.schuh[i]`), weil es jede Karte sechsmal gibt (`data-id` = `k<Nummer>`). `Blackjack.rat()` = beste Entscheidung mit Begründung, `ev()` = Erwartungswert. Hausvorteil simuliert 0,42 %.
+  Die Stufen sind Tische (`TISCH`): Leicht 1000→1500, Mittel 1000→2000, Schwer 1000→2500 in 30 Runden (simuliert etwa 64 / 47 / 20 bis 38 % gewonnen); Werte nur nach neuer Simulation ändern.
+  Ablauf `setzen → spielen → geber → ende`, erst speichern, dann zeigen; `sperre()` blockiert Knöpfe, solange etwas fliegt. Übungsspiel = 10 Runden, gewertet nach guten Entscheidungen. CSS beginnt mit `bj-`
 - Computer schauen nie in fremde Karten
 - Daten (`spiele-v1`): pro Spiel `{done:{lektion:true}, help, level, played, …, game, partie:{level, me, game, stats:{leicht:{n,w,u},…}}}`; laufendes Spiel wird gespeichert (Durak/Schafkopf ganzer Stand, Schach nur die Zugliste)
 - CSS-Klassen gelten für alle Spiele gemeinsam: vor neuen Namen prüfen, ob es sie schon gibt (z. B. `ghost` = Knopf)

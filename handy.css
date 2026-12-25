@@ -1,0 +1,19 @@
+/* Handy (iPhone, Android) – gilt für alle Tools von One@Alex. Am Computer ändert sich hier nichts.
+   Wird in jeder index.html NACH der eigenen style.css geladen. */
+
+/* 1. Kein Zoomen mit zwei Fingern und kein Doppeltipp-Zoom: Erlaubt ist nur Schieben nach links/rechts und oben/unten.
+   Das iPhone beachtet „user-scalable=no“ in Safari nicht, touch-action aber schon.
+   Mit * statt nur am html, weil scrollbare Kästen (z. B. das Einstellungs-Fenster) den Wert vom html nicht übernehmen.
+   Eigene Werte einzelner Teile (z. B. „pan-y“ am Diagramm) gelten weiter und schränken nur noch mehr ein.
+   Eingabefelder brauchen mindestens 16px Schrift, sonst zoomt das iPhone beim Antippen von selbst heran. */
+*{touch-action:pan-x pan-y}
+
+/* 2. Weicher Rand im Browser: Safari malt hinter die Uhrzeit und unter das Seitenende einen Streifen in der Hintergrundfarbe
+   des body (--bg; „theme-color“ zählt dort nicht mehr). Damit keine Kante zu sehen ist, laufen Schimmer und Linien oben und unten
+   in genau diese Farbe aus. In der App auf dem Home-Bildschirm (standalone) gibt es keine Streifen: dort geht der Hintergrund bis zum Rand.
+   Gehört zur Seite und scrollt mit (position:absolute, nie fixed); liegt über dem Hintergrund, aber unter dem Inhalt */
+@media (display-mode:browser) and (hover:none) and (pointer:coarse){
+  body::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    --aus:var(--bg),color-mix(in srgb,var(--bg) 84%,transparent) 22%,color-mix(in srgb,var(--bg) 50%,transparent) 50%,color-mix(in srgb,var(--bg) 16%,transparent) 78%,transparent;
+    background:linear-gradient(var(--aus)) top/100% 150px no-repeat,linear-gradient(to top,var(--aus)) bottom/100% 150px no-repeat}
+}
