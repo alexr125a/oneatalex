@@ -1,0 +1,83 @@
+/* Mancala: geschnitztes Brett aus dunklem, geöltem Holz. Mulden mit Tiefe durch Licht und Schatten, Zickzack-Bordüre im Kerbschnitt,
+   Steine wie poliertes Glas. Grundaufbau (.mc-brett, .mc-feld …) steht in style.css, hier nur das Aussehen */
+body[data-spiel=mancala]{--mc-holz:#6b4327;--mc-holz2:#442816;--mc-kante:#24140a;--mc-loch:#170c05;--mc-loch2:#4a2c17;--mc-ink:#fbe9cd;--mc-gold:#eba45f;
+  --mc-maserung:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='184' height='240' fill='none'%3E%3Cpath d='M3 0C-2 80 9 160 3 240' stroke='%23000' stroke-width='2.4' opacity='0.15'/%3E%3Cpath d='M18 0C24 80 13 160 18 240' stroke='%23000' stroke-width='0.7' opacity='0.21'/%3E%3Cpath d='M35 0C39 80 30 160 35 240' stroke='%23000' stroke-width='1.6' opacity='0.29'/%3E%3Cpath d='M48 0C44 80 51 160 48 240' stroke='%23000' stroke-width='1.6' opacity='0.15'/%3E%3Cpath d='M63 0C70 80 57 160 63 240' stroke='%23000' stroke-width='1.6' opacity='0.27'/%3E%3Cpath d='M74 0C71 80 78 160 74 240' stroke='%23000' stroke-width='1' opacity='0.17'/%3E%3Cpath d='M91 0C97 80 85 160 91 240' stroke='%23000' stroke-width='1.6' opacity='0.28'/%3E%3Cpath d='M105 0C110 80 100 160 105 240' stroke='%23000' stroke-width='1' opacity='0.20'/%3E%3Cpath d='M117 0C113 80 120 160 117 240' stroke='%23000' stroke-width='1.6' opacity='0.13'/%3E%3Cpath d='M134 0C134 80 134 160 134 240' stroke='%23ffd9a8' stroke-width='2.4' opacity='0.11'/%3E%3Cpath d='M143 0C142 80 144 160 143 240' stroke='%23ffd9a8' stroke-width='1' opacity='0.07'/%3E%3Cpath d='M158 0C162 80 155 160 158 240' stroke='%23ffd9a8' stroke-width='1.6' opacity='0.10'/%3E%3Cpath d='M171 0C164 80 177 160 171 240' stroke='%23000' stroke-width='1' opacity='0.26'/%3E%3C/svg%3E");--mc-zh:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke-linejoin='round'%3E%3Cpath d='M-1 7 6 1.500 13 7' transform='translate(0 .9)' stroke='%23ffd9a8' stroke-opacity='.6' stroke-width='1'/%3E%3Cpath d='M-1 7 6 1.500 13 7' stroke='%23140a04' stroke-opacity='.85' stroke-width='1.700'/%3E%3C/svg%3E");--mc-zv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12' fill='none' stroke-linejoin='round'%3E%3Cpath d='M7-1 1.500 6 7 13' transform='translate(.9 0)' stroke='%23ffd9a8' stroke-opacity='.6' stroke-width='1'/%3E%3Cpath d='M7-1 1.500 6 7 13' stroke='%23140a04' stroke-opacity='.85' stroke-width='1.700'/%3E%3C/svg%3E")}
+[data-theme=light] body[data-spiel=mancala]{--mc-holz:#8f5d38;--mc-holz2:#6a4123;--mc-kante:#4a2c17;--mc-loch:#2a170a;--mc-loch2:#6a4123}
+body[data-spiel=mancala] .mc-brett{gap:2px 20px;padding:11px 11px;border:3px solid #0000;background:none;box-shadow:none;will-change:transform;text-shadow:0 1px 0 #0009}
+/* Das geschnitzte Holz liegt als EINE fertige Platte unter den Mulden (eigene Ebene): Sie wird nur einmal gemalt, egal wie viele Steine wandern.
+   Bordüre: ::before = oben und unten, ::after = links und rechts; die runden Ecken bleiben glatt */
+body[data-spiel=mancala] .mc-holz{position:absolute;inset:-3px;z-index:-1;border:3px solid var(--mc-kante);border-radius:inherit;pointer-events:none;will-change:transform;
+  background:radial-gradient(120% 60% at 30% 0,#ffdcae2b,#0000 70%),var(--mc-maserung) 50% 0,linear-gradient(115deg,var(--mc-holz),var(--mc-holz2));
+  box-shadow:inset 0 1.500px 0 #ffd9a84d,inset 0 -2px 3px #0007,inset 0 0 26px #0005,var(--fall)}
+body[data-spiel=mancala] .mc-holz::before,body[data-spiel=mancala] .mc-holz::after{content:"";position:absolute}
+body[data-spiel=mancala] .mc-holz::before{inset:2px 30px;background:var(--mc-zh) 0 0/12px 8px,var(--mc-zh) 0 100%/12px 8px;background-repeat:round no-repeat}
+body[data-spiel=mancala] .mc-holz::after{inset:30px 2px;background:var(--mc-zv) 0 0/8px 12px,var(--mc-zv) 100% 0/8px 12px;background-repeat:no-repeat round}
+
+/* Mulden: oben im Schatten, unten fängt sich das Licht. ::after leuchtet kurz auf, wenn ein Stein hineinfällt */
+body[data-spiel=mancala] .mc-loch{position:relative;border:1.500px solid #0000;background:radial-gradient(90% 85% at 50% 88%,var(--mc-loch2),#0000 75%),var(--mc-loch);background-origin:border-box;
+  box-shadow:inset 0 7px 9px -2px #000c,inset 0 -2px 3px #ffcf961f,0 1.500px 0 #ffd9a852,0 -1px 0 #0007}
+body[data-spiel=mancala] .mc-loch::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(60% 90% at 50% 60%,#ffcf9673,#0000);opacity:0;pointer-events:none}
+body[data-spiel=mancala] .mc-can .mc-loch{border-color:#eba45fd9}
+body[data-spiel=mancala] .mc-last .mc-loch{border:1.500px dashed #fbe9cdb3}
+body[data-spiel=mancala] .mc-warn .mc-loch{border:2px dashed #ff7d66}
+body[data-spiel=mancala] .mc-hl .mc-loch{border-color:#fbe9cd;box-shadow:inset 0 7px 9px -2px #000c,0 0 0 1.500px #fbe9cd}
+body[data-spiel=mancala] :is(.mc-von,.mc-treffer) .mc-loch{border-color:var(--mc-gold);box-shadow:inset 0 7px 9px -2px #000c,0 0 0 2px var(--mc-gold)}
+body[data-spiel=mancala] :is(.mc-ziel,.mc-found) .mc-loch{border-color:#6fd6b3;box-shadow:inset 0 7px 9px -2px #000c,0 0 0 2px #6fd6b3}
+body[data-spiel=mancala] .mc-tipp .mc-loch{animation-iteration-count:6}
+body[data-spiel=mancala] .mc-ziel .mc-tag{background:#8fe3c6}
+body[data-spiel=mancala] .mc-tag{text-shadow:none}
+body[data-spiel=mancala] .mc-brett small{text-shadow:none}
+body[data-spiel=mancala] .mc-weg path{stroke-width:1.700px;opacity:.55}
+
+/* Glassteine: fünf fertige kleine Bilder nebeneinander in glassteine.png (Verläufe malte das iPhone bei bis zu 48 Steinen zu oft neu). Farben auch in GLAS (mancala.js) */
+body[data-spiel=mancala] .mc-st{border:0;background:url(glassteine.png) 0 0/500% 100%}
+body[data-spiel=mancala] .mc-c1{background-position:25% 0}body[data-spiel=mancala] .mc-c2{background-position:50% 0}body[data-spiel=mancala] .mc-c3{background-position:75% 0}body[data-spiel=mancala] .mc-c4{background-position:100% 0}
+
+/* Schriftzug quer über das Brett (rufen() in mancala.js), im selben Stil wie .z-ruf. mc-klein = Extrazug, neben der Kalaha */
+body[data-spiel=mancala] .mc-ruf{inset:50% 0 auto;width:auto;height:70px;margin:-35px 0 0;padding:0;border-radius:0;color:var(--mc-ink);box-shadow:none;font-size:15px;line-height:1.2;text-shadow:none;
+  background:linear-gradient(90deg,#0000,var(--mc-gold) 25% 75%,#0000) 0 0/100% 1px no-repeat,linear-gradient(90deg,#0000,var(--mc-gold) 25% 75%,#0000) 0 100%/100% 1px no-repeat,linear-gradient(90deg,#0000,#170c05f2 16% 84%,#0000)}
+body[data-spiel=mancala] .mc-ruf b{font-size:27px;font-weight:800;letter-spacing:.05em;background:linear-gradient(var(--fx1) 25%,var(--fx2) 80%);-webkit-background-clip:text;background-clip:text;color:transparent}
+body[data-spiel=mancala] .mc-ruf-op b{font-size:22px}
+body[data-spiel=mancala] .mc-klein{height:38px;margin:0;inset:auto 0 72px}
+body[data-spiel=mancala] .mc-klein b{font-size:20px}
+body[data-spiel=mancala] .mc-klein.mc-ruf-op,body[data-spiel=mancala] .mc-klein.zz-kopf{inset:72px 0 auto}
+body[data-spiel=mancala] .mc-brett>.z-ring{border-color:var(--mc-gold)}
+
+/* Handy: Brett so hoch, dass alles ohne Scrollen passt. --rest = alles außer den acht Reihen, --mh = Höhe einer Mulde */
+@media(max-width:999px),(max-height:599px){
+  body[data-spiel=mancala]:has(#main>.mc-brett,.zz) .top{padding-top:calc(8px + env(safe-area-inset-top))}
+  body[data-spiel=mancala]:has(#main>.mc-brett,.zz) .top-row{margin-bottom:6px}
+  body[data-spiel=mancala] #main:has(>.mc-brett,>.zz){--rest:400px;--mh:clamp(38px,calc((100vh - var(--rest)) / 8),46px);--mh:clamp(38px,calc((100svh - var(--rest) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 8),46px);padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  body[data-spiel=mancala] #main:has(>.coach.schmal){--rest:296px}
+  body[data-spiel=mancala] #main:has(>.zz){--rest:312px}
+  body[data-spiel=mancala] #main .mc-brett{margin:6px auto 8px}
+  body[data-spiel=mancala] #main .mc-feld:not(.mc-ka){height:var(--mh)}
+  body[data-spiel=mancala] #main .mc-ka{height:calc(var(--mh) + 8px)}
+  body[data-spiel=mancala] #main>.coach:not(.schmal){height:146px}
+  body[data-spiel=mancala] #main>.coach:not(.schmal) .bubble{padding:6px 14px}
+  body[data-spiel=mancala] #main>.coach .note{margin:0}body[data-spiel=mancala] #main>.coach .note+b{font-size:18px;line-height:1.25}
+  body[data-spiel=mancala] #main>.coach:not(.schmal) p{font-size:14px;line-height:1.3}
+  body[data-spiel=mancala] #main>.acts{margin:8px 0 0}
+  body[data-spiel=mancala] #main>.acts .btn{min-height:46px}
+  body[data-spiel=mancala] .zz-p{height:58px;margin:0!important}
+  body[data-spiel=mancala] .zz-acts{margin-top:8px}
+}
+/* niedrige Handys (Safari mit Leisten, iPhone SE): alles eine Spur kleiner */
+@media(max-width:999px) and (max-height:700px){
+  body[data-spiel=mancala] #main:has(>.mc-brett~.talk){--rest:370px;--mh:clamp(34px,calc((100vh - var(--rest)) / 8),46px);--mh:clamp(34px,calc((100svh - var(--rest) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 8),46px)}
+  body[data-spiel=mancala] #main .mc-ka{height:calc(var(--mh) + 6px)}
+  body[data-spiel=mancala] #main>.mc-brett{margin:4px auto 6px}
+  body[data-spiel=mancala] #main>.coach:not(.schmal){height:140px}
+  body[data-spiel=mancala] #main>.coach:not(.schmal) .bubble{padding:6px 13px}
+  body[data-spiel=mancala] #main>.coach:not(.schmal) p{font-size:14px;line-height:1.3}
+  body[data-spiel=mancala] #main>.coach:not(.schmal) .note{font-size:13px;margin:0}body[data-spiel=mancala] #main>.coach .note+b{font-size:17px}
+  body[data-spiel=mancala] #main>.acts{margin-top:6px}body[data-spiel=mancala] #main>.acts .btn{min-height:44px}
+  body[data-spiel=mancala] #main .mc-brett{--z:16px}body[data-spiel=mancala] #main .mc-loch{padding-top:3px;padding-bottom:calc(var(--z) + 3px)}
+}
+@media(max-width:350px){body[data-spiel=mancala] .mc-brett{padding:10px 9px;column-gap:14px}}
+@media(min-width:1000px) and (min-height:600px){
+  body[data-spiel=mancala] :is(#main,.zz-brett)>.mc-brett{padding:14px 14px;border-radius:40px}
+  body[data-spiel=mancala] :is(#main,.zz-brett)>.mc-brett>.mc-holz::before{inset:3px 38px}body[data-spiel=mancala] :is(#main,.zz-brett)>.mc-brett>.mc-holz::after{inset:38px 3px}
+  body[data-spiel=mancala] #main>.mc-brett~.coach:not(.schmal){height:182px}
+  body[data-spiel=mancala] :is(#main,.zz-brett)>.mc-brett .mc-feld:not(.mc-ka){height:clamp(54px,calc((var(--hoch) - 184px) / 6),74px)}
+}

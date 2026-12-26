@@ -7,15 +7,22 @@ const what=p=>S.isK(p)?'Dame':'Stein', dein=p=>S.isK(p)?'deine Dame':'deinen Ste
 const HOW={Stein:'Ein Stein geht ein Feld schräg nach vorne. Zum Schlagen springt er über einen Gegner auf das freie Feld dahinter.',
   Dame:'Die Dame zieht schräg in alle Richtungen, so weit frei ist. Beim Schlagen landet sie direkt hinter dem Gegner.'};
 
-/* ---------- Steine (selbst gezeichnet, mit Gesicht) ---------- */
-// Stein = dicke Scheibe. Dame = zwei Scheiben übereinander mit Krone
+/* ---------- Steine (selbst gezeichnet) ---------- Aussehen: dame.css */
+// Farbverläufe für alle Steine: stehen einmal unsichtbar in der Seite, jeder Stein verweist nur darauf
+document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${
+  [['w','#fffef8','#f3e6cc','#d8c096'],['b','#6b5552','#382a29','#1c1312'],['e','#f79a80','#d5593d','#96301b'],['g','#fff1c4','#e8bd5e','#a8762a']].map(([n,a,b,c])=>
+  `<radialGradient id="dm-f${n}" cx=".34" cy=".26" r=".82"><stop offset="0" stop-color="${a}"/><stop offset=".52" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('')}${
+  // Mulde: Licht kommt von oben links, also ist ihr oberer Rand dunkler und der untere heller
+  [['w','#dcc79f','#f7edd8'],['b','#1a100f','#54413d']].map(([n,a,b])=>`<linearGradient id="dm-m${n}" x1=".2" y1=".05" x2=".8" y2=".95"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')}</defs></svg>`);
+/* Stein = glatte, polierte Scheibe mit einer flachen Mulde in der Mitte, leicht schräg von oben gesehen. Absichtlich ohne Rillen und Muster.
+   Dame = zwei Scheiben übereinander, oben eine goldene Krone in rotem Emaille */
 function piece(p){
-  const w=S.col(p)>0, k=S.isK(p), y=k?25:21;
-  const disc=y=>`<path d="M5 ${y}v7c0 8 8.500 13.500 19 13.500S43 ${y+15} 43 ${y+7}v-7Z"/><ellipse cx="24" cy="${y}" rx="19" ry="14"/>`;
-  return `<svg class="fig ${w?'w':'b'}" viewBox="0 0 48 48" aria-hidden="true"><g><g class="pf">${k?disc(y+1).replace(/v7c0 8/,'v6c0 8'):''}${disc(k?y-3:y)}</g>
-    <ellipse class="dm-rim" cx="24" cy="${k?22:21}" rx="14.500" ry="10"/>
-    <g class="pe"><ellipse cx="19" cy="${k?22:19}" rx="1.900" ry="2.700"/><ellipse cx="29" cy="${k?22:19}" rx="1.900" ry="2.700"/><path class="pm" d="M20.500 ${k?26.500:24}q3.500 3 7 0" fill="none"/></g>
-    ${k?'<path class="dm-crown" d="M13 15 9.500 3.500l8 4.500L24 .8l6.500 7.200 8-4.500L35 15q-11 4-22 0Z"/>':''}</g></svg>`;
+  const f=S.col(p)>0?'w':'b', k=S.isK(p), r=k?18.5:19, y=k?19.5:22;
+  const scheibe=(y,h)=>`<path class="dm-seite" d="M${24-r} ${y}v${h}a${r} ${r} 0 0 0 ${2*r} 0v${-h}Z"/><circle class="dm-oben" cx="24" cy="${y}" r="${r}" fill="url(#dm-f${f})"/>`;
+  const ring=(r,c)=>`<circle class="${c}" cx="24" cy="${y}" r="${r}"/>`;
+  return `<svg class="fig ${f}${k?' dm-dame':''}" viewBox="0 0 48 48" aria-hidden="true"><g><ellipse class="dm-schatten" cx="25" cy="${k?30:28}" rx="20.500" ry="19"/>${k?scheibe(27.5,3):''}${scheibe(y,4)}
+    ${k?`${ring(12.6,'dm-emaille')}<path class="dm-crown" d="M15.500 25.500 13.800 14.500l5.200 4L24 11l5 7.500 5.200-4-1.700 11q-8.500 2.400-17 0Z"/>`:`<circle class="dm-mulde" cx="24" cy="${y}" r="12.5" fill="url(#dm-m${f})"/>`}
+    <path class="dm-glanz" d="M${24-r+3.4} ${y-3}a${r-3} ${r-3} 0 0 1 ${r-6} ${-(r-7)}"/></g></svg>`;
 }
 
 /* ---------- Brett ----------
@@ -30,24 +37,41 @@ function board(s,o={}){
 }
 const at=(root,i)=>root.querySelector(`[data-sq="${i}"]`);
 const HOP=380;                                          // Dauer eines Sprungs in Millisekunden
-/* Nach dem Neuzeichnen: Figur gleitet von f über alle Landefelder, geschlagene Steine wirbeln der Reihe nach davon.
-   gone: [[Feld, Figur], …]   crown: wird gerade zur Dame, die Krone ploppt am Ende auf */
+/* Nach dem Neuzeichnen: Stein gleitet von f über alle Landefelder und setzt sanft auf, geschlagene Steine heben ab, kippen und verblassen.
+   gone: [[Feld, Figur], …]   crown: wird gerade zur Dame, die Krone senkt sich am Ende in den Stein */
 function slide(root,f,path,{gone=[],crown,jump=gone.length>0}={}){
   if(calm.matches)return;
   const end=at(root,path[path.length-1]), el=end.querySelector('.fig'), n=path.length, kf=[];
   const pos=i=>{const a=at(root,i);return [a.offsetLeft-end.offsetLeft,a.offsetTop-end.offsetTop]};
   [f,...path].forEach((i,k,l)=>{
-    const [x,y]=pos(i);kf.push({transform:`translate(${x}px,${y}px)`,offset:k/n,easing:'ease-out'});
-    if(jump&&k<n){const [u,v]=pos(l[k+1]);kf.push({transform:`translate(${(x+u)/2}px,${(y+v)/2-16}px) scale(1.22)`,offset:(k+.5)/n,easing:'ease-in'})}
+    const [x,y]=pos(i);kf.push(k===n?{offset:1}:{transform:`translate(${x}px,${y}px)`,offset:k/n,easing:jump?'ease-out':'cubic-bezier(.4,0,.3,1)'});   // Ende = normaler Platz aus dem CSS
+    if(k===n)return;
+    const [u,v]=pos(l[k+1]);
+    if(jump)kf.push({transform:`translate(${(x+u)/2}px,${(y+v)/2-13}px) scale(1.16)`,offset:(k+.5)/n,easing:'ease-in'});
+    else kf.push({transform:`translate(${x+(u-x)*.96}px,${y+(v-y)*.96-2}px) scale(1.05)`,offset:(k+.78)/n,easing:'ease-out'});          // kurz vor dem Ziel noch leicht angehoben
   });
   end.style.zIndex=4;
-  el.animate(kf,{duration:n*HOP}).onfinish=()=>{end.style.zIndex='';anim(el,[{transform:'none'},{transform:'scale(1.1,.86)',offset:.4},{}],220)};
+  el.animate(kf,{duration:n*HOP}).onfinish=()=>{end.style.zIndex=''};
   gone.forEach(([i,p],k)=>{
-    const c=at(root,i), g=document.createElement('span');g.className='flug';g.innerHTML=piece(p);c.append(g);
-    g.animate([{transform:'none',opacity:1},{transform:`translate(${k%2?60:-60}px,-70px) rotate(300deg) scale(.5)`,opacity:0}],{duration:560,delay:Math.min(k+.5,n-.5)*HOP,easing:'ease-out',fill:'both'}).onfinish=()=>g.remove();
+    const c=at(root,i), g=document.createElement('span'), s=k%2?1:-1;g.className='zug flug';g.innerHTML=piece(p);c.append(g);
+    g.animate([{transform:'none',opacity:1},{transform:`translate(${s*3}px,-9px) scale(1.12) rotate(${s*5}deg)`,opacity:1,offset:.4,easing:'ease-in'},{transform:`translate(${s*15}px,-17px) rotate(${s*40}deg) scale(.86,.5)`,opacity:0}],
+      {duration:480,delay:Math.min(k+.5,n-.5)*HOP+Math.max(0,k-n+1)*70,easing:'ease-out',fill:'both'}).onfinish=()=>g.remove();
   });
-  if(crown)anim(el.querySelector('.dm-crown'),[{transform:'translateY(-26px) scale(0)',opacity:0},{transform:'translateY(-6px) scale(1.5)',opacity:1,offset:.6},{}],620,n*HOP);
+  if(crown)el.querySelectorAll('.dm-crown,.dm-emaille').forEach(e=>anim(e,[{transform:'translateY(-15px) scale(1.7)',opacity:0},{transform:'translateY(-9px) scale(1.4)',opacity:1,offset:.45},{}],620,n*HOP));
 }
+/* Kleine und große Momente eines Zuges (Bausteine in zauber.js). Reiner Schmuck, das Spiel wartet nie darauf.
+   m = Zug, ms = wann der Stein aufsetzt, ruf = Schriftzüge zeigen, sieg = damit ist gewonnen, kopf = Schrift auf den Kopf stellen (zu zweit am Tisch) */
+function schmuck(m,ms,{ruf=true,sieg=false,kopf=false}={}){
+  const b=main.querySelector('.brett'), ziel=b&&at(b,m.t), n=m.x.length;if(!ziel||calm.matches)return;
+  if(n||m.pr)zRing(b,ziel,ms-60);
+  if(m.pr){zSchein(b,ziel,ms);zFunken(b,ziel,16,ms+260)}
+  else if(n>2)zFunken(b,ziel,22,ms-40);
+  const t=sieg?'Gewonnen!':n>2?['Dreifach','Vierfach','Fünffach'][n-3]||'Wahnsinn':m.pr?'Dame':'';
+  if(sieg)zRegen(b,30,ms);
+  if(t&&ruf){zRuf(b,t,Math.max(0,ms-120),sieg?1300:950);if(kopf)b.querySelector('.z-ruf').classList.add('zz-kopf')}
+}
+// Geschlagene Steine erscheinen in der Ablage, sobald sie vom Brett verschwunden sind
+const ablegen=(box,n,ms)=>box&&n&&[...box.querySelectorAll('.fig')].slice(-n).forEach((e,i)=>anim(e,[{transform:'translateY(-12px) scale(1.25)',opacity:0},{}],320,ms+i*70));
 
 /* ---------- Ziehen in Schritten (Lektion und Spiel) ----------
    Ein Mehrfachsprung wird Feld für Feld angetippt. f = Startfeld, path = schon angesprungene Felder */
@@ -214,7 +238,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     clearTimeout(timer);
     g=P.game={moves:[],me:P.me==='z'?Math.random()<.5?'w':'b':P.me};save();over=false;sel=tip=null;path=[];lastHead='';replay();
     note=g.me==='w'?'Du spielst Weiß und fängst an.':'Du spielst Schwarz. Der Computer fängt an.';
-    draw();main.querySelectorAll('.brett .fig').forEach((el,i)=>anim(el,[{transform:'translateY(-60px) scale(.6)',opacity:0},{transform:'translateY(0) scale(1.15,.85)',opacity:1,offset:.7},{}],460,i*18));step(700);
+    draw();main.querySelectorAll('.brett .fig').forEach((el,i)=>anim(el,[{transform:'translateY(-22px) scale(1.12)',opacity:0},{opacity:1,offset:.5},{}],420,i*18));step(700);
   }
   // Gefährliche Zielfelder des gewählten Steins (dort verlierst du etwas)
   const risks=()=>sel===null||!P.help?[]:options(s,sel,path).filter(m=>m.p.length===path.length+1&&S.risky(s,m)).map(m=>m.t);
@@ -234,13 +258,14 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
   // Geschlagene Steine der Farbe c
   const lost=c=>piece(c>0?'w':'b').repeat(12-S.count(s,c));
+  const seite={};
   function draw(){
     const my=mine(), v=look(s,sel,path), [head,txt]=coach(), free=my&&P.help&&sel===null;
-    main.innerHTML=`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="lost dm-lost">${lost(me())}</span></div>${toolsHtml}</div>
+    zeichne(seite,`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="lost dm-lost">${lost(me())}</span></div>${toolsHtml}</div>
       ${board(v.s,{...v,live:1,flip:me()<0,risk:risks(),last:last&&[last.f,...last.p],must:free?musts():[],warn:free&&!musts().length?S.danger(s,me()):[],tip:tip&&[tip.m.f,...tip.m.p]})}
       <div class="lost mine dm-lost">${lost(-me())}</div>
       ${coachHtml({real:P.real&&P.level,mine:my,tip:tip?.txt,note,head:P.help||!my||path.length?head:'Du bist dran',txt:!tip&&(P.help||!my)?txt:''})}
-      ${P.real?path.length?'<div class="acts eins"><button type="button" class="btn ghost" data-act="undo">↩ Sprung neu wählen</button></div>':'':`<div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my&&!path.length?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="undo" ${my&&(path.length||g.moves.length>1)?'':'disabled'}>↩ Zug zurück</button></div>`}`;
+      ${P.real?path.length?'<div class="acts eins"><button type="button" class="btn ghost" data-act="undo">↩ Sprung neu wählen</button></div>':'':`<div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my&&!path.length?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="undo" ${my&&(path.length||g.moves.length>1)?'':'disabled'}>↩ Zug zurück</button></div>`}`);
     if(head!==lastHead){pop(main.querySelector('.bubble'));lastHead=head}
     if(tip)hopSmall(main.querySelector('.karlo'),true);
   }
@@ -254,7 +279,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(end){over=true;zaehle(P,won?1:end==='weg'||end==='fest'?-1:0)}else save();
     draw();slide(main,from,way,{gone:m.x.map(x=>[x,b.b[x]]),crown:m.pr});
     const ms=calm.matches?0:way.length*HOP;
-    if(!his&&(n||m.pr)&&!end)setTimeout(()=>alive&&at(main,m.t)&&confetti(at(main,m.t)),ms);
+    ablegen(main.querySelector(his?'.opp .dm-lost':'.lost.mine'),n,ms+180);schmuck(m,ms,{ruf:!his,sieg:won});
     if(end)later(()=>finish(end,won),calm.matches?300:1300+ms);else step();
   }
   function step(extra=0){if(!over&&s.w!==me()){
@@ -303,7 +328,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     const i=+q.dataset.sq, no=t=>{shake(q.querySelector('.fig')||q);coachNo(t)};
     if(!path.length&&S.col(s.b[i])===me()){                            // eigenen Stein wählen
       const t=stuck(s,i);if(t)return no(t);
-      sel=sel===i?null:i;draw();if(sel!==null)anim(at(main,i).querySelector('.fig'),[{transform:'none'},{transform:'translateY(-8px) scale(1.12)',offset:.4},{}],320);return;
+      sel=sel===i?null:i;draw();if(sel!==null)anim(at(main,i).querySelector('.fig'),[{transform:'none'},{}],220);return;
     }
     if(sel===null)return no(s.b[i]==='.'?'Tipp zuerst auf einen deiner Steine.':'Der gehört dem Computer. Tipp zuerst auf einen von deinen.');
     const v=look(s,sel,path);if(i===v.sel)return;
@@ -323,7 +348,9 @@ const zuzweit=zuZweit({id:'dame',D,farben:true,start:'Du fängst an. Tipp auf ei
   const seite=()=>s.w>0?0:1, musts=()=>[...new Set(S.jumps(s).map(m=>m.f))];
   function ziehe(m,von,weg){                                                // von/weg = was vom Zug noch zu sehen sein soll (der letzte Sprung)
     const b=s;s=S.make(s,m);seen.push(S.key(s));last=m;sel=null;path=[];
-    k.gezogen(S.id(m),()=>{slide(main,von,weg,{gone:m.x.map(x=>[x,b.b[x]]),crown:m.pr});return weg.length*HOP+(m.pr?400:0)});
+    k.gezogen(S.id(m),()=>{
+      const wer=b.w>0?0:1, ms=weg.length*HOP, e=S.status(s,seen);
+      slide(main,von,weg,{gone:m.x.map(x=>[x,b.b[x]]),crown:m.pr});schmuck(m,ms,{sieg:e==='weg'||e==='fest',kopf:k.kopf(wer)});return ms+(m.pr?400:0)});
   }
   return {dran:seite,regeln:rules,mitten:()=>path.length>0,abbrechen(){sel=null;path=[]},
     nachspielen(l){
@@ -343,7 +370,7 @@ const zuzweit=zuZweit({id:'dame',D,farben:true,start:'Du fängst an. Tipp auf ei
       const i=+q.dataset.sq;
       if(!path.length&&S.col(s.b[i])===s.w){                                // eigenen Stein wählen
         const t=stuck(s,i);if(t){sel=null;return k.nein(t)}
-        sel=sel===i?null:i;k.neu();if(sel!==null)anim(at(main,i).querySelector('.fig'),[{transform:'none'},{transform:'translateY(-8px) scale(1.12)',offset:.4},{}],320);return;
+        sel=sel===i?null:i;k.neu();if(sel!==null)anim(at(main,i).querySelector('.fig'),[{transform:'none'},{}],220);return;
       }
       if(sel===null)return k.nein(s.b[i]==='.'?'Tipp zuerst auf einen deiner Steine.':`Der gehört ${k.name(1-seite())}.`);
       const v=look(s,sel,path);if(i===v.sel)return;

@@ -3,15 +3,15 @@
    „Glas“ = durchscheinender Verlauf (--glas) + helle Oberkante (--kante) + weicher Schatten (--fall). Echte Unschärfe nur beim Fenster (.sheet). */
 :root{--soft:cubic-bezier(.22,1,.36,1);--fun:Figtree,system-ui,sans-serif;color-scheme:dark;
   --bg:#0b0c0d;--bg2:#141618;--ink:#f4f1ea;--mute:#a6a8a5;--line:#ffffff24;--card:#ffffff0e;--card2:#ffffff17;--solid:#1b1d1f;
-  --accent:#e9b949;--accent2:#d29f2f;--accent-ink:#f0c766;--on-accent:#1d1503;--red:#ff9384;--green:#86d9a0;--shade:#0009;--veil:rgb(0 0 0 / .5);
+  --accent:#e9b949;--accent2:#d29f2f;--accent-ink:#f0c766;--on-accent:#1d1503;--red:#ff9384;--green:#86d9a0;--veil:rgb(0 0 0 / .5);
   --glas:linear-gradient(165deg,#ffffff21,#ffffff0b 45%,#ffffff12);--kante:inset 0 1px 0 #ffffff33;--fall:0 10px 24px -12px #000c;--fenster:rgb(24 26 29 / .58);
   /* Spielkarten: Papier, Schwarz, Rot, Spieltisch, Rand · Sprechblase */
-  --paper:#f8f4ea;--c-black:#1a1c1e;--c-red:#bf2f28;--felt:#123c30;--rim:#26282a;--limb:#e8d3a4;--eichel:#e0a866;--gras:#7ddc9a;--schell:#e9b949;--say-ink:#f4f1ea;--say-mute:#a6a8a5}
+  --paper:#f8f4ea;--c-black:#1a1c1e;--c-red:#bf2f28;--felt:#123c30;--rim:#26282a;--limb:#e8d3a4;--eichel:#e0a866;--gras:#7ddc9a;--schell:#e9b949;--say-ink:#f4f1ea}
 /* Heller Modus: theme.js setzt data-theme am <html> */
 :root[data-theme=light]{color-scheme:light;--bg:#e6e4df;--bg2:#f7f6f3;--ink:#1b1d1e;--mute:#5d605d;--line:#0000001f;--card:#ffffffa6;--card2:#ffffffd9;--solid:#fbfaf7;
-  --accent-ink:#7a5200;--red:#b8322a;--green:#1c7a45;--shade:#0000002e;--veil:rgb(30 28 24 / .35);
+  --accent-ink:#7a5200;--red:#b8322a;--green:#1c7a45;--veil:rgb(30 28 24 / .35);
   --glas:linear-gradient(165deg,#ffffffe6,#ffffff8c 50%,#ffffffb3);--kante:inset 0 1px 0 #fff;--fall:0 10px 22px -12px #0005;--fenster:rgb(250 249 246 / .7);
-  --paper:#fffdf8;--felt:#2b6650;--rim:#b9b2a5;--limb:#1b1d1e;--eichel:#7b4a1c;--gras:#23803b;--schell:#8a5a00;--say-ink:#1b1d1e;--say-mute:#5d605d}
+  --paper:#fffdf8;--felt:#2b6650;--rim:#b9b2a5;--limb:#1b1d1e;--eichel:#7b4a1c;--gras:#23803b;--schell:#8a5a00;--say-ink:#1b1d1e}
 *{box-sizing:border-box;min-width:0}
 html{overflow-x:hidden;overscroll-behavior-y:none}   /* kein Nachfedern am iPhone, wenn man über den Rand hinaus schiebt */
 [hidden]{display:none!important}
@@ -63,8 +63,6 @@ a.card:active{transform:scale(.98)}
 .g-txt>span:not(.bar){color:var(--mute);font-size:14px}
 .g-txt small{color:var(--mute);font-size:13px}
 .go{color:var(--accent-ink);font-size:22px;font-weight:700}
-.soon{border-style:dashed;background:none;box-shadow:none}
-.soon .g-ico{color:var(--mute);box-shadow:none}
 .bar{display:block;height:6px;margin:10px 0 4px;border-radius:7px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:7px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--soft)}
 
@@ -114,7 +112,7 @@ button.pc{cursor:pointer;will-change:transform;transition:transform .2s var(--so
 .chip-no span{color:var(--mute);font:600 24px/1 var(--fun)}
 .step.done .chip-no{border-color:color-mix(in srgb,var(--accent) 45%,#0000)}
 .step.done .chip-no span{color:var(--accent-ink)}
-.step.next .chip-no{border-color:var(--accent);background:radial-gradient(circle at 32% 18%,#ffffff38,#0000 58%),radial-gradient(circle at 50% 110%,#ff6b0059,#0000 70%),var(--solid)}
+.step.next .chip-no{border-color:var(--accent);background:radial-gradient(circle at 32% 18%,#ffffff38,#0000 58%),radial-gradient(circle at 50% 110%,color-mix(in srgb,var(--accent) 38%,#0000),#0000 70%),var(--solid)}
 .step.next .chip-no span{color:var(--ink)}
 .step:active .chip-no{transform:translateY(4px)}
 .step.next::before{content:"";position:absolute;left:calc(14% - 46px);width:92px;height:92px;border-radius:50%;border:1.500px solid var(--accent);animation:ring 1.800s var(--soft) infinite}
@@ -147,7 +145,7 @@ button.pc{cursor:pointer;will-change:transform;transition:transform .2s var(--so
 /* Der Hintergrund gehört zur Seite und scrollt mit. NICHT „position:fixed“: in der iPhone-App endet eine feste Ebene
    um die Höhe der Statusleiste zu früh, dann bleibt unten ein schwarzer Balken. Aus demselben Grund ist die Seite dort um diese Höhe länger */
 html{position:relative;min-height:calc(100% + env(safe-area-inset-top))}
-.sky{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(400px 300px at 100% 0,#ff6b001a,#0000),radial-gradient(420px 380px at 0 100%,#ff6b0012,#0000)}
+.sky{position:absolute;inset:0;z-index:-1;pointer-events:none;will-change:transform}   /* Schimmer und Muster: themen.css */
 .sky::before,.sky::after{content:"";position:absolute;inset:0}
 .sky::before{background:url(../bg.svg) 0 0/100% 100vh;background-size:100% 100lvh;opacity:.55}
 .sky::after{background:url(korn.png) 0 0/80px;opacity:.3}
@@ -190,8 +188,6 @@ html{position:relative;min-height:calc(100% + env(safe-area-inset-top))}
 .g-top,.hand-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .opp{display:flex;align-items:center;gap:8px}
 .who{font-size:14px;font-weight:700;color:var(--mute)}
-.backs{display:flex}
-.backs .pc{--w:21px;margin-right:-11px;box-shadow:inset 0 0 0 1px #e9dfca,-2px 0 4px -1px #000b}
 .cnt{display:grid;place-items:center;min-width:26px;height:26px;margin-left:10px;padding:0 6px;border-radius:13px;background:var(--card2);font-size:14px}
 .g-tools{display:flex;gap:6px}
 .chip{min-width:44px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:22px;background:var(--glas);box-shadow:var(--kante);font-size:14px;font-weight:700;cursor:pointer}
@@ -206,7 +202,6 @@ html{position:relative;min-height:calc(100% + env(safe-area-inset-top))}
 .deck .pc{--w:46px}
 .deck .tcard{z-index:1;transform:translateY(12px)}
 .deck .top,.deck .zug{position:absolute;top:8px;left:14px}
-.nodeck .su{width:34px;height:34px;margin:0;opacity:.8}
 .field{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-content:center;justify-content:center}
 .field .pc{--w:46px}
 .field.voll{gap:6px}.field.voll .pc{--w:38px}.field.voll .pair{padding:0 10px 20px 0}.field.voll .on{left:10px;top:20px}   /* ab 4 Angriffen kleiner, damit alle 6 auf den Tisch passen */
@@ -238,14 +233,6 @@ html{position:relative;min-height:calc(100% + env(safe-area-inset-top))}
 #main>.hand.blatt .pc+.pc{margin-left:min(6px,calc((100% - var(--k) * var(--cw)) / (var(--k) - 1)))}
 #main>.hand.blatt .tr{top:auto;right:auto;left:11%;bottom:10%}
 
-/* mehrere Gegner nebeneinander: Plakette mit Kartenzahl, Name, Rolle. Die Zeile für die Rolle ist immer da, damit nichts springt */
-.geg-r{display:flex;flex:1;justify-content:space-around;max-width:300px}
-.geg{display:grid;justify-items:center;width:66px;line-height:1.2;font-size:13px;transition:opacity .3s}
-.geg-p{position:relative}.geg-p .robo{width:46px}
-.geg-p .cnt{position:absolute;right:-12px;bottom:-3px;min-width:22px;height:22px;margin:0;padding:0 5px;border:1px solid var(--line);background:var(--solid);font-size:13px}
-.geg .nm{margin-top:3px;font-weight:700}
-.geg small{color:var(--mute);font-size:11.500px;white-space:nowrap}.geg small.def{color:var(--accent-ink)}
-.geg.fort{opacity:.45}
 
 /* Gegner und Regeln */
 .rg-n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -258,13 +245,6 @@ html{position:relative;min-height:calc(100% + env(safe-area-inset-top))}
 .rg-h+.card.rg{margin-top:10px;padding:4px 18px}.rg .set-row{padding:10px 0}.rg .set-row:first-child{border:0}
 .rg-bsp{display:flex;align-items:center;gap:14px;padding:0 0 14px}.rg-bsp span{display:flex;flex:none;gap:5px}.rg-bsp .pc{--w:38px}.rg-bsp small{color:var(--mute);font-size:13px;line-height:1.4}
 
-/* Sitzplan in den Lektionen */
-.kreis{position:relative;display:grid;grid-template:"a b c" "a d c"/1fr 1fr 1fr;width:min(100%,290px);margin:0 auto 20px;padding:12px 6px 10px;border-radius:26px;background:radial-gradient(ellipse at 50% 30%,#ffffff1c,#0000 75%),var(--felt);box-shadow:inset 0 0 0 4px var(--rim),var(--fall);color:#fff;gap:46px 0}
-.kreis span{display:grid;justify-items:center;line-height:1.25;font-size:14px}
-.kreis .robo{width:44px}.kreis small{color:#fffc;font-size:12px}.kreis .def small,.kreis .att small{color:#ffd77a;font-weight:700}
-.kreis .att circle,.kreis .def circle{stroke-width:4}
-.kreis .k0{grid-area:d}.kreis .k1{grid-area:a;align-self:center}.kreis .k2{grid-area:b}.kreis .k3{grid-area:c;align-self:center}
-.kreis>i{position:absolute;left:50%;top:50%;translate:-50% -50%;font:400 22px/1 var(--fun);opacity:.55}
 
 /* schmale Handys: mehr Platz für den Text */
 @media(max-width:380px){.talk.coach{gap:10px;height:162px}.talk.coach .karlo{width:58px}.coach .bubble{padding:10px 13px}.coach p{font-size:14.500px}}
@@ -282,8 +262,6 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .fig{position:relative;display:block;width:90%;height:90%;pointer-events:none;overflow:visible}
 .pf{stroke:#17251f;stroke-width:2.200px;stroke-linejoin:round;stroke-linecap:round;fill:#fffaf0}
 .b .pf{fill:#3d4a63;stroke:#141b2b}
-.pe{fill:#17251f}.b .pe{fill:#fff3d0}
-.pm{stroke:#17251f;stroke-width:1.500px;stroke-linecap:round}.b .pm{stroke:#fff3d0}
 .last{background:#e6cd7c}.last.dk{background:#bd9a48}
 .sq.sel,.sq.hl{background:var(--accent)}
 .sq.chk{background:#ff6f59}
@@ -435,8 +413,6 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 
 
 /* ---------- Dame (dame.js) ---------- Brett, Punkte und Rahmen kommen vom Schach-Brett oben, hier nur das Besondere */
-.dm-rim{fill:none;stroke:#17251f38;stroke-width:1.600px}
-.b .dm-rim{stroke:#fff3d040}
 .dm-crown{fill:var(--accent);stroke:#17251f;stroke-width:2.200px;stroke-linejoin:round;transform-box:fill-box;transform-origin:center}
 /* muss schlagen: gelber Ring, der sanft pulsiert */
 .dm-must::before{content:"";position:absolute;inset:2px;border:4px solid var(--accent);border-radius:12px;animation:dm-puls .8s ease-in-out infinite alternate}

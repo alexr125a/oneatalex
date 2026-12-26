@@ -4,10 +4,13 @@
 {
 const D=store.watten=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,dealer:null,game:null},store.watten);
 const K=Watten, NONE=()=>false;                                               // NONE = keine Sterne zeigen (sonst wäre die Lösung verraten)
-const NAME=['Du','Sepp','Resi','Vroni'], COLOR=['','#93c5a3','#d6a3ba','#dcab7c'];
+const NAME=['Du','Sepp','Resi','Vroni'], COLOR=['','#a9dcb4','#f0b9cf','#f2c48f'];
 const WERT={A:'Sau',K:'König',O:'Ober',U:'Unter',Z:'Zehn',9:'Neun',8:'Acht',7:'Sieben'};
 const KRITNAME={hK:'Maxi',s7:'Belli',e7:'Spitz'};
 const punkte=n=>n===1?'1 Punkt':`${n} Punkte`;
+// Strichliste wie auf der Schiefertafel: immer vier Striche und einer quer
+const striche=n=>`<span class="wt-striche" aria-hidden="true">${[0,5,10].filter(i=>i<n).map(i=>`<span>${'<i></i>'.repeat(Math.min(5,n-i))}</span>`).join('')}</span>`;
+const tafel=(s,rest)=>`<div class="wt-tafel"><span><b>Ihr ${s[0]}</b>${striche(s[0])}</span><span><b>Gegner ${s[1]}</b>${striche(s[1])}</span><span>${rest}</span></div>`;
 // Kartenbild: gemeinsame Einstellung mit Schafkopf, damit beide Spiele immer gleich aussehen
 const einfach=()=>store.schafkopf?.cards==='einfach';
 const setBild=v=>{(store.schafkopf=store.schafkopf||{}).cards=v;save()};
@@ -195,11 +198,14 @@ function game(P){                                     // P: siehe Kopf von lerne
     const hoch=my&&K.canRaise(g,0);
     return `<div class="acts ${P.real?'':'wt-drei'}">${P.real?'':b('data-act="tip"','💡 Tipp',false,!my)}${b('data-act="raise"',`Erhöhen${hoch?` auf ${g.stake+1}`:''}`,false,!hoch)}${b('data-act="order"',P.real?'★ Reihenfolge':'★ Rang')}</div>`;
   }
+  const tisch=()=>main.querySelector('.tisch'), platz=p=>main.querySelector(p?`.seat.s${p} .robo`:'.hand');
+  // Schriftzug: solange Karten liegen, oben über dem Tisch, sonst in der Mitte
+  const ruf=(text,wann,ms)=>zRuf(tisch(),text,wann,ms,g.trick.length?32:undefined);
   function draw(first){
     const old=first?new Map():spots(main), my=mine(), spiel=my&&g.phase==='play', l=spiel?K.legal(g):[], [head,txt]=coach();
     const w=g.phase==='trick'?K.winner(g,g.trick).p:-1, laut=['trick','rund','ask','gespannt'].includes(g.phase);
-    const html=`<div class="g-top"><div class="what"><b>Ihr ${g.score[0]} : ${g.score[1]} Gegner</b><small>Runde zählt <b>${g.stake}</b> · bis 11</small></div>${toolsHtml}</div>
-      <div class="table tisch wt-tisch ${g.phase==='schlag'&&my?'wt-kurz':''}">
+    const html=`<div class="g-top">${tafel(g.score,`zählt <b>${g.stake}</b><br>bis 11`)}${toolsHtml}</div>
+      <div class="table tisch wt-tisch ${g.phase==='schlag'&&my?'wt-kurz':''}"><i class="sk-platte" aria-hidden="true"></i>
         <div class="wt-schild l"><small>Schlag</small><b>${g.schlag?WERT[g.schlag]:'?'}</b></div><div class="wt-schild r"><small>Trumpf</small><b>${g.trumpf?ico(g.trumpf)+SUIT_NAME[g.trumpf]:'?'}</b></div>
         ${[1,2,3].map(seat).join('')}${dots(0,'Ihr')}${dots(1,'Gegner')}
         ${g.trick.map(x=>`<span class="slot p${x.p} ${x.p===w?'win':''}">${wkarte(x.c,g)}</span>`).join('')}
@@ -209,14 +215,15 @@ function game(P){                                     // P: siehe Kopf von lerne
       ${acts(my)}
       <div aria-label="Deine Karten" role="group" class="hand acht wt-hand ${einfach()?'':'gross'}" style="--k:${g.hands[0].length};--n:5">${sorted(g.hands[0]).map(c=>wkarte(c,g,{btn:1,cls:(P.help&&spiel?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
     if(first)main.innerHTML=html;else umbau(html);                       // siehe effekte.js
-    // Karten bewegen: Hand wird ausgeteilt, Karten der anderen fliegen verdeckt von ihrem Platz herein
-    const box=kasten(main.querySelector('.tisch')), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
+    // Karten bewegen: Der Geber teilt die Hand aus, Karten der anderen fliegen verdeckt von ihrem Platz herein
+    const box=kasten(g.dealer?platz(g.dealer):tisch()), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
     let n=0;
     main.querySelectorAll('.hand .pc').forEach(el=>{const o=old.get(el.dataset.id);o?flyFrom(el,o):flyFrom(el,mid,{flip:true,ms:520,delay:n++*90})});
     g.trick.forEach(x=>{
       const el=main.querySelector(`.slot.p${x.p} .pc`), o=old.get(x.c);
       if(o)flyFrom(el,o,{lift:Math.abs(o.top-kasten(el).top)>80?40:0});
-      else if(x.p){const r=kasten(main.querySelector(`.seat.s${x.p} .robo`));flyFrom(el,{left:r.left+10,top:r.top+8,width:26,height:37},{flip:true,ms:560})}
+      else if(x.p){const r=kasten(platz(x.p));flyFrom(el,{left:r.left+10,top:r.top+8,width:26,height:37},{flip:true,ms:560})}
+      if(o?o.el!==el:x.p)skSetzen(el.parentNode,o?460:560);                // gerade erst gelegt (skSetzen steht in schafkopf.js)
     });
     if(head!==lastHead){pop(main.querySelector('.coach .bubble'));lastHead=head}
     if(tip)hopSmall(main.querySelector('.karlo'),true);
@@ -238,23 +245,41 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(a.rank)pop(main.querySelector(p?`.seat.s${p} .says`:'.says.mine'));
     if(a.rank||a.suit)pop(main.querySelector(a.rank?'.wt-schild.l':'.wt-schild.r'));
     if(a.raise)pop(main.querySelector('.says'));
-    rundeAus();step(a.suit||'hold' in a?700:0);
+    schmuck(a,p,phase);rundeAus();step(a.suit||'hold' in a?700:0);
   }
-  // Runde vorbei: Punkte ploppen auf, bei Gewinn kleines Konfetti
-  function rundeAus(){if(g.phase!=='rund')return;const el=main.querySelector('.wt-res');pop(el);if(!g.res.t)confetti(el)}
+  // Besondere Momente: Kritische und Hauptschlag, Erhöhen, Gespannt. Alles nur Schmuck, der Zug ist schon gespeichert
+  function schmuck(a,p,vorher){
+    const T=tisch();
+    if(a.card){
+      const el=main.querySelector(`.slot.p${p} .pc`), wann=p?520:430, erste=g.trick.length===1&&K.forced(g), name=KRITNAME[a.card];
+      if(name){zGlanz([el],wann);skPlus(T,el,name,wann);if(name==='Maxi'){zSchein(T,el,wann);zFunken(T,el,12,wann)}}
+      if(erste){ruf('Trumpf oder Kritisch!',wann,1500);zGlanz([el],wann)}
+    }
+    else if(a.raise){ruf(`Erhöht auf ${g.ask.to}!`,80,1200);zSchein(T,p?platz(p):T.querySelector('.says.mine'),60)}
+    else if(a.hold&&vorher==='ask'){const b=main.querySelector('.wt-tafel>span:last-child');pop(b.querySelector('b'));zRing(T,p?platz(p):null)}
+    if(g.phase==='gespannt'&&vorher!=='gespannt'){ruf('Gespannt!',500,1400);zGlanz(main.querySelectorAll('.wt-schild'),500)}
+  }
+  // Runde vorbei: Die Tafel mit den Punkten ploppt auf, neue Striche kommen dazu, bei Gewinn sprühen Funken
+  function rundeAus(){
+    if(g.phase!=='rund')return;
+    const el=main.querySelector('.wt-res'), {t,n}=g.res;pop(el);
+    [...main.querySelectorAll('.wt-tafel>span')[t].querySelectorAll('i')].slice(-n).forEach((s,i)=>anim(s,[{opacity:0,transform:'translateY(-6px) scaleY(.2)'},{opacity:1,transform:'none'}],260,300+i*170));
+    if(!t){zSchein(tisch(),el);zFunken(tisch(),el,22,120)}
+  }
   // Stich einsammeln: Karten fliegen zum Gewinner
   function next(){
     if(busy||g.phase!=='trick')return;
     busy=true;clearTimeout(timer);
-    const w=K.winner(g,g.trick).p, to=kasten(w?main.querySelector(`.seat.s${w} .robo`):main.querySelector('.hand'));
-    main.querySelectorAll('.slot .pc').forEach((el,i)=>{
-      const r=kasten(el), a=anim(el,[{transform:'none',opacity:1},{transform:`translate(${to.left+to.width/2-r.left-r.width/2}px,${to.top+to.height/2-r.top-r.height/2}px) rotate(${i*50-80}deg) scale(.3)`,opacity:.3}],430,i*40);
-      if(a)a.effect.updateTiming({fill:'both'})});
+    const w=K.winner(g,g.trick).p;
+    skSammeln(tisch(),platz(w));
     later(()=>{
       K.collect(g);busy=false;note=`${sagtName(w,'hat','hast')} den Stich geholt.`;
       if(g.phase==='end')return finish();
       if(g.phase==='rund')note='';
-      save();draw();rundeAus();step();
+      save();draw();
+      if(w)zRing(tisch(),platz(w),0,1.35);                             // Platz des Gewinners leuchtet kurz, sein Knopf wird angenäht
+      pop([...main.querySelectorAll(`.wt-st.${w%2?'r':'l'} .an`)].pop());
+      rundeAus();step();
     },calm.matches?60:560);
   }
   // Wer ist dran? Computer warten kurz, damit man mitkommt
@@ -271,7 +296,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     zaehle(P,won?1:-1);lastHead='';
     endScreen('watten',{win:won,pics:karlo(won?'cheer':'sad')+robo(false,false,COLOR[won?2:1],NAME[won?2:1][0]),
       title:won?'Gewonnen!':'Diesmal leider nicht',
-      text:`${won?'Du und Resi gewinnt':'Sepp und Vroni gewinnen'}<br><b>${Math.max(a,b)} zu ${Math.min(a,b)}</b> nach ${g.runde} Runden.${r.fold?`<br>In der letzten Runde ${r.t?'habt ihr':'haben die Gegner'} aufgegeben.`:''}`,
+      text:`${won?'Du und Resi gewinnt':'Sepp und Vroni gewinnen'}<br><b>${Math.max(a,b)} zu ${Math.min(a,b)}</b> nach ${g.runde} Runden.${r.fold?`<br>In der letzten Runde ${r.t?'habt ihr':'haben die Gegner'} aufgegeben.`:''}`,extra:tafel(g.score,`Runden <b>${g.runde}</b>`),
       hint:won?'':'Watten hat viel mit Glück zu tun. Nenne einen Schlag, den du doppelt hast, und spar dir starke Karten, wenn Resi schon vorne liegt.'},P);
   }
 

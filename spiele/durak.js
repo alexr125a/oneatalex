@@ -72,8 +72,34 @@ const LESSONS=[
   {pick:1,q:`Trumpf ist ${suitTxt('D')}. Mit welcher Karte greifst du am besten an?`,trump:'D',hand:['S14','D6','C7','H13'],ok:['C7'],good:'Genau. Niedrig und kein Trumpf.',bad:'Erlaubt wäre es, aber es ist schade um die gute Karte. Such die niedrigste ohne Stern.',badMap:{D6:'Die 6 ist niedrig, aber ein Trumpf ★. Heb sie dir lieber auf.'}},
   {pick:1,q:'Und womit wehrst du am besten ab?',attack:'H8',trump:'D',hand:['H14','H10','D7','S9'],ok:['H10'],good:'Sehr gut! Du bist bereit für dein erstes Spiel.',badMap:{H14:'Geht, aber die 10 reicht auch. Das Ass kannst du später gut brauchen.',D7:'Geht, aber es klappt auch ohne Trumpf.'}}]}
 ];
-// Sitzplan für die Lektionen: du unten, dann im Uhrzeigersinn Sepp, Resi, Vroni. att = greift an, def = wehrt ab, mit = darf nachlegen
-const kreis=k=>`<div class="kreis" role="img" aria-label="${k.att!=null?`${NAME[k.att]}: Angreifer. `:''}${k.def!=null?`${NAME[k.def]}: Verteidiger.`:''}"><i>↻</i>${NAME.map((n,p)=>`<span class="k${p} ${p===k.att?'att':p===k.def?'def':''}">${robo(false,false,p?COLOR[p]:'#e9b949',n[0])}<b>${n}</b><small>${p===k.att?'greift an':p===k.def?'wehrt ab':k.mit?.includes(p)?'legt nach':'&nbsp;'}</small></span>`).join('')}</div>`;
+/* ---------- Der runde Tisch (Aussehen: durak.css) ----------
+   Von oben gesehen: du unten, dann im Uhrzeigersinn Sepp, Resi, Vroni. Der Pfeil am Tischrand zeigt vom Angreifer zum Verteidiger.
+   HOCH = in welcher Höhe die Plätze links und rechts am Tisch sitzen (0 oben bis 1 unten), zu dritt etwas weiter oben */
+const HOCH={2:.5,3:.4,4:.44}, platz=(n,p)=>n===2&&p?2:n===3&&p===2?3:p;          // Platz am Tisch: 0 unten, 1 links, 2 oben, 3 rechts
+// Bahn des Pfeils: einmal um den Tisch, im Uhrzeigersinn ab unten Mitte. b, h = Tischgröße, r = Rundung, rand = Abstand vom Tischrand
+function pfeil(n,att,def,b,h,r,rand=24,luecke=[52,46,b>500?150:96]){
+  if(!b||att==null||def==null||att===def)return '';
+  const x=rand,y=rand,X=b-rand,Y=h-rand,k=r-rand, bahn=document.createElementNS('http://www.w3.org/2000/svg','path');
+  const d=`M${b/2} ${Y}H${x+k}A${k} ${k} 0 0 1 ${x} ${Y-k}V${y+k}A${k} ${k} 0 0 1 ${x+k} ${y}H${X-k}A${k} ${k} 0 0 1 ${X} ${y+k}V${Y-k}A${k} ${k} 0 0 1 ${X-k} ${Y}Z`;
+  bahn.setAttribute('d',d);
+  const ganz=bahn.getTotalLength(), links=b/2-x-k+Math.PI*k/2+Y-k-h*HOCH[n], ort=[0,links,ganz/2,ganz-links];   // Weg von dir bis zu jedem Platz
+  const quer=p=>platz(n,p)%2?luecke[1]:luecke[0];                            // Abstand zu den Plaketten: oben und unten sind sie breiter, rechts neben der oberen liegen Karten
+  let a=ort[platz(n,att)], z=ort[platz(n,def)];if(z<=a)z+=ganz;
+  a+=platz(n,att)===2?luecke[2]:quer(att);z-=quer(def)+(def||b<300?0:26);if(z-a<14)return '';
+  const punkt=l=>bahn.getPointAtLength((l+ganz)%ganz), e=punkt(z), v=punkt(z-5), w=Math.atan2(e.y-v.y,e.x-v.x)*180/Math.PI, teile=Math.max(2,Math.round((z-a)/5));
+  const weg=Array.from({length:teile+1},(_,i)=>punkt(a+(z-7-a)*i/teile)).map(q=>`${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join('L');
+  return `<path d="M${weg}" fill="none"/><path class="spitze" d="M2 0L-11 -8L-7 0L-11 8Z" transform="translate(${e.x.toFixed(1)} ${e.y.toFixed(1)}) rotate(${w.toFixed(1)})"/>`;
+}
+// Bemalter Rand: rote Beeren und goldene Blätter, als zwei gestrichelte Linien rundherum
+function zier(b,h,r,m=7){
+  if(!b)return '';
+  const k=2*(b+h-4*m)-8*(r-m)+2*Math.PI*(r-m), t=k/Math.round(k/26), q=`x="${m}" y="${m}" width="${b-2*m}" height="${h-2*m}" rx="${r-m}" fill="none"`;
+  return `<rect class="blatt" ${q} stroke-dasharray="7 ${(t-7).toFixed(2)}" stroke-dashoffset="${(-t/2+3.5).toFixed(2)}"/><rect class="beere" ${q} stroke-dasharray=".1 ${(t-.1).toFixed(2)}"/>`;
+}
+const zierSvg=(...a)=>`<svg class="du-zier" aria-hidden="true">${zier(...a)}</svg>`;
+const pfeilSvg=(...a)=>`<svg class="du-pfeil" aria-hidden="true">${pfeil(...a)}</svg>`;
+// Kleiner Tisch für die Lektionen. att = greift an, def = wehrt ab, mit = darf nachlegen
+const kreis=k=>`<div class="du-buehne du-klein" role="img" aria-label="${k.att!=null?`${NAME[k.att]}: Angreifer. `:''}${k.def!=null?`${NAME[k.def]}: Verteidiger.`:''}"><div class="du-tisch">${zierSvg(252,168,76,5)}${pfeilSvg(4,k.att,k.def,252,168,76,19,[42,44,44])}</div>${NAME.map((n,p)=>`<span class="geg du-p${p} ${p===k.att?'att':p===k.def?'def':''} ${k.mit&&p!==k.att&&p!==k.def&&!k.mit.includes(p)?'pause':''}">${robo(false,false,p?COLOR[p]:'#e9b949',n[0])}<span class="du-schild"><b>${n}</b><small>${p===k.att?'greift an':p===k.def?'wehrt ab':k.mit?k.mit.includes(p)?'legt nach':'Pause':''}</small></span></span>`).join('')}</div>`;
 
 /* ---------- Spickzettel ---------- */
 function rules(){
@@ -169,32 +195,47 @@ function game(P){                                     // P: siehe Kopf von lerne
     return [what,Durak.full(g)?'Mehr Angriffe sind in dieser Runde nicht erlaubt. Tipp auf „Fertig“.':`Zum Nachlegen bräuchtest du ${r}. Hast du nicht, also tipp auf „Fertig“.`];
   }
 
-  // Oben: zu zweit der Computer mit seinen Karten, sonst alle Gegner nebeneinander mit Kartenzahl und Rolle
-  function gegner(){
-    const t=busy?-1:Durak.turn(g);
-    if(!viele())return `<div class="opp">${robo(t===1,false,roboCol(P))}<span class="backs">${g.hands[1].slice(0,10).map(()=>back()).join('')}</span><b class="cnt">${g.hands[1].length}</b></div>`;
-    return `<div class="geg-r">${g.hands.map((h,p)=>{
-      if(!p)return '';
-      const fort=Durak.raus(g,p)&&!g.table.some(x=>x.ap===p||p===g.def), rolle=fort?'fertig':p===g.def?g.taking?'nimmt auf':'wehrt ab':p===g.attacker?'greift an':'';
-      return `<div class="geg ${fort?'fort':''}"><span class="geg-p" data-p="${p}">${robo(t===p,false,COLOR[p],NAME[p][0])}<b class="cnt" aria-label="${h.length} Karten">${h.length}</b></span><span class="nm">${NAME[p]}</span><small class="${p===g.def?'def':''}">${rolle||'&nbsp;'}</small></div>`}).join('')}</div>`;
+  // Wer spielt gerade welche Rolle? Steht unter jeder Plakette (auch unter deiner)
+  function rolle(p){
+    if(Durak.raus(g,p)&&p!==g.def&&!g.table.some(x=>x.ap===p))return 'fertig';
+    if(p===g.def)return g.taking?p?'nimmt auf':'nimmst auf':p?'wehrt ab':'wehrst ab';
+    if(p===g.attacker)return p?'greift an':'greifst an';
+    return viele()?!Durak.werfer(g).includes(p)?'Pause':!g.table.length?'':p?'legt nach':'legst nach':'';
   }
-  const ort=p=>kasten(main.querySelector(!p?'.hand-h':viele()?`.geg-p[data-p="${p}"] .robo`:'.backs'));
+  // Ein Gegner am Tisch: Plakette, Schild mit Name und Rolle, davor seine verdeckten Karten (höchstens 6 gezeichnet, die Zahl stimmt immer)
+  function gegner(p){
+    const n=g.hands[p].length, ro=rolle(p), t=!busy&&Durak.turn(g)===p;
+    return `<div class="geg du-p${platz(g.R.n,p)} ${ro==='fertig'?'fort':ro==='Pause'?'pause':p===g.def?'def':p===g.attacker?'att':''}" data-p="${p}">${robo(t,false,viele()?COLOR[p]:roboCol(P),viele()?NAME[p][0]:undefined)}
+      <span class="du-schild"><b>${viele()?NAME[p]:'Computer'}</b><small>${ro}</small></span>
+      <span class="du-blatt" style="--n:${Math.min(n,6)}">${g.hands[p].slice(0,6).map(()=>back()).join('')}</span><b class="cnt" aria-label="${n} Karten">${n}</b></div>`;
+  }
+  const ort=p=>kasten(main.querySelector(p?`.geg[data-p="${p}"] .robo`:'.du-ich'));
+  // Tisch ausmessen (dafür muss er schon auf der Seite sein) und den Pfeil einzeichnen
+  let mass=[];
+  const pfeilHier=()=>pfeil(g.R.n,g.attacker,g.def,...mass);
+  function messen(){
+    const t=main.querySelector('.du-tisch');if(!t)return;
+    mass=[t.offsetWidth,t.offsetHeight,parseFloat(getComputedStyle(t).borderTopLeftRadius)];
+    t.querySelector('.du-zier').innerHTML=zier(...mass);t.querySelector('.du-pfeil').innerHTML=pfeilHier();
+  }
 
-  let lastHead='';
+  let lastHead='', lastPfeil='';
   // zog: wer nach der Runde wie viele Karten zieht [[Spieler, Anzahl], …]
   function draw(first,zog=[]){
     const old=first?new Map():spots(main);        // merken, wo jede Karte gerade liegt
     const mine=dran(), l=mine?[...Durak.legal(g),...Durak.schiebbar(g)]:[], [head,txt]=coach();
-    const html=`<div class="g-top">${gegner()}${toolsHtml}</div>
-      <div class="table"><div class="stock"><span class="deck">${g.deck.length?card(g.trumpCard,{trump:g.trump,cls:'tcard'})+(g.deck.length>1?back('top'):''):`<span class="nodeck">${ico(g.trump)}</span>`}</span>
-          <small><b>${g.deck.length?`Noch ${g.deck.length}`:'Stapel leer'}</b></small><small>Trumpf ${SUIT_NAME[g.trump]}</small></div>
-        <div class="field ${g.table.length>3?'voll':''}">${g.table.length?g.table.map(t=>pairHtml([t.a,t.d],g.trump)).join(''):'<span class="empty">Der Tisch ist leer</span>'}</div></div>
+    const ro=rolle(0), html=`<div class="du-buehne du-${g.R.n}" style="--hoch-platz:${HOCH[g.R.n]}">
+        <div class="du-tisch">${zierSvg(...mass)}<svg class="du-pfeil" aria-hidden="true">${pfeilHier()}</svg></div>
+        ${g.hands.map((h,p)=>p?gegner(p):'').join('')}${toolsHtml}
+        <div class="field ${g.table.length>3?'voll':''}">${g.table.length?g.table.map(t=>pairHtml([t.a,t.d],g.trump)).join(''):'<span class="empty">Der Tisch ist leer</span>'}</div>
+        <div class="stock"><span class="deck">${g.deck.length?card(g.trumpCard,{trump:g.trump,cls:'tcard'})+(g.deck.length>1?back('top'):''):''}</span></div>
+        <div class="du-info"><small>Trumpf</small><b>${ico(g.trump)}${SUIT_NAME[g.trump]}</b><small>${g.deck.length?`noch ${g.deck.length}`:'Stapel leer'}</small></div>
+        <div class="du-ich ${g.def===0?'def':g.attacker===0?'att':''} ${mine?'dran':''}"><b>Du</b>${ro?`<small>${ro}</small>`:''}<i class="cnt" aria-label="${g.hands[0].length} Karten">${g.hands[0].length}</i></div></div>
       ${coachHtml({real:P.real&&P.level,mine,tip:tip?.txt,note,head,txt:P.help||!mine?txt:''})}
       <div class="acts ${P.real?'eins':''}">${P.real?'':`<button type="button" class="btn ghost" data-act="tip" ${mine?'':'disabled'}>💡 Tipp</button>`}
         ${mine&&g.phase==='defend'?`<button type="button" class="btn ${l.length?'ghost':''}" data-act="take">Aufnehmen</button>`:`<button type="button" class="btn ${l.length?'ghost':''}" data-act="done" ${mine&&Durak.canDone(g)?'':'disabled'}>Fertig</button>`}</div>
-      <div class="hand-h"><span class="who">Deine Karten</span><b class="cnt">${g.hands[0].length}</b></div>
       <div class="hand blatt">${reihen(sorted(g.hands[0])).map(R=>`<div class="reihe" style="--k:${R.length}">${R.map(c=>card(c,{trump:g.trump,btn:1,cls:(P.help&&mine?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`).join('')}</div>`;
-    if(first)main.innerHTML=html;else umbau(html);                           // siehe effekte.js
+    if(first){main.innerHTML=html;messen()}else umbau(html);                           // siehe effekte.js
     animate(old,first,zog,head);
   }
   const takt=()=>viele()?110:150;                                            // Abstand zwischen zwei gezogenen Karten
@@ -203,12 +244,11 @@ function game(P){                                     // P: siehe Kopf von lerne
   function animate(old,first,zog,head){
     const deck=main.querySelector('.deck'), neu=[...main.querySelectorAll('.hand .pc')].filter(el=>{const o=old.get(el.dataset.id);if(o)flyFrom(el,o);return !o});
     const folge=first?[0,1,2,3,4,5].flatMap(i=>g.hands.map((h,p)=>p).filter(p=>g.hands[p].length>i)):zog.flatMap(([p,k])=>Array(k).fill(p));
-    const seine=viele()?[]:[...main.querySelectorAll('.backs .pc')].slice(-Math.max(1,folge.filter(p=>p).length));
+    const wer0=`${g.attacker}>${g.def}`;if(!first&&wer0!==lastPfeil)anim(main.querySelector('.du-pfeil'),[{opacity:0},{opacity:1}],450,250);lastPfeil=wer0;
     folge.forEach((p,i)=>{
       const t=first?viele()?55:80:takt();
       if(!p)ziehen(deck,neu.shift(),i,{flip:true,takt:t});
-      else if(viele())ziehen(deck,main.querySelector(`.geg-p[data-p="${p}"] .robo`),i,{takt:t,zu:true});
-      else ziehen(deck,seine.shift(),i,{takt:t});
+      else ziehen(deck,main.querySelector(`.geg[data-p="${p}"] .du-blatt`),i,{takt:t,zu:true});
     });
     const von=new Map(g.table.flatMap(t=>[[t.a,t.ap??g.attacker],[t.d,g.def]]));
     main.querySelectorAll('.field .pc').forEach(el=>{
@@ -217,6 +257,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       const r=ort(von.get(el.dataset.id));flyFrom(el,{left:r.left+10,top:r.top+4,width:24,height:34},{flip:true,ms:560});
     });
     if(head!==lastHead){pop(main.querySelector('.bubble'));lastHead=head}
+    if(first&&g.deck.length)zGlanz([main.querySelector('.tcard')],folge.length*(viele()?55:80)+300);   // Schau her, das ist Trumpf
     if(tip)hopSmall(main.querySelector('.karlo'),true);
   }
 
@@ -227,6 +268,21 @@ function game(P){                                     // P: siehe Kopf von lerne
     tip=null;
     note=m.act==='schieb'?`${wer(p)} ${p?'schiebt':'schiebst'} mit ${cardTxt(m.card)} weiter an ${wen(g.def)}.`:p&&m.card?`${viele()?NAME[p]:'Computer'}: ${cardTxt(m.card)}`:'';
     save();draw();step(m.act==='done'?-900:0);
+    if(m.card)wirkung(m,p);
+  }
+  /* Kleine Effekte (zauber.js), wenn die Karte liegt: Ein Trumpf sticht mit Lichtstreif, beim Schieben zeigt ein Ring, wen es jetzt trifft */
+  const buehne=()=>main.querySelector('.du-buehne'), sitz=p=>main.querySelector(p?`.geg[data-p="${p}"] .robo`:'.du-ich');
+  function wirkung(m,p){
+    const t=g.table.find(x=>x.d===m.card), el=main.querySelector(`.field [data-id="${m.card}"]`);
+    if(t&&suit(m.card)===g.trump&&suit(t.a)!==g.trump&&el)zGlanz([el],p?520:420);
+    if(m.act==='schieb')zRing(buehne(),sitz(g.def),480,1.9);
+  }
+  // Nach dem Abräumen: war ein Stapel gerade noch da, ist er jetzt leer? Ist jemand fertig geworden? Hast du viel abgewehrt?
+  function runde(vorher,wehrte){
+    const b=buehne(), neu=g.hands.map((h,p)=>p).filter(p=>p&&!vorher.raus.includes(p)&&Durak.raus(g,p));
+    neu.forEach(p=>{zRing(b,sitz(p),200,1.9);zFunken(b,sitz(p),14,220)});
+    if(vorher.deck&&!g.deck.length)zRuf(b,'Endspiel',250,1300);
+    else if(wehrte>2)zRuf(b,'Abgewehrt',100,1100);
   }
   // Wer ist dran? Computer warten kurz, damit man mitkommt. Ist die Runde vorbei, wird abgeräumt
   function step(extra=0){
@@ -246,14 +302,14 @@ function game(P){                                     // P: siehe Kopf von lerne
     }
     later(()=>{
       if(g!==bei)return;
-      const vorher=Durak.raus(g,0);
+      const vorher=Durak.raus(g,0), alt={deck:g.deck.length,raus:g.hands.map((h,p)=>p).filter(p=>Durak.raus(g,p))}, wehrte=!nahm&&!d?g.table.length:0;
       Durak.raeum(g);busy=false;
       if(g.over||viele()&&Durak.raus(g,0))return finish(vorher||!g.over);
       const a=g.attacker, an=viele()?` ${wen(g.def)}`:'';
       note=nahm?viele()?`${wer(d)} ${d?'nimmt':'nimmst'} auf und setzt aus. ${a?`${NAME[a]} greift`:'Du greifst'}${an} an.`:d?'Der Computer hat aufgenommen. Du greifst noch einmal an.':'Du hast aufgenommen. Der Computer greift noch einmal an.'
         :`${d?`${wer(d)} hat alles abgewehrt.`:'Alles abgewehrt!'} Die Karten sind raus, jetzt ${a?`greift ${viele()?NAME[a]:'er'}`:'greifst du'}${an} an.`;
       const zahl=g.zog.reduce((s,[,k])=>s+k,0);
-      save();draw(false,g.zog);step(Math.max(0,zahl*takt()-500));            // Computer wartet, bis alle Karten gezogen sind
+      save();draw(false,g.zog);runde(alt,wehrte);step(Math.max(0,zahl*takt()-500));            // Computer wartet, bis alle Karten gezogen sind
     },calm.matches||ich?60:560);
   }
 
@@ -289,7 +345,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
   function opts(){
     gameOpts({D:P,levelHint:'„Leicht“ macht absichtlich Fehler',redraw:()=>{if(!busy&&!g.over)draw()},start,
-      extra:`<p class="hint">Dieses Spiel: ${regelTxt(g.R)}.</p>${P.real?'':'<a class="btn ghost wide" href="#durak/regeln">Gegner und Regeln ändern</a>'}`});
+      extra:`<p class="hint">Dieses Spiel: ${regelTxt(g.R)}.</p><h3>Kartendesign</h3>${blattWahl()}${P.real?'':'<a class="btn ghost wide" href="#durak/regeln">Gegner und Regeln ändern</a>'}`});
   }
   // Karte antippen. Kann sie beides (abwehren und schieben), wird kurz gefragt
   function legen(c,el){
@@ -313,12 +369,13 @@ function game(P){                                     // P: siehe Kopf von lerne
     else if(a==='take'&&g.phase==='defend'||a==='done'&&Durak.canDone(g))move({act:a});
   };
   if(g){note='Weiter geht’s, wo du aufgehört hast.';draw(true);step(1000)}else start();
-  return ()=>{alive=false;clearTimeout(timer);main.onclick=null};
+  addEventListener('resize',messen);
+  return ()=>{alive=false;clearTimeout(timer);main.onclick=null;removeEventListener('resize',messen)};
 }
 
 addGame({id:'durak',name:'Durak',text:'Russisches Kartenspiel: Wer zuletzt Karten hat, verliert.',
   icon:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="10" height="15" rx="2" fill="currentColor" opacity=".55" transform="rotate(-12 8 12)"/><rect x="10" y="4.500" width="10" height="15" rx="2" fill="currentColor" transform="rotate(8 15 12)"/></svg>',
-  ...course({id:'durak',name:'Durak',D,lessons:LESSONS,hero:card('S11')+card('H14')+card('D7'),intro:'Das beliebte russische Kartenspiel. Du lernst es Schritt für Schritt, in kurzen Lektionen.',
-    score:()=>`${D.safe}-mal nicht der Durak`,rules,game,zusatz:regelLink,seiten:{regeln:regelSeite},view:s=>s.kreis?kreis(s.kreis):'',begonnen:g=>g.table.length>0||g.out>0||g.deck.length<36-6*g.hands.length,
+  ...course({id:'durak',name:'Durak',D,lessons:LESSONS,get hero(){return card('S11')+card('H14')+card('D7')},intro:'Das beliebte russische Kartenspiel. Du lernst es Schritt für Schritt, in kurzen Lektionen.',
+    score:()=>`${D.safe}-mal nicht der Durak`,rules,game,zusatz:()=>regelLink()+blattZeile(),seiten:{regeln:regelSeite},view:s=>s.kreis?kreis(s.kreis):'',begonnen:g=>g.table.length>0||g.out>0||g.deck.length<36-6*g.hands.length,
     stufen:{leicht:'Macht immer wieder Fehler. Gut für die ersten Partien.',mittel:'Spielt vernünftig und passt auf seine Trümpfe auf.',schwer:'Merkt sich jede Karte und rechnet voraus.'},fair:'Fair gespielt: Der Computer schaut nie in deine Karten.',whyNot:(c,s)=>whyNotBeat(c,s.attack,s.trump)})});
 }

@@ -111,7 +111,7 @@ const LESSONS=[
 const PLATZ=[[],[0,3],[0,2,4],[0,2,3,4],[0,1,2,4,5],[0,1,2,3,4,5]];
 function tafel({n,btn,blinds},tippen){
   const sb=(btn+1)%n, bb=(btn+2)%n;
-  return `<div class="pk-tafel"><div class="ca-tisch oval"></div>${Array.from({length:n},(_,p)=>`<${tippen?`button type="button" data-platz="${p}"`:'span'} class="pk-tp pk-t${PLATZ[n-1][p]}">${p?robo(false,false,COLOR[p],NAME[p][0]):`<i class="pk-du">Du</i>`}${(n=>n?`<small>${n}</small>`:'')(blinds&&p===sb?'Small Blind':blinds&&p===bb?'Big Blind':p?NAME[p]:'')}${p===btn?'<i class="pk-g">G</i>':''}</${tippen?'button':'span'}>`).join('')}</div>`;
+  return `<div class="pk-tafel"><div class="ca-tisch oval"><i></i></div>${Array.from({length:n},(_,p)=>`<${tippen?`button type="button" data-platz="${p}"`:'span'} class="pk-tp pk-t${PLATZ[n-1][p]}">${p?robo(false,false,COLOR[p],NAME[p][0]):`<i class="pk-du">Du</i>`}${(n=>n?`<small>${n}</small>`:'')(blinds&&p===sb?'Small Blind':blinds&&p===bb?'Big Blind':p?NAME[p]:'')}${p===btn?'<i class="pk-g">G</i>':''}</${tippen?'button':'span'}>`).join('')}</div>`;
 }
 function bild(s){
   return (s.tafel?tafel(s.tafel):'')+(s.topf?`<div class="pk-tb">${stapel(s.topf)}<span>Im Topf <b>${betrag(s.topf)}</b></span></div>`:'')
@@ -215,6 +215,15 @@ const tempoWahl=()=>`<select id="pkTempo">${Object.entries(TEMPO).map(([v,[n]])=
 const tempoBind=()=>{$('pkTempo').value=TEMPO[T.tempo]?T.tempo:'normal';$('pkTempo').onchange=e=>{T.tempo=e.target.value;save()}};
 
 /* ---------- Kleine Bausteine ---------- */
+/* Der Topf als Haufen: Je mehr Big Blinds darin liegen, desto mehr Chips sieht man (2 bis 12, höchstens 4 übereinander).
+   Große Chips werden dafür in kleinere gewechselt, der Betrag stimmt immer */
+function haufen(n,bb){
+  const l=[], w=CHIP_ART.map(a=>a[0]), soll=Math.min(12,Math.max(2,Math.round(2*Math.log2(n/bb+1))));let r=n;
+  for(const v of w)while(r>=v){l.push(v);r-=v}
+  for(let i=0;l.length<soll&&i<w.length-1;)if(l.includes(w[i])){l.splice(l.indexOf(w[i]),1,...Array(w[i]/w[i+1]).fill(w[i+1]));l.sort((a,b)=>b-a)}else i++;
+  const m=Math.min(l.length,soll), k=Math.ceil(m/4);
+  return `<span class="pk-haufen" aria-hidden="true">${Array.from({length:k},(_,s)=>l.slice(0,m).filter((v,i)=>i%k===s)).map(t=>`<span class="ca-stapel" style="--n:${t.length}">${t.map((v,i)=>`<i style="--cf:${chipArt(v)[1]};--i:${i}"></i>`).join('')}</span>`).join('')}</span>`;
+}
 // Chip-Verlauf im freien Spiel als ruhige Linie
 function kurve(l,start){
   if(l.length<2)return '';
@@ -249,7 +258,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   function start(){
     clearTimeout(timer);
     g=Poker.create({n:nZahl(),frei:T.art==='frei',tempo:STUFEN_BLINDS[T.blinds]?+T.blinds:8});P.game=g;zug++;save();
-    fertig=busy=false;verteilt=true;vor=null;frisch();
+    fertig=busy=false;verteilt=true;vor=null;frisch();zLeer();
     draw('neu');schritt(500);
   }
   const frisch=()=>{regler=sicher=tip=rat=null;note=''};
@@ -303,12 +312,13 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(!ende()||!g.erg.auf)return null;
     const s=g.erg.toepfe[0].sieger, x=new Set();s.forEach(p=>Poker.beste5([...g.hands[p],...g.board]).forEach(c=>x.add(c)));return x;
   }
+  const licht=(h,c,ok=true)=>!h?'':ok&&h.has(c)?'pk-top':'off';
   function sitz(p,h){
-    const t=g.typ[p], weg=g.fold[p], auf=offen(p), tag=schild(p), sieg=ende()&&g.erg.gewinn[p]>0;
-    return `<button type="button" class="pk-sitz pk-p${slot(p)} ${g.raus[p]?'pk-raus':weg?'pk-weg':''} ${sieg?'pk-sieg':''}" data-sitz="${p}" aria-label="${NAME[t]}, ${betrag(chips(p))} Chips${tag?', '+tag:''}">
-      <span class="pk-figur">${robo(g.phase==='setzen'&&g.turn===p&&!busy,false,COLOR[t],NAME[t][0])}</span>
-      <span class="pk-blatt ${auf?'pk-auf':''}">${weg?'':g.hands[p].map(c=>auf?card(c,{cls:h&&!h.has(c)?'off':''}):back()).join('')}</span>
-      <span class="pk-schild"><b>${NAME[t]}</b><small>${g.raus[p]?'raus':betrag(chips(p))}</small></span><span class="pk-tag ${tag?'':'pk-leer'} ${tag==='All-in'?'pk-heiss':''}">${tag}</span></button>`;
+    const t=g.typ[p], weg=g.fold[p], auf=offen(p), tag=schild(p), sieg=ende()&&g.erg.gewinn[p]>0, denkt=g.phase==='setzen'&&g.turn===p&&!busy;
+    return `<button type="button" class="pk-sitz pk-p${slot(p)} ${g.raus[p]?'pk-raus':weg?'pk-weg':''} ${sieg?'pk-sieg':''} ${denkt?'pk-dran':''} ${tag==='All-in'?'pk-allin':''}" data-sitz="${p}" aria-label="${NAME[t]}, ${betrag(chips(p))} Chips${tag?', '+tag:''}">
+      <span class="pk-figur">${robo(denkt,false,COLOR[t],NAME[t][0])}</span>
+      <span class="pk-blatt ${auf?'pk-auf':''}">${weg?'':g.hands[p].map(c=>auf?card(c,{cls:licht(h,c)}):back()).join('')}</span>
+      <span class="pk-schild"><b>${NAME[t]}</b><small>${g.raus[p]?'raus':betrag(chips(p))}</small></span><span class="pk-tag ${tag?'':'pk-leer'} ${tag==='All-in'?'pk-heiss':tag==='Passt'||tag==='Schiebt'?'pk-still':''}">${tag}</span></button>`;
   }
   function knoepfe(){
     const l=dran()?Poker.legal(g):null, tippK=P.real?'':`<button type="button" class="btn ghost pk-tipp" data-act="tip" aria-label="Tipp von Karlo" ${dran()&&!laedt?'':'disabled'}>💡</button>`;
@@ -337,21 +347,21 @@ function game(P){                                     // P: siehe Kopf von lerne
     const summe=ende()?g.gesamt:                      // Stapel = schon eingesammelt, die Zahl zählt die Einsätze vor den Spielern mit
       Poker.topf(g)-g.bets.reduce((a,b)=>a+b,0);
     const html=`<div class="pk-spiel ${P.real?'pk-real':''}">
-      <div class="pk-buehne"><div class="ca-tisch oval pk-oval"></div>
+      <div class="pk-buehne"><div class="ca-tisch oval pk-oval"><i></i></div>
         <div class="pk-info"><small>${g.frei?`Blinds, Hand ${g.hand}`:`Blinds, steigen in ${g.tempo-(g.hand-1)%g.tempo}`}</small><b>${betrag(g.sb)} / ${betrag(g.bb)}</b></div>${toolsHtml}
         ${g.typ.map((t,p)=>p?sitz(p,h):'').join('')}
         ${g.typ.map((t,p)=>`<span class="pk-bet pk-b${slot(p)} ${g.bets[p]?'':'pk-leer'}" data-bet="${p}">${g.bets[p]?stapel(g.bets[p],5):''}<b>${g.bets[p]?betrag(g.bets[p]):''}</b></span>`).join('')}
-        <div class="pk-mitte"><div class="pk-topf ${ende()&&verteilt?'pk-leer':''}">${summe?stapel(summe,6):''}<b>Topf ${betrag(ende()?g.gesamt:Poker.topf(g))}</b></div>
-          <div class="pk-board">${[0,1,2,3,4].map(i=>`<span class="pk-slot">${g.board[i]?card(g.board[i],{cls:h&&!h.has(g.board[i])?'off':''}):''}</span>`).join('')}</div></div>
+        <div class="pk-mitte"><div class="pk-topf ${ende()&&verteilt?'pk-leer':''}">${summe?haufen(summe,g.bb):''}<b>Topf ${betrag(ende()?g.gesamt:Poker.topf(g))}</b></div>
+          <div class="pk-board">${[0,1,2,3,4].map(i=>`<span class="pk-slot">${g.board[i]?card(g.board[i],{cls:licht(h,g.board[i])}):''}</span>`).join('')}</div></div>
         <i class="pk-geber pk-g${slot(g.btn)}" aria-label="Geber: ${nm(g.btn)}">G</i></div>
-      <div class="pk-ich ${mine?'pk-mein':''}"><div class="pk-links"><small>Deine Chips</small><b>${betrag(chips(0))}</b><small class="pk-mtag">${ende()&&g.erg.gewinn[0]?'':g.raus[0]?'':g.fold[0]?'Gepasst':g.stacks[0]===0&&!ende()?'All-in':''}</small></div>
-        <div class="pk-karten">${g.hands[0].map(c=>card(c,{cls:g.fold[0]||h&&!(h.has(c)&&g.erg.toepfe[0].sieger.includes(0))?'off':''})).join('')}</div><div class="pk-rechts">${rechts()}</div></div>
+      <div class="pk-ich ${mine||!g.raus[0]&&!g.fold[0]&&g.stacks[0]===0&&!ende()?'pk-mein':''}"><div class="pk-links"><small>Deine Chips</small><b>${betrag(chips(0))}</b><small class="pk-mtag">${ende()&&g.erg.gewinn[0]?'':g.raus[0]?'':g.fold[0]?'Gepasst':g.stacks[0]===0&&!ende()?'All-in':''}</small></div>
+        <div class="pk-karten">${g.hands[0].map(c=>card(c,{cls:g.fold[0]?'off':licht(h,c)})).join('')}</div><div class="pk-rechts">${rechts()}</div></div>
       <div class="pk-feld">${l&&regler!=null?reglerHtml(l):coachHtml({real:P.real&&P.level,mine,tip,note:ende()?'':note,head,txt:tip||note&&mine&&!P.real?txt:note&&!ende()&&!P.real?'':txt,face:ende()?g.erg.gewinn[0]?'cheer':'happy':undefined})}</div>
       ${knoepfe()}
       <div class="pk-log" aria-hidden="true"><h3>Diese Hand</h3>${logZeilen()}</div></div>`;
     if(erst)main.innerHTML=html;else umbau(html);     // siehe effekte.js
     const r=$('pkR');if(r&&+r.value!==regler)r.value=regler;
-    vor={hand:g.hand,board:g.board.length,bets:g.bets.slice(),auf:g.typ.map((t,p)=>p&&offen(p))};
+    vor={hand:g.hand,board:g.board.length,bets:g.bets.slice(),auf:g.typ.map((t,p)=>p&&offen(p)),tag:g.typ.map((t,p)=>p?schild(p):''),topf:Poker.topf(g),sb:g.sb};
     if(head!==lastHead&&!regler){if(!P.real)pop(main.querySelector('.pk-feld .bubble'));lastHead=head}
     if(calm.matches||wie==='laden'){if(wie==='laden')main.querySelectorAll('.pk-spiel>*').forEach(e=>anim(e,[{opacity:0},{opacity:1}],400));return}
     bewege(alt,knopfAlt,aus);
@@ -361,45 +371,134 @@ function game(P){                                     // P: siehe Kopf von lerne
     let s=-1;return `<ol>${g.log.map(l=>{const k=l.s!==s?`<li class="pk-ls">${STRASSE[s=l.s]}</li>`:'';return `${k}<li>${satz(l,g.typ)}</li>`}).slice(-14).join('')}</ol>`;
   }
 
-  /* ----- Bewegung ----- */
-  const ort=(s)=>{const e=main.querySelector(s);return e&&kasten(e)};
-  const beiSpieler=p=>ort(p?`.pk-sitz[data-sitz="${p}"] .pk-figur`:'.pk-karten');
-  // Ein Chip-Stapel gleitet von a nach b
-  function chipFlug(a,b,n,delay=0,ms=420){
-    const st=main.querySelector('.pk-buehne');if(!a||!b||!st||calm.matches)return;
-    const o=kasten(st), e=document.createElement('span');e.className='pk-flug zug';e.innerHTML=stapel(n,5);
-    e.style.left=a.left+a.width/2-o.left-11+'px';e.style.top=a.top+a.height/2-o.top-9+'px';st.append(e);
-    const dx=b.left+b.width/2-a.left-a.width/2, dy=b.top+b.height/2-a.top-a.height/2;
-    e.animate([{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px)`,opacity:1,offset:.85},{transform:`translate(${dx}px,${dy}px) scale(.8)`,opacity:0}],{duration:ms,delay,easing:GLEITEN,fill:'both'}).onfinish=()=>e.remove();
+  /* ----- Bewegung und Effekte -----
+     Alles hier ist nur Schmuck: Der fertige Stand ist schon gespeichert und steht in der Anzeige, kein Zug wartet darauf.
+     Was nur kurz da ist, trägt „zug“ (umbau() lässt es in Ruhe) und räumt sich selbst weg. Schriftzug, Licht und Funken: zauber.js.
+     Passen und Schieben bleiben absichtlich ohne Effekt */
+  const ort=s=>{const e=typeof s==='string'?main.querySelector(s):s;return e&&kasten(e)};
+  const feld=()=>main.querySelector('.pk-buehne'), filz=()=>main.querySelector('.pk-oval');
+  const platz=p=>main.querySelector(p?`.pk-sitz[data-sitz="${p}"] .pk-figur`:'.pk-karten'), beiSpieler=p=>ort(platz(p));
+  const zahl=p=>main.querySelector(p?`.pk-sitz[data-sitz="${p}"] small`:'.pk-links>b');
+  const huepf=(el,wann=0)=>anim(el,[{transform:'none'},{transform:'translateY(-4px) scale(1.12)',offset:.35},{transform:'none'}],320,wann);
+  // Schriftzug auf den freien Filz zwischen den Karten in der Mitte und deinen Karten
+  function ruf(text,wann,ms){
+    main.querySelectorAll('.z-ruf').forEach(e=>e.remove());
+    const b=ort('.pk-board'), i=ort('.pk-karten');zRuf(feld(),text,wann,ms,(b.top+b.height+i.top)/2-ort(feld()).top);
+  }
+  // Zahl hochzählen. Schreibt umbau() zwischendurch die fertige Zahl hin, hört der Lauf von selbst auf (es zählt immer nur der neueste)
+  function zaehlen(el,von,bis,wann=0,ms=320,text=''){
+    if(calm.matches||!el)return;
+    const lauf=el._lauf={}, t0=performance.now()+wann;let ist=el.textContent=text+betrag(von);
+    const bild=()=>{
+      if(!alive||el._lauf!==lauf||el.textContent!==ist)return;
+      const t=Math.min(1,Math.max(0,(performance.now()-t0)/ms));
+      ist=el.textContent=text+betrag(von+(bis-von)*(1-(1-t)**2));
+      if(t<1)requestAnimationFrame(bild);
+    };
+    requestAnimationFrame(bild);
+  }
+  /* Chips fliegen im Bogen von a nach b (gemessene Plätze). viele = höchstens so viele einzelne Chips nacheinander, sonst ein ganzer Stapel.
+     Gesammelt wird zuerst alles und dann auf einmal gestartet: erst messen, dann bewegen */
+  let fliegt=null;
+  function chipFlug(a,b,n,delay=0,ms=420,viele=1){
+    if(!a||!b||calm.matches)return;
+    if(!fliegt){fliegt=[];queueMicrotask(abflug)}
+    let l=[n];
+    if(viele>1){l=[];for(const [w] of CHIP_ART)while(n>=w&&l.length<viele){l.push(w);n-=w}}
+    l.forEach((w,i)=>fliegt.push({a,b,w,i,delay:delay+i*40,ms}));
+  }
+  function abflug(){
+    const l=fliegt, st=feld();fliegt=null;if(!alive||!st)return;
+    const o=kasten(st);
+    for(const {a,b,w,i,delay,ms} of l){
+      const e=document.createElement('span'), dx=b.left+b.width/2-a.left-a.width/2, dy=b.top+b.height/2-a.top-a.height/2, hoch=Math.min(34,8+Math.hypot(dx,dy)*.14), ziel=`translate(${dx}px,${dy-i*3}px)`;
+      e.className='pk-flug zug';e.innerHTML=stapel(w,5);
+      e.style.left=a.left+a.width/2-o.left-11+'px';e.style.top=a.top+a.height/2-o.top-9+'px';st.append(e);
+      e.animate([{transform:'none',opacity:1,easing:'cubic-bezier(.4,0,.75,.7)'},{transform:`translate(${dx*.5}px,${dy*.5-hoch}px) rotate(${dx<0?-14:14}deg) scale(1.16)`,opacity:1,offset:.46,easing:'cubic-bezier(.25,.35,.4,1)'},{transform:ziel,opacity:1,offset:.88},{transform:ziel,opacity:0}],{duration:ms,delay,fill:'both'}).onfinish=()=>e.remove();
+    }
+  }
+  // Lage einer Karte im Raum: Versatz, Drehung auf dem Tisch, Umdrehen (180 = Rückseite), Größe
+  const lage=(x,y,dreh,um,s)=>`translate(${x}px,${y}px) perspective(600px) rotate(${dreh}deg) rotateY(${um}deg) scale(${s})`;
+  // Karte bewegen, die verdeckt beginnt und sich umdreht. kante = Teil der Bewegung, in dem sie auf der Kante steht (dann verschwindet die Rückseite)
+  function wenden(el,kf,kante,duration,delay){
+    const b=document.createElement('span'), o={duration,delay,fill:'both'};b.className='cover';el.append(b);
+    el.animate(kf.map(k=>({zIndex:5,...k})),{...o,fill:'backwards'});
+    b.animate([{opacity:1},{opacity:1,offset:kante},{opacity:0,offset:kante+.001},{opacity:0}],o).onfinish=()=>b.remove();
+  }
+  // Karten vom Geber bekommen (Handkarten und die Karten in der Mitte)
+  function geben(el,von,delay,ms,flug){
+    const z=kasten(el), dx=von.left+von.width/2-z.left-z.width/2, dy=von.top+von.height/2-z.top-z.height/2, s=24/z.width, weich='cubic-bezier(.2,.6,.3,1)';
+    const da=flug/ms, um=(ms-260)/ms, kante=(ms-150)/ms;       // da = liegt verdeckt, um = beginnt sich zu drehen (dazwischen hebt sie sich ganz leicht: kurze Spannung)
+    return ()=>wenden(el,[{offset:0,opacity:0,transform:lage(dx,dy,-130,180,s),easing:weich},{offset:da*.2,opacity:1},{offset:da,transform:lage(0,0,0,180,1),easing:'ease-in-out'},{offset:um,transform:lage(0,-3,0,180,1.03),easing:'ease-in'},
+      {offset:kante,transform:lage(0,-9,-2,90,1.12),easing:'ease-out'},{offset:1,transform:lage(0,0,0,0,1)}],kante,ms,delay);
   }
   function bewege(alt,knopfAlt,aus){
-    const neu=!alt||alt.hand!==g.hand;
+    const neu=!alt||alt.hand!==g.hand, los=[];        // los: erst alles messen, dann alles bewegen
     main.querySelector('.pk-geber').getAnimations().forEach(a=>a.cancel());        // sonst wird mitten in der alten Bewegung gemessen
     if(neu){                                          // austeilen: reihum, vom Geber aus
-      main.querySelectorAll('.pk-flug').forEach(e=>e.remove());main.querySelectorAll('.pk-spiel .pc').forEach(e=>e.getAnimations().forEach(a=>a.cancel()));
-      const von=ort('.pk-geber'), n=g.raus.filter(r=>!r).length, los=[];let i=0, p=g.btn;   // los: erst alles messen, dann alles bewegen
+      zLeer();
+      main.querySelectorAll('.pk-flug,.pk-spiel .cover').forEach(e=>e.remove());main.querySelectorAll('.pk-spiel .pc').forEach(e=>e.getAnimations().forEach(a=>a.cancel()));
+      const von=ort('.pk-geber'), n=g.raus.filter(r=>!r).length;let i=0, p=g.btn;
       for(let k=0;k<2*n;k++){
         do p=(p+1)%g.n;while(g.raus[p]);
         const r=k<n?0:1, d=i++*75;
-        if(!p){const el=main.querySelectorAll('.pk-karten .pc')[r];flyFrom(el,{left:von.left,top:von.top,width:24,height:34},{flip:true,ms:520,delay:d})}
-        else{const el=main.querySelectorAll(`.pk-sitz[data-sitz="${p}"] .pk-blatt .pc`)[r];if(el){const z=kasten(el);los.push(()=>anim(el,[{opacity:0,transform:`translate(${von.left-z.left}px,${von.top-z.top}px)`},{opacity:1,offset:.2},{}],420,d))}}
+        if(!p)los.push(geben(main.querySelectorAll('.pk-karten .pc')[r],von,d,520,230));
+        else{const el=main.querySelectorAll(`.pk-sitz[data-sitz="${p}"] .pk-blatt .pc`)[r];if(el){const z=kasten(el);
+          los.push(()=>el.animate([{opacity:0,transform:`translate(${von.left-z.left}px,${von.top-z.top}px) rotate(-200deg) scale(1.15)`,easing:'cubic-bezier(.2,.55,.35,1)'},{opacity:1,offset:.18},{offset:.76,transform:'translate(0px,0px) rotate(7deg) scale(1.1)',easing:'ease-in-out'},{transform:'translate(0px,0px) rotate(0deg) scale(1)'}],{duration:420,delay:d,fill:'backwards'}))}}
       }
-      los.forEach(f=>f());
     }
-    if(knopfAlt){const e=main.querySelector('.pk-geber'), b=kasten(e), dx=knopfAlt.left-b.left, dy=knopfAlt.top-b.top;if(Math.abs(dx)+Math.abs(dy)>2)anim(e,[{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],600)}
+    if(knopfAlt){const e=main.querySelector('.pk-geber'), b=kasten(e), dx=knopfAlt.left-b.left, dy=knopfAlt.top-b.top;if(Math.abs(dx)+Math.abs(dy)>2)los.push(()=>anim(e,[{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],600))}
     if(!neu){
-      g.bets.forEach((b,p)=>{if(b>alt.bets[p]){chipFlug(beiSpieler(p),ort(`.pk-bet[data-bet="${p}"]`),b-alt.bets[p]);if(!alt.bets[p])anim(main.querySelector(`.pk-bet[data-bet="${p}"]`),[{opacity:0},{opacity:0,offset:.6},{}],430)}});
-      const d=alt.bets.some(b=>b)?340:0, von=ort('.pk-topf');
-      main.querySelectorAll('.pk-board .pc').forEach((el,i)=>{if(i>=alt.board)flyFrom(el,{left:von.left+von.width/2-15,top:von.top-10,width:30,height:43},{flip:true,ms:520,delay:d+(i-alt.board)*150})});
-      g.typ.forEach((t,p)=>{if(p&&offen(p)&&!alt.auf[p])main.querySelectorAll(`.pk-sitz[data-sitz="${p}"] .pk-blatt .pc`).forEach((el,i)=>flyFrom(el,kasten(el),{flip:true,ms:480,delay:i*110}))});
-    }
+      g.bets.forEach((b,p)=>{if(b>alt.bets[p]){
+        const el=main.querySelector(`.pk-bet[data-bet="${p}"]`);chipFlug(beiSpieler(p),ort(el.querySelector('.ca-stapel')),b-alt.bets[p],0,360,4);
+        los.push(()=>alt.bets[p]?huepf(el.querySelector('.ca-stapel'),330):anim(el,[{opacity:0},{opacity:0,offset:.7},{opacity:1}],430));
+      }});
+      const t=Poker.topf(g), d=alt.bets.some(b=>b)?340:0, von=ort('.pk-geber');
+      if(t!==alt.topf&&!ende()){const e=main.querySelector('.pk-topf b');if(t>alt.topf)los.push(()=>zaehlen(e,alt.topf,t,200,300,'Topf '))}
+      // Flop, Turn und River: verdeckt hinlegen, dann eine nach der anderen umdrehen
+      main.querySelectorAll('.pk-board .pc').forEach((el,i)=>{if(i>=alt.board)los.push(geben(el,von,d,520+(i-alt.board)*150,230))});
+      g.typ.forEach((t,p)=>{
+        if(p&&offen(p)&&!alt.auf[p])main.querySelectorAll(`.pk-sitz[data-sitz="${p}"] .pk-blatt .pc`).forEach((el,i)=>los.push(()=>wenden(el,[{transform:lage(0,0,0,180,.6),easing:'ease-in'},{offset:.5,transform:lage(0,-6,-3,90,1.15),easing:'ease-out'},{transform:lage(0,0,0,0,1)}],.5,480,i*110)));
+        const e=p&&main.querySelector(`.pk-sitz[data-sitz="${p}"] .pk-tag`);
+        if(e&&e.textContent!==alt.tag[p]&&!e.matches('.pk-still,.pk-leer'))los.push(()=>anim(e,[{opacity:0,transform:'translateY(5px) scale(.8)'},{opacity:1,transform:'none'}],260));
+      });
+    }else if(alt&&alt.sb!==g.sb)los.push(()=>huepf(main.querySelector('.pk-info b'),200));
+    los.forEach(f=>f());
     main.querySelectorAll('.pc.off').forEach(el=>{if(!aus.has(el.dataset.id))el.animate([{opacity:0},{opacity:1}],{duration:350,delay:ende()&&g.erg.auf?650:0,pseudoElement:'::after',fill:'backwards'})});
+  }
+  // Alle Chips gesetzt: Licht auf den Spieler, beim ersten Mal in der Hand auch ein Schriftzug
+  const setzt=l=>l.all&&l.act!=='sb'&&l.act!=='bb';
+  function allIn(l){
+    if(!setzt(l))return;
+    zSchein(filz(),platz(l.p),120);if(l.p)zRing(feld(),platz(l.p),160,1.7);
+    if(g.log.filter(setzt).length===1)ruf('All-in',140,1200);
+  }
+  // Aufdecken: Die fünf besten Karten heben sich mit einem Lichtstreif, ab einer Straße steht ihr Name auf dem Tisch
+  function finale(){
+    if(calm.matches||!g.erg.auf)return;
+    const wann=650, s=g.erg.toepfe[0].sieger, art=Poker.artVon(g.erg.wert[s[0]]), k=[...main.querySelectorAll('.pk-spiel .pk-top')];
+    k.forEach((e,i)=>anim(e,[{translate:'0 0'},{translate:'0 -10px',offset:.45},{translate:'0 -5px'}],560,wann+i*35));
+    zGlanz(k,wann+150);s.forEach(p=>zSchein(filz(),platz(p),wann));
+    if(art<4)return;
+    ruf(Poker.ARTEN[art],wann+80,1500);
+    if(art===9)zRegen(feld(),38,wann+150);else if(art>6)zFunken(feld(),main.querySelector('.pk-board'),24,wann+200);
+  }
+  // Der Topf wandert zum Gewinner, seine Chips zählen hoch
+  function auszahlen(von){
+    if(calm.matches)return;
+    g.erg.gewinn.forEach((x,p)=>{if(!x)return;
+      chipFlug(von,beiSpieler(p),x,0,560,5);
+      zaehlen(zahl(p),g.stacks[p]-x,g.stacks[p],430,420);
+      if(!p)zSchein(filz(),platz(0),380);
+    });
+    if(fertig&&Poker.stand(g)>0){ruf('Turniersieg',300,2400);zRegen(feld(),40,300)}
+    else if(g.erg.gewinn[0]>=20*g.bb)zFunken(feld(),platz(0),14,480);       // ein großer Topf für dich
   }
 
   /* ----- Ablauf ----- */
   // Jede Änderung am Spiel läuft hier durch: ändern, speichern, zeigen, Chips bewegen
   function wandel(tu){
-    const vorher=g.phase, bets=g.bets.slice(), orte=bets.map((b,p)=>b?ort(`.pk-bet[data-bet="${p}"]`):null), zur=g.zurueck, hand=g.hand;
+    const vorher=g.phase, alle=g.log.length, bets=g.bets.slice(), orte=bets.map((b,p)=>b?ort(`.pk-bet[data-bet="${p}"]`):null), zur=g.zurueck, hand=g.hand;
     if(tu()===false)return false;
     zug++;seit=Date.now();sicher=null;regler=null;tip=null;
     if(g.phase==='ende'&&vorher!=='ende')handZuEnde();
@@ -407,7 +506,10 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(hand===g.hand&&bets.some(b=>b)&&!g.bets.some(b=>b)){
       const t=ort('.pk-topf'), z=g.zurueck!==zur&&g.zurueck;
       bets.forEach((b,p)=>{const r=z&&z.p===p?z.z:0;if(b-r>0)chipFlug(orte[p],t,b-r);if(r)chipFlug(orte[p],beiSpieler(p),r,120)});
+      huepf(main.querySelector('.pk-haufen'),340);    // die Einsätze kommen an, der Haufen wächst
     }
+    if(hand===g.hand&&g.log.length===alle+1)allIn(g.log[alle]);
+    if(ende()&&vorher!=='ende')finale();
     return true;
   }
   function handZuEnde(){
@@ -420,8 +522,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   function schritt(extra=0){
     if(ende()){
       if(!verteilt)later(()=>{
-        verteilt=true;const von=ort('.pk-topf');draw();
-        g.erg.gewinn.forEach((x,p)=>{if(x)chipFlug(von,beiSpieler(p),x,0,620)});
+        verteilt=true;const von=ort('.pk-topf');draw();auszahlen(von);
         if(g.erg.gewinn[0]&&!P.real)hopSmall(main.querySelector('.pk-feld .karlo'),true);
       },(g.erg.auf?1500:750)*Math.max(.7,f()));
       return;

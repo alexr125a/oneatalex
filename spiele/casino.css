@@ -1,4 +1,4 @@
-/* Gemeinsames Aussehen von Blackjack und Poker: weinroter Tisch und Spiel-Chips. Alle Namen beginnen mit ca- */
+/* Gemeinsames Aussehen von Blackjack und Poker: Tisch und Spiel-Chips. Weinrot bleibt nur Blackjack, Poker hat seine Farben in poker.css. Alle Namen beginnen mit ca- */
 :root{--ca-filz:#4a1620;--ca-filz2:#2b0c13;--ca-rand:#26282a;--ca-linie:#e9b9494d;--ca-ink:#f4ece2;--ca-mute:#cdb3ae}
 :root[data-theme=light]{--ca-filz:#7d2b3a;--ca-filz2:#5b1c29;--ca-rand:#b9b2a5}
 /* Der Tisch: Filz mit goldener Linie. .oval = Poker-Tisch */
@@ -15,8 +15,8 @@
 .ca-stapel i{position:absolute;left:0;bottom:calc(var(--i) * 4px);width:100%;height:calc(var(--b) * .55);border-radius:50%;background:radial-gradient(ellipse,var(--cf) 0 50%,#0000 52%),repeating-conic-gradient(#f6efe0 0 24deg,var(--cf) 24deg 60deg);box-shadow:0 3px 0 -.5px color-mix(in srgb,var(--cf) 65%,#000),0 0 0 .5px #0008}
 /* Gezeichnete Karten: Bild auf Papier, Wert und Farbzeichen links oben. data-blatt = gewähltes Design (Ordner in karten/).
    --papier Untergrund, --ecke ob Wert/Zeichen als Schrift darüberliegen (bei „Dunkle Sage“ stecken sie schon im Bild), --unten Rand der Karten im Stapel */
-[data-blatt=fr]{--papier:linear-gradient(160deg,#fffdf6,#f3ecdd);--ecke:visible;--unten:#5c1a22;--unten2:#45131a;--backside:url(karten/fr/back.png) center/100% 100%}
-[data-blatt=sage]{--papier:linear-gradient(160deg,#eceeed,#cdd1d1);--ecke:hidden;--unten:#3a4045;--unten2:#2a2f33;--backside:url(karten/sage/back.png) center/100% 100%}
+[data-blatt=fr]{--papier:linear-gradient(160deg,#fffdf6,#f3ecdd);--ecke:visible;--unten:#5c1a22;--backside:url(karten/fr/back.png) center/100% 100%}
+[data-blatt=sage]{--papier:linear-gradient(160deg,#eceeed,#cdd1d1);--ecke:hidden;--unten:#3a4045;--backside:url(karten/sage/back.png) center/100% 100%}
 .pc.fr{background:var(--papier);color:#1d2126}.pc.fr.red{color:#a8242c}
 .pc.fr img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none}
 .pc.fr .r{top:4%;left:8%;font-size:calc(var(--w) * .32);line-height:1.1;visibility:var(--ecke)}.pc.fr .r10{left:4%;letter-spacing:-.12em}

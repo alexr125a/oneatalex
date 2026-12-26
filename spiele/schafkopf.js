@@ -1,9 +1,38 @@
 /* Schafkopf beibringen: Lektionen, Übungsspiel zu viert, Spickzettel.
    Regeln und Computer-Mitspieler stehen in schafkopf-regeln.js, der Lektions-Baukasten in lernen.js. */
+
+/* ---------- Karten auf dem Tisch: gemeinsam für Schafkopf und Watten ----------
+   Reiner Schmuck wie in zauber.js: Das Spiel wartet nicht darauf, und alles räumt sich selbst weg */
+// Karte setzt auf: Der Schatten wird im Anflug dichter, bei der Landung gibt sie kurz nach. wann = Dauer des Flugs
+function skSetzen(slot,wann){
+  if(calm.matches||!slot)return;
+  slot.animate([{opacity:0,transform:'scale(1.25)',offset:0},{opacity:0,transform:'scale(1.25)',offset:.45}],{duration:wann,easing:'ease-in',pseudoElement:'::before'});
+  slot.animate([{transform:'scale(.955)',offset:.4}],{duration:230,delay:wann-50,easing:'ease-out'});
+}
+// Stich einsammeln: Die Karten rutschen auf der Gewinnerkarte zusammen, drehen sich um und wandern verdeckt zum Gewinner (zusammen 540 ms)
+function skSammeln(tisch,ziel){
+  if(calm.matches)return;
+  const z=kasten(ziel), w=kasten(tisch.querySelector('.slot.win .pc')), mitte=r=>[r.left+r.width/2,r.top+r.height/2], [zx,zy]=mitte(z), [wx,wy]=mitte(w);
+  [...tisch.querySelectorAll('.slot .pc')].map(el=>[el,mitte(kasten(el)),el.closest('.win')?1.08:1]).forEach(([el,[x,y],s],i)=>{   // die Gewinnerkarte ist schon etwas größer (.win)
+    const ort=(a,b,r,g)=>`translate(${(a-x)/s}px,${(b-y)/s}px) rotate(${r}deg) scale(${g})`, um=document.createElement('span');
+    um.className='cover';el.append(um);
+    el.animate([{transform:'none',easing:'cubic-bezier(.4,0,.2,1)'},{transform:ort(wx+i*2-3,wy+i-2,i*5-8,.94),offset:.42,easing:'cubic-bezier(.5,0,.6,1)'},{transform:ort(zx,zy,i*4-24,.36),opacity:1,offset:.93},{transform:ort(zx,zy,i*4-24,.34),opacity:0}],{duration:540,fill:'both'});
+    um.animate([{opacity:0},{opacity:0,offset:.36},{opacity:1,offset:.5},{opacity:1}],{duration:540,fill:'both'});
+  });
+  // Schatten und goldener Rahmen bleiben nicht zurück
+  tisch.querySelectorAll('.slot').forEach(s=>{for(const pseudoElement of s.matches('.win')?['::before','::after']:['::before'])s.animate([{},{opacity:0,offset:.25},{opacity:0}],{duration:560,fill:'forwards',pseudoElement})});
+}
+// Kleiner Text steigt neben einem Platz oder einer Karte auf („+15“, „Maxi“)
+function skPlus(tisch,aus,text,wann=0){
+  if(calm.matches||!aus)return;
+  const e=zTeil('sk-plus',text), b=zPlatz(tisch,aus);tisch.append(e);
+  e.style.left=Math.max(4,Math.min(tisch.clientWidth-e.offsetWidth-4,b.x+b.w/2-e.offsetWidth/2))+'px';e.style.top=b.y-6+'px';
+  e.animate([{opacity:0,transform:'translateY(12px) scale(.7)'},{opacity:1,transform:'none',offset:.2},{opacity:1,transform:'translateY(-4px)',offset:.72},{opacity:0,transform:'translateY(-14px)'}],{duration:1150,delay:wann,easing:'ease-out',fill:'both'}).onfinish=()=>e.remove();
+}
 {
 const D=store.schafkopf=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,dealer:null,cards:'bild',game:null},store.schafkopf);
 const K=Schafkopf, SAU={type:'sau'}, TR=c=>K.isTrump(SAU,c), NONE=()=>false;     // NONE = keine Sterne zeigen (sonst wäre die Lösung verraten)
-const NAME=['Du','Sepp','Resi','Vroni'], COLOR=['','#93c5a3','#d6a3ba','#dcab7c'];
+const NAME=['Du','Sepp','Resi','Vroni'], COLOR=['','#1f7048','#a03765','#a5530f'];   // kräftig, weil die Bierdeckel hell sind
 const FARBE=s=>suitTxt(s), SAUNAME={e:'die Alte',g:'die Blaue',s:'die Bumpl'};
 const gameName=G=>G.type==='sau'?`Sauspiel: ${SUIT_NAME[G.suit]}-Sau`:G.type==='wenz'?'Wenz':`${SUIT_NAME[G.suit]}-Solo`;
 
@@ -143,8 +172,10 @@ function game(P){                                     // P: siehe Kopf von lerne
   function seat(p){
     const G=g.G, badge=G&&G.by===p?'Spieler':G&&g.sauOut&&g.partner===p?'Partner':'';
     const says=g.phase==='bid'||g.phase==='pass'?bidName(g.bids[p]):'';
-    return `<div class="seat s${p} ${g.turn===p&&g.phase!=='trick'?'on':''}">${robo(g.turn===p&&g.phase!=='trick'&&!busy,false,COLOR[p],NAME[p][0])}<span class="nm">${NAME[p]}</span>${badge?`<b class="role">${badge}</b>`:''}${says?`<b class="says">${says}</b>`:''}</div>`;
+    return `<div class="seat s${p} ${g.turn===p&&g.phase!=='trick'?'on':''}">${robo(g.turn===p&&g.phase!=='trick'&&!busy,false,COLOR[p],NAME[p][0])}<span class="nm">${NAME[p]}</span>${badge?`<b class="role">${badge}</b>`:''}${says?`<b class="says">${says}</b>`:''}${stoss(p)}</div>`;
   }
+  // gewonnene Stiche: kleiner verdeckter Stapel mit Zahl
+  const stoss=p=>`<span class="sk-stoss ${g.won[p]?'':'leer'}" title="Gewonnene Stiche">${g.won[p]}</span>`;
   function acts(my){
     if(g.phase==='trick')return '<button type="button" class="btn wide" data-act="next">Weiter</button>';
     if(g.phase==='pass')return '<button type="button" class="btn wide" data-act="again">Neu geben</button>';
@@ -154,26 +185,30 @@ function game(P){                                     // P: siehe Kopf von lerne
     }
     return `<div class="acts ${P.real?'eins':''}">${P.real?'':`<button type="button" class="btn ghost" data-act="tip" ${my?'':'disabled'}>💡 Tipp</button>`}<button type="button" class="btn ghost" data-act="order">★ Reihenfolge</button></div>`;
   }
+  const tisch=()=>main.querySelector('.tisch'), platz=p=>main.querySelector(p?`.seat.s${p} .robo`:'.sk-ich');
+  // Schriftzug: solange Karten liegen, oben über dem Tisch, sonst in der Mitte
+  const ruf=(text,wann,ms)=>zRuf(tisch(),text,wann,ms,g.trick.length?26:undefined);
   function draw(first){
     const old=first?new Map():spots(main), my=mine(), l=my&&g.phase==='play'?K.legal(g):[], [head,txt]=coach();
     const w=g.phase==='trick'?K.winner(g.G,g.trick).p:-1;
     const html=`<div class="g-top"><div class="what"><b>${g.G?gameName(g.G):'Wer will spielen?'}</b><small>${g.G?role():`${g.dealer?NAME[g.dealer]+' hat':'Du hast'} gegeben`}</small></div>${toolsHtml}</div>
-      <div class="table tisch">${[1,2,3].map(seat).join('')}
+      <div class="table tisch"><i class="sk-platte" aria-hidden="true"></i>${[1,2,3].map(seat).join('')}
         ${g.trick.map(x=>`<span class="slot p${x.p} ${x.p===w?'win':''}">${card(x.c,{trump:T})}</span>`).join('')}
-        ${(g.phase==='bid'||g.phase==='pass')&&g.bids[0]?`<b class="says mine">${bidName(g.bids[0])}</b>`:''}</div>
+        ${(g.phase==='bid'||g.phase==='pass')&&g.bids[0]?`<b class="says mine">${bidName(g.bids[0])}</b>`:''}
+        <div class="sk-ich">${stoss(0)}<span>Deine Augen</span><b>${g.pts[0]}</b></div></div>
       ${coachHtml({real:P.real&&P.level,mine:my||g.phase==='trick',tip:tip?.txt,note:P.real&&g.phase==='trick'?txt:note,head,txt:!tip&&(P.help||!my)?txt:''})}
       ${acts(my)}
-      <div class="hand-h"><span class="who">Deine Karten</span><span class="who">Deine Augen: <b>${g.pts[0]}</b></span></div>
-      <div class="hand acht ${D.cards!=='einfach'?'gross':''}" style="--k:${g.hands[0].length};--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(P.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
+      <div aria-label="Deine Karten" role="group" class="hand acht ${D.cards!=='einfach'?'gross':''}" style="--k:${g.hands[0].length};--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(P.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
     if(first)main.innerHTML=html;else umbau(html);                       // siehe effekte.js
-    // Karten bewegen: Hand wird ausgeteilt, Karten der anderen fliegen verdeckt von ihrem Platz herein
-    const box=kasten(main.querySelector('.tisch')), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
+    // Karten bewegen: Der Geber teilt die Hand aus, Karten der anderen fliegen verdeckt von ihrem Platz herein
+    const box=kasten(g.dealer?platz(g.dealer):tisch()), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
     let n=0;
     main.querySelectorAll('.hand .pc').forEach(el=>{const o=old.get(el.dataset.id);o?flyFrom(el,o):flyFrom(el,mid,{flip:true,ms:520,delay:n++*90})});
     g.trick.forEach(x=>{
       const el=main.querySelector(`.slot.p${x.p} .pc`), o=old.get(x.c);
       if(o)flyFrom(el,o,{lift:Math.abs(o.top-kasten(el).top)>80?40:0});
-      else if(x.p){const r=kasten(main.querySelector(`.seat.s${x.p} .robo`));flyFrom(el,{left:r.left+10,top:r.top+8,width:26,height:37},{flip:true,ms:560})}
+      else if(x.p){const r=kasten(platz(x.p));flyFrom(el,{left:r.left+10,top:r.top+8,width:26,height:37},{flip:true,ms:560})}
+      if(o?o.el!==el:x.p)skSetzen(el.parentNode,o?460:560);                // gerade erst gelegt
     });
     if(head!==lastHead){pop(main.querySelector('.coach .bubble'));lastHead=head}
     if(tip)hopSmall(main.querySelector('.karlo'),true);
@@ -189,27 +224,41 @@ function game(P){                                     // P: siehe Kopf von lerne
     }
     save();draw();
     pop(main.querySelector(p?`.seat.s${p} .says`:'.says.mine'));
+    if(g.phase==='play'){                                              // Das Spiel steht fest: Ring um den Spieler, bei Wenz und Solo ein großer Moment
+      const el=platz(g.G.by), gross=g.G.type!=='sau';
+      pop(el.parentNode.querySelector('.role'));zRing(tisch(),g.G.by?el:null);
+      if(gross){ruf(gameName(g.G)+'!',120,1500);zSchein(tisch(),el,100);zFunken(tisch(),el,16,220)}
+    }
     step(g.phase==='play'?1300:0);
   }
   function doPlay(c){
-    const p=g.turn, was=g.sauOut;
+    const p=g.turn, was=g.sauOut, farbe=g.trick.length>0&&K.suitOf(g.G,g.trick[0].c)!=='T';
     if(!K.play(g,c))return;
     tip=null;note=p?`${NAME[p]}: ${cardTxt(c)}`:'';
     if(!was&&g.sauOut)note+=`${note?'. ':''}<b>Die Rufsau! ${p?`${NAME[p]} ist`:'Du bist'} der Partner von ${g.G.by?NAME[g.G.by]:'dir'}.</b>`;
-    save();draw();step();
+    save();draw();
+    const el=main.querySelector(`.slot.p${p} .pc`), liegt=p?520:430;
+    if(!was&&g.sauOut){                                                // Die Rufsau ist da: Jetzt wissen alle, wer zusammenspielt
+      ruf('Die Rufsau!',liegt,1300);zSchein(tisch(),el,liegt);zGlanz([el],liegt+80);zFunken(tisch(),el,14,liegt);
+      pop(main.querySelector(`.seat.s${p} .role`));
+    }
+    else if(c==='eO'&&T(c)||farbe&&T(c)&&K.winner(g.G,g.trick).p===p)zGlanz([el],liegt);   // Trumpf sticht, oder der Alte fällt
+    step();
   }
   // Stich einsammeln: Karten fliegen zum Gewinner
   function next(){
     if(busy||g.phase!=='trick')return;
     busy=true;clearTimeout(timer);
-    const w=K.winner(g.G,g.trick).p, to=kasten(w?main.querySelector(`.seat.s${w} .robo`):main.querySelector('.hand-h'));
-    main.querySelectorAll('.slot .pc').forEach((el,i)=>{
-      const r=kasten(el), a=anim(el,[{transform:'none',opacity:1},{transform:`translate(${to.left+to.width/2-r.left-r.width/2}px,${to.top+to.height/2-r.top-r.height/2}px) rotate(${i*50-80}deg) scale(.3)`,opacity:.3}],430,i*40);
-      if(a)a.effect.updateTiming({fill:'both'})});
+    skSammeln(tisch(),platz(K.winner(g.G,g.trick).p));
     later(()=>{
       const r=K.collect(g);busy=false;note=r.p?`${NAME[r.p]} hat den Stich geholt.`:`Du hast ${r.n} Augen geholt.`;
       if(g.phase==='end'){finish();return}
-      save();draw();step();
+      save();draw();
+      const el=platz(r.p);                                              // Platz des Gewinners leuchtet kurz, die Augen steigen auf
+      if(r.p){zRing(tisch(),el,0,1.35);pop(el.parentNode.querySelector('.sk-stoss'))}else zGlanz([el]);
+      if(r.n)skPlus(tisch(),el,'+'+r.n,60);
+      if(r.n>=20)zSchein(tisch(),el);
+      step();
     },calm.matches?60:560);
   }
   // Wer ist dran? Computer warten kurz, damit man mitkommt
@@ -230,7 +279,11 @@ function game(P){                                     // P: siehe Kopf von lerne
     endScreen('schafkopf',{win:won,pics:karlo(won?'cheer':'sad')+robo(false,false,COLOR[(me?S:other).find(p=>p)??1],NAME[(me?S:other).find(p=>p)??1][0]),
       title:won?'Gewonnen!':'Diesmal leider nicht',
       text:`${gameName(g.G)}<br><b>${r.pts} Augen</b> für die Spieler (${names(S)}),<br><b>${120-r.pts} Augen</b> für die Gegner (${names(other)}).${extra?`<br>${extra}`:''}`,
+      extra:`${extra?`<b class="sk-stempel">${r.schwarz?'Schwarz':'Schneider'}</b>`:''}<div class="sk-waage" aria-hidden="true"><div><i style="transform:scaleX(${r.pts/120})"></i></div><span><span>Spieler <b>${r.pts}</b></span><span>ab 61 gewonnen</span><span>Gegner <b>${120-r.pts}</b></span></span></div>`,
       hint:won?'':me?'Die Spieler brauchen mindestens 61 Augen. Zieh früh Trümpfe und lass dir von deinem Partner Augen schmieren.':'Als Gegner hilft es, die Rufsau früh zu suchen und Trümpfe für fette Stiche aufzuheben.'},P);
+    anim(main.querySelector('.sk-waage i'),[{transform:'scaleX(0)'},{transform:`scaleX(${r.pts/120})`}],1100,350);
+    const st=main.querySelector('.sk-stempel');
+    if(st){anim(st,[{opacity:0,transform:'scale(2.2) rotate(-9deg)'},{opacity:1,transform:'scale(.94)',offset:.7},{transform:'none'}],520,900);zGlanz([st],1500)}
   }
 
   const WHY={only:c=>`Du hast keine Wahl: Nur ${c} ist erlaubt.`,topTrump:c=>`Spiel ${c}. Das ist der höchste Trumpf, der noch im Spiel ist. Der Stich ist dir sicher.`,drawTrump:c=>`Spiel ${c}. So ziehst du den Gegnern die Trümpfe.`,

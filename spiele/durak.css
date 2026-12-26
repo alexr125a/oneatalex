@@ -1,0 +1,83 @@
+/* Durak: runder Tisch von oben. Du sitzt unten, die Gegner im Uhrzeigersinn rundherum. Alle Namen beginnen mit du-
+   .du-p1 links · .du-p2 oben · .du-p3 rechts. Die Bühne nimmt die Höhe, die übrig bleibt; alles andere hat feste Höhen, damit nichts hüpft */
+main.wrap:has(>.du-buehne){padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.du-buehne{position:relative;height:clamp(286px,calc(100vh - 420px),372px);height:clamp(286px,calc(100svh - 420px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),372px);margin-bottom:26px;color:#fff}
+.du-tisch{position:absolute;inset:24px 20px 0;border-radius:112px;will-change:transform;   /* eigene Ebene: sonst wird der Filz bei jeder Karte neu gemalt */
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-70 -70 140 140'%3E%3Cg fill='none' stroke='%23e9b949' stroke-width='1.3' opacity='.2'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0-9C9-22 9-40 0-52-9-40-9-22 0-9Z'/%3E%3Cpath d='M0-16v-22'/%3E%3Cpath d='M0-30q7-8 0-18-7 10 0 18Z' transform='rotate(22.5)' fill='%23e9b949'/%3E%3Ccircle cy='-60' r='3.2' fill='%23e9b949' stroke='none'/%3E%3C/g%3E%3Cg transform='rotate(45)'%3E%3Cpath d='M0-9C9-22 9-40 0-52-9-40-9-22 0-9Z'/%3E%3Cpath d='M0-16v-22'/%3E%3Cpath d='M0-30q7-8 0-18-7 10 0 18Z' transform='rotate(22.5)' fill='%23e9b949'/%3E%3Ccircle cy='-60' r='3.2' fill='%23e9b949' stroke='none'/%3E%3C/g%3E%3Cg transform='rotate(90)'%3E%3Cpath d='M0-9C9-22 9-40 0-52-9-40-9-22 0-9Z'/%3E%3Cpath d='M0-16v-22'/%3E%3Cpath d='M0-30q7-8 0-18-7 10 0 18Z' transform='rotate(22.5)' fill='%23e9b949'/%3E%3Ccircle cy='-60' r='3.2' fill='%23e9b949' stroke='none'/%3E%3C/g%3E%3Cg transform='rotate(135)'%3E%3Cpath d='M0-9C9-22 9-40 0-52-9-40-9-22 0-9Z'/%3E%3Cpath d='M0-16v-22'/%3E%3Cpath d='M0-30q7-8 0-18-7 10 0 18Z' transform='rotate(22.5)' fill='%23e9b949'/%3E%3Ccircle cy='-60' r='3.2' fill='%23e9b949' stroke='none'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0-9C9-22 9-40 0-52-9-40-9-22 0-9Z'/%3E%3Cpath d='M0-16v-22'/%3E%3Cpath d='M0-30q7-8 0-18-7 10 0 18Z' transform='rotate(22.5)' fill='%23e9b949'/%3E%3Ccircle cy='-60' r='3.2' fill='%23e9b949' stroke='none'/%3E%3C/g%3E%3Cg transform='rotate(225)'%3E%3Cpath d='M0-9C9-22 9-40 0-52-9-40-9-22 0-9Z'/%3E%3Cpath d='M0-16v-22'/%3E%3Cpath d='M0-30q7-8 0-18-7 10 0 18Z' transform='rotate(22.5)' fill='%23e9b949'/%3E%3Ccircle cy='-60' r='3.2' fill='%23e9b949' stroke='none'/%3E%3C/g%3E%3Cg transform='rotate(270)'%3E%3Cpath d='M0-9C9-22 9-40 0-52-9-40-9-22 0-9Z'/%3E%3Cpath d='M0-16v-22'/%3E%3Cpath d='M0-30q7-8 0-18-7 10 0 18Z' transform='rotate(22.5)' fill='%23e9b949'/%3E%3Ccircle cy='-60' r='3.2' fill='%23e9b949' stroke='none'/%3E%3C/g%3E%3Cg transform='rotate(315)'%3E%3Cpath d='M0-9C9-22 9-40 0-52-9-40-9-22 0-9Z'/%3E%3Cpath d='M0-16v-22'/%3E%3Cpath d='M0-30q7-8 0-18-7 10 0 18Z' transform='rotate(22.5)' fill='%23e9b949'/%3E%3Ccircle cy='-60' r='3.2' fill='%23e9b949' stroke='none'/%3E%3C/g%3E%3Ccircle r='7'/%3E%3C/g%3E%3C/svg%3E") 50% 46%/auto min(62%,230px) no-repeat,radial-gradient(ellipse 80% 70% at 50% 38%,#ffffff24,#0000 75%),url(korn.png) 0 0/80px,repeating-linear-gradient(0deg,#0000001a 0 1px,#0000 1px 3px),repeating-linear-gradient(90deg,#ffffff0a 0 1px,#0000 1px 3px),#0f3d2f;
+  box-shadow:inset 0 0 0 14px #17100d,inset 0 0 0 15px #e9b94980,inset 0 1px 0 1px #ffffff2e,inset 0 0 46px 8px #000a,var(--fall)}
+/* Rand wie russische Lackmalerei: rote Beeren, goldene Blätter auf Schwarz (zier() in durak.js) */
+.du-zier{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.du-zier rect{stroke-linecap:round}.du-zier .beere{stroke:#b93a28;stroke-width:4.5}.du-zier .blatt{stroke:#a97d2c;stroke-width:2.2}
+/* Pfeil vom Angreifer zum Verteidiger */
+.du-pfeil{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.du-pfeil path{stroke:#ffdf9a;stroke-width:4;stroke-linecap:round;stroke-dasharray:.1 8}
+.du-pfeil .spitze{fill:#ffdf9a;stroke:none}
+/* Plätze */
+.du-buehne .geg{position:absolute;z-index:1;display:grid;justify-items:center;width:72px;line-height:1.2;color:var(--ink);transition:opacity .3s}
+.du-buehne .geg .robo{width:46px}
+.du-p1{left:-6px;top:calc(24px + (100% - 24px) * var(--hoch-platz,.5) - 23px)}
+.du-p3{right:-6px;top:calc(24px + (100% - 24px) * var(--hoch-platz,.5) - 23px)}
+.du-p2{left:calc(50% - 36px);top:0}
+.du-schild{position:relative;z-index:2;display:grid;min-width:62px;margin-top:-7px;padding:2px 7px 3px;border:1px solid var(--line);border-radius:11px;background:var(--solid);line-height:1.2;text-align:center;box-shadow:var(--fall)}
+.du-schild b{font-size:12.5px}.du-buehne .geg small{min-height:14px;color:var(--mute);white-space:nowrap;font-size:11.5px}
+.du-buehne :is(.att,.def) .du-schild{border-color:#e9b949a6}
+.du-buehne :is(.att,.def) small,.du-buehne .geg:is(.att,.def) small,.du-ich:is(.att,.def) small{color:var(--accent-ink);font-weight:700}
+.du-buehne .geg.pause{opacity:.62}.du-buehne .geg.fort{opacity:.45}
+/* verdeckte Karten vor dem Platz, zur Mitte gedreht */
+.du-blatt{position:absolute;display:flex}
+.du-blatt .pc{--w:19px}.du-blatt .pc+.pc{margin-left:-12px}
+.du-p2 .du-blatt{left:66px;top:39px}
+.du-p1 .du-blatt{left:78px;top:21px;translate:-50% -50%;rotate:90deg}
+.du-p3 .du-blatt{right:78px;top:21px;translate:50% -50%;rotate:-90deg}
+.du-buehne .geg .cnt{position:absolute;z-index:2;right:5px;top:-4px;min-width:21px;height:21px;margin:0;padding:0 5px;border:1px solid var(--line);background:var(--solid);font-size:12.5px}
+/* Mitte: Angriff und Abwehr. Links unten der Stapel, rechts unten der Trumpf */
+.du-buehne .field{position:absolute;left:74px;right:74px;top:82px;bottom:22px}
+.du-buehne .field.voll{left:88px;right:88px}   /* höchstens drei nebeneinander, damit nichts auf den Karten der Gegner liegt */
+.du-buehne .stock{position:absolute;left:62px;bottom:34px;width:46px}
+.du-buehne .deck{width:46px;height:74px}.du-buehne .deck .pc{--w:42px}
+.du-buehne .deck .tcard{transform:translateY(8px)}.du-buehne .deck :is(.top,.zug){top:9px;left:2px}
+.du-info{position:absolute;right:58px;bottom:62px;display:grid;justify-items:center;width:52px;line-height:1.25;text-align:center;font-size:13px}
+.du-info small{color:#fffc;font-size:11.5px;white-space:nowrap}.du-info b{display:grid;justify-items:center}.du-info .su{width:22px;height:22px;margin:0}
+.du-buehne>.g-tools{position:absolute;right:0;top:-8px;z-index:3;color:var(--ink)}
+/* dein Platz am unteren Tischrand */
+.du-ich{position:absolute;z-index:2;left:50%;bottom:-14px;translate:-50% 0;display:flex;align-items:center;gap:7px;height:32px;padding:0 5px 0 14px;border:1px solid var(--line);border-radius:16px;background:var(--solid);color:var(--ink);font-size:14px;white-space:nowrap;box-shadow:var(--fall)}
+.du-ich small{color:var(--mute);font-size:12.5px}
+.du-ich .cnt{min-width:22px;height:22px;margin:0;font-style:normal;font-weight:700;font-size:12.5px}
+.du-ich.dran{border-color:#e9b949}
+.du-buehne~.coach{height:clamp(114px,calc(100svh - 550px),158px)}
+.du-buehne~.acts{margin:10px 0 8px}
+.du-buehne~.hand.hand{margin-top:0}
+@media(max-height:720px){.du-buehne~.coach .bubble{padding:9px 14px}.du-buehne~.coach p{font-size:14px;line-height:1.35}.du-buehne~.coach .note{font-size:13px;margin-bottom:0}.du-buehne~.coach .note+b{font-size:17px}}
+/* Trumpf-Stern als kleines Abzeichen, sonst geht er auf den gezeichneten Bildern unter */
+[data-spiel=durak] .pc.fr .tr{display:grid;place-items:center;width:calc(var(--w) * .32);height:calc(var(--w) * .32);border-radius:50%;background:#e25d00;color:#fff;font-size:calc(var(--w) * .2);line-height:1;box-shadow:0 0 0 1.5px #fffdf6}
+[data-spiel=durak] #main>.hand.blatt .pc.fr .tr{--w:52px;font-size:11px;left:8%;bottom:7%}
+/* kleiner Tisch in den Lektionen */
+.du-klein .du-tisch{box-shadow:inset 0 0 0 10px #17100d,inset 0 0 0 11px #e9b94980,var(--fall)}.du-klein .du-zier .beere{stroke-width:3.5}.du-klein .du-zier .blatt{stroke-width:1.8}
+.du-klein{width:290px;max-width:100%;height:214px;margin:0 auto 34px}
+.du-klein .du-tisch{inset:24px 19px 22px;border-radius:76px}
+.du-klein .du-schild small:empty{display:none}.du-klein .geg{width:78px}.du-klein .geg .robo{width:42px}
+.du-klein .du-p0{left:calc(50% - 39px);bottom:-18px}.du-klein .du-p2{left:calc(50% - 39px);top:0}
+.du-klein :is(.du-p1,.du-p3){top:75px}
+
+/* Große Bildschirme: links Tisch und Handkarten, rechts Karlo und Knöpfe (wie bei den anderen Kartenspielen) */
+@media(min-width:1000px) and (min-height:600px){
+  #main:has(>.du-buehne){display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto auto 1fr;column-gap:28px;align-items:start;max-width:1092px}
+  #main>.du-buehne{grid-area:1/1;height:clamp(330px,calc(var(--hoch) - 190px),470px);margin-bottom:26px}
+  #main>.du-buehne .du-tisch{border-radius:170px}
+  #main>.du-buehne~.hand{grid-area:2/1/4/2}
+  #main>.du-buehne~.coach{grid-area:1/2;flex-direction:column;align-items:flex-start;gap:12px;align-self:stretch;height:auto;contain:size;margin-bottom:12px}
+  #main>.du-buehne~.coach .bubble{flex:0 1 auto;width:100%;min-height:0}
+  #main>.du-buehne~.coach p{font-size:15.5px;line-height:1.45}
+  #main>.du-buehne~.coach.schmal .st-chip{display:block}
+  #main>.du-buehne~.coach .karlo{width:84px}
+  #main>.du-buehne~.acts{grid-area:2/2;margin:0}
+  #main>.du-buehne .geg{width:92px}#main>.du-buehne .geg .robo{width:58px}
+  #main>.du-buehne .du-p2{left:calc(50% - 46px)}
+  #main>.du-buehne .du-schild b{font-size:14px}#main>.du-buehne .geg small{font-size:12.5px}
+  #main>.du-buehne .du-blatt .pc{--w:28px}#main>.du-buehne .du-blatt .pc+.pc{margin-left:-16px}
+  #main>.du-buehne .du-p1 .du-blatt{left:108px;top:28px}#main>.du-buehne .du-p3 .du-blatt{right:108px;top:28px}
+  #main>.du-buehne .du-p2 .du-blatt{left:88px;top:32px}
+  #main>.du-buehne .field.field{left:150px;right:150px;top:98px;bottom:24px}
+  #main>.du-buehne .stock{left:116px;bottom:40px;width:62px}#main>.du-buehne .deck{width:62px;height:104px}#main>.du-buehne .deck .pc{--w:60px}#main>.du-buehne .deck :is(.top,.zug){top:8px}
+  #main>.du-buehne .du-info{right:96px;bottom:46px;width:66px;font-size:15px}#main>.du-buehne .du-info small{font-size:13px}
+}

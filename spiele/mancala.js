@@ -34,7 +34,7 @@ function brett(st,o={}){
       <span class="mc-z">${ka?`<small>${my?o.ich||'Du':wer}</small>`:''}<b class="mc-n">${n}</b></span>
       <span class="mc-loch"><span class="mc-st-box">${st[i].map((id,k)=>{const [x,y]=platz(i,k,id);
         return `<i class="mc-st mc-c${id%5}" data-st="${id}" style="left:${(x*100).toFixed(1)}%;top:${(y*100).toFixed(1)}%"></i>`}).join('')}</span></span>${mark}</${tag}>`};
-  return `<div class="mc-brett" ${o.dran===undefined?'':`data-dran="${o.dran}"`}>${feld(13)}${[0,1,2,3,4,5].map(r=>feld(r)+feld(12-r)).join('')}${feld(6)}
+  return `<div class="mc-brett" ${o.dran===undefined?'':`data-dran="${o.dran}"`}><i class="mc-holz" aria-hidden="true"></i>${feld(13)}${[0,1,2,3,4,5].map(r=>feld(r)+feld(12-r)).join('')}${feld(6)}
     <svg class="mc-weg" viewBox="0 0 18 200" preserveAspectRatio="none" aria-hidden="true"><path d="M5 6v186M1.500 184l3.500 9 3.500-9M13 194V8M9.500 16 13 7l3.500 9"/></svg></div>`;
 }
 const feldEl=(root,i)=>root.querySelector(`[data-mu="${i}"]`);
@@ -57,16 +57,18 @@ function orte(root){
    in die Kalaha, und am Spielende der Rest. alt = Orte vorher, st = Listen vorher. Die Zahlen zählen dabei mit.
    Rückgabe: Dauer in Millisekunden (0, wenn das Gerät „Bewegung reduzieren“ eingestellt hat) */
 function wandern(root,alt,st,p,r,ruf){
-  const n=r.path.length, T=Math.min(210,2000/n), t0=n*T, tCap=t0+320, tRest=(r.cap?tCap+700:t0)+350;
+  const n=r.path.length, T=Math.min(210,2000/n), t0=n*T, tCap=t0+320, tRest=(r.cap?tCap+700:t0)+350, FALL=130;
   const still=calm.matches, ende=r.rest.length?tRest+650:r.cap?tCap+650:t0+(r.again?250:0);
   const box=root.querySelector('.mc-brett');
-  if(ruf&&(r.again||r.cap||r.over))setTimeout(()=>{if(box.isConnected)rufen(box,r,ruf)},still?0:r.cap?tCap+300:t0);
+  if(ruf&&(r.cap||(r.over?r.rest.length||still:r.again)))setTimeout(()=>{if(box.isConnected)rufen(box,r,ruf)},still?0:r.cap?tCap+300:t0);
+  if(ruf&&r.over&&!still)setTimeout(()=>{if(box.isConnected)rufen(box,r,ruf,true)},ende);
   if(still)return 0;
   const neu=orte(root), b=kasten(box), wege=new Map();
   const mitte=(i,id)=>{const l=kasten(feldEl(root,i).querySelector('.mc-st-box'));return [l.left-b.left+l.width*(.3+(id%3)*.2),l.top-b.top+l.height*.5]};
   st[p].forEach((id,k)=>wege.set(id,[[0,alt.get(id)],...r.path.slice(0,k+1).map((i,j)=>[(j+1)*T,mitte(i,id),1])]));
-  const spaeter=(ids,t)=>ids.forEach(id=>{                                    // Stein bleibt bis t liegen und fliegt dann an seinen neuen Platz
+  const spaeter=(ids,t)=>ids.forEach((id,k)=>{                                   // Stein bleibt bis t liegen und fliegt dann an seinen neuen Platz
     const w=wege.get(id)||[[0,alt.get(id)]], [,wo]=w[w.length-1];
+    t+=Math.min(k*24,170);                                                    // einer nach dem anderen, wie eine Perlenkette
     if(w[w.length-1][0]<t)w.push([t,wo]);
     w.push([t+480,neu.get(id),2]);wege.set(id,w);
   });
@@ -75,30 +77,45 @@ function wandern(root,alt,st,p,r,ruf){
   wege.forEach((w,id)=>{
     const el=root.querySelector(`[data-st="${id}"]`), [zx,zy]=neu.get(id);
     if(!w[w.length-1][2]||w[w.length-1][2]===1)w[w.length-1][1]=neu.get(id);     // letzter Halt = der richtige Platz in der Mulde
-    const dauer=w[w.length-1][0], kf=[];
+    const an=w[w.length-1][0], dauer=an+FALL, kf=[];                          // an = Ankunft, danach federt der Stein noch kurz nach
     w.forEach(([t,[x,y],art],k)=>{
-      if(art){const [u,v]=w[k-1][1], von=w[k-1][0];kf.push({transform:`translate(${(u+x)/2-zx}px,${(v+y)/2-zy-(art===2?26:12)}px) scale(${art===2?1.5:1.25})`,offset:(von+t)/2/dauer})}
+      if(art){
+        const [u,v]=w[k-1][1], von=w[k-1][0], hoch=art===2?34:13;               // im Bogen: 1 = von Mulde zu Mulde, 2 = weiter Flug in die Kalaha
+        for(const q of art===2?[.25,.5,.75]:[.5]){const b=4*q*(1-q);kf.push({transform:`translate(${u+(x-u)*q-zx}px,${v+(y-v)*q-zy-hoch*b}px) scale(${1+(art===2?.45:.24)*b})`,offset:(von+(t-von)*q)/dauer})}
+      }
       kf.push({transform:`translate(${x-zx}px,${y-zy}px)`,offset:t/dauer});
     });
+    kf.push({transform:'translate(0,1px) scale(1.12,.84)',offset:(an+FALL*.4)/dauer},{transform:'none',offset:1});
     el.style.zIndex=5;el.animate(kf,{duration:dauer,fill:'backwards'}).onfinish=()=>{el.style.zIndex=''};
   });
+  // Aufprall: Die Mulde leuchtet kurz auf, wenn ein Stein hineinfällt
+  r.path.forEach((i,k)=>feldEl(box,i).querySelector('.mc-loch').animate([{opacity:0},{opacity:1,offset:.25},{opacity:0}],{duration:340,delay:(k+1)*T-30,easing:'ease-out',pseudoElement:'::after'}));
   // Zahlen: erst der alte Stand, dann wird bei jedem Stein mitgezählt
   const z=st.map(a=>a.length), zeig=i=>{feldEl(box,i).querySelector('.mc-n').textContent=z[i]}, um=(t,fn)=>setTimeout(fn,t);
   z[p]=0;z.forEach((_,i)=>zeig(i));
   r.path.forEach((i,k)=>um((k+1)*T,()=>{z[i]++;zeig(i);if(k===n-1||i===6||i===13)anim(feldEl(box,i).querySelector('.mc-n'),[{transform:'scale(1.5)'},{}],260)}));
-  const holen=(l,h,t)=>{um(t,()=>l.forEach(i=>{h.n=(h.n||0)+z[i];z[i]=0;zeig(i)}));um(t+430,()=>{z[h.i]+=h.n;zeig(h.i);anim(feldEl(box,h.i).querySelector('.mc-n'),[{transform:'scale(1.8)'},{}],420)})};
+  const holen=(l,h,t)=>{um(t,()=>l.forEach(i=>{h.n=(h.n||0)+z[i];z[i]=0;zeig(i)}));if(r.over){                                                                // Schluss: die Steine in der Kalaha werden sichtbar gezählt
+    for(let k=1;k<=10;k++)um(t+430+k*42,()=>{if(k===1)h.von=z[h.i];z[h.i]=h.von+Math.round(h.n*k/10);zeig(h.i)});
+  }else um(t+430,()=>{z[h.i]+=h.n;zeig(h.i);anim(feldEl(box,h.i).querySelector('.mc-n'),[{transform:'scale(1.45)'},{}],420)})};
   if(r.cap)holen([r.cap.at,r.cap.from],{i:r.cap.at<6?6:13},tCap);
   [[0,6],[7,13]].forEach(([a,h])=>{const l=r.rest.filter(i=>i>=a&&i<h);if(l.length)holen(l,{i:h},tRest)});
   return ende;
 }
-// Großer Ausruf mitten auf dem Brett: Extrazug, Fang oder Schluss. wer: 0 du, 1 Gegner. (Vorleser bekommen dasselbe als Text vom Coach)
-function rufen(box,r,{wer,name='Gegner',kopf}){
-  const e=document.createElement('div');e.className='mc-ruf'+(wer?' mc-ruf-op':'')+(kopf?' zz-kopf':'');e.setAttribute('aria-hidden','true');
-  e.innerHTML=r.cap?`<b>${wer?`${name} fängt!`:'Gefangen!'}</b><span>${viele(r.cap.n)}</span>`:r.over?'<b>Schluss!</b><span>Eine Seite ist leer</span>':`<b>${wer?`${name}: nochmal`:'Nochmal!'}</b><span>${wer?'Er ist wieder dran':'Du bist wieder dran'}</span>`;
+/* Schriftzug auf dem Brett, dazu Ring und Funken: Extrazug (klein, an der Kalaha), Fang oder Schluss. wer: 0 du, 1 Gegner.
+   stand = am Ende noch einmal mit dem Ergebnis. (Vorleser bekommen dasselbe als Text vom Coach) */
+function rufen(box,r,{wer,name='Gegner',kopf,neutral},stand){
+  const e=document.createElement('div'), [a,b]=[r.s.b[6],r.s.b[13]], nur=r.again&&!r.over, ka=r.cap?r.cap.at<6?6:13:r.last;
+  e.className='zug mc-ruf'+(nur?' mc-klein':'')+(wer?' mc-ruf-op':'')+(kopf?' zz-kopf':'');e.setAttribute('aria-hidden','true');
+  e.innerHTML=stand?`<b>${a===b?'Unentschieden':neutral?'Endstand':a>b?'Gewonnen!':'Endstand'}</b><span>${neutral?`${Math.max(a,b)} zu ${Math.min(a,b)}`:`${a} zu ${b}`}</span>`
+    :r.cap?`<b>${wer?`${name} fängt`:'Gefangen!'}</b><span>${viele(r.cap.n)}</span>`:r.over?'<b>Schluss!</b><span>Eine Seite ist leer</span>':`<b>${wer?`${name}: nochmal`:'Nochmal!'}</b>`;
   box.append(e);
-  const el=feldEl(box,r.cap?r.cap.at:r.last);if(!r.over||r.cap)el.classList.add('mc-treffer');
-  anim(e,[{transform:'scale(.4) rotate(-8deg)',opacity:0},{transform:'scale(1.12) rotate(2deg)',opacity:1,offset:.6},{transform:'none'}],380);
-  setTimeout(()=>{const a=anim(e,[{opacity:1},{opacity:0,transform:'translateY(-14px)'}],220);if(a)a.onfinish=()=>e.remove();else e.remove();el.classList.remove('mc-treffer')},1150);
+  anim(e,[{transform:'scaleX(.6)',opacity:0},{opacity:1,offset:.6},{transform:'none'}],320);
+  setTimeout(()=>{const a=anim(e,[{opacity:1},{opacity:0}],220);if(a)a.onfinish=()=>e.remove();else e.remove()},1150);
+  if(stand){box.querySelectorAll('.mc-ruf').forEach(x=>x!==e&&x.remove());if(a!==b&&(neutral||a>b))zRegen(box,32);return}
+  const el=feldEl(box,r.cap?r.cap.at:r.last);
+  if(nur)zRing(box,feldEl(box,ka).querySelector('.mc-n'),0,2.6);
+  if(r.cap){zRing(box,feldEl(box,ka).querySelector('.mc-n'),0,2.6);if(!wer)zFunken(box,feldEl(box,ka).querySelector('.mc-loch'),18,150)}
+  if(!r.over||r.cap){el.classList.add('mc-treffer');setTimeout(()=>el.classList.remove('mc-treffer'),1150)}
 }
 
 /* ---------- Erklärungen (Lektion und Spiel) ---------- */
@@ -271,7 +288,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     const first=P.first?1:0;P.first=1-first;
     g=P.game={moves:[],first};save();over=false;busy=0;wahl=tip=null;lastHead='';replay();
     note=first?'Diesmal fängt der Computer an, beim nächsten Mal wieder du.':'Du fängst an, beim nächsten Mal der Computer.';
-    draw();main.querySelectorAll('.mc-st').forEach((el,i)=>anim(el,[{transform:'translateY(-50px) scale(.5)',opacity:0},{transform:'translateY(0) scale(1.2,.8)',opacity:1,offset:.7},{}],420,i*14));step(900);
+    draw();main.querySelectorAll('.mc-st').forEach((el,i)=>anim(el,[{transform:'translateY(-34px) scale(1.2)',opacity:0},{transform:'translateY(0) scale(1.12,.86)',opacity:1,offset:.7},{}],420,i*14));step(900);
   }
   const drohung=()=>S.danger(s,0).filter(d=>d.n>2);                    // kleine Verluste sind normal, davor warnt Karlo nicht
 
@@ -288,17 +305,17 @@ function game(P){                                     // P: siehe Kopf von lerne
     const x=S.extras(s), c=S.catches(s), d=drohung();
     const droht=d.length?` Aber pass auf deine Steine mit dem <b>!</b> auf.`:'';
     if(x.length)return ['Ein Extrazug ist drin!',(x.length===1?'Eine deiner Mulden trifft genau deine Kalaha. Findest du sie?':`${x.length} deiner Mulden treffen genau deine Kalaha. Nimm zuerst die unterste davon.`)+droht];
-    if(d.length)return ['Pass auf!',`Der Computer kann gleich ${d[0].n} Steine aus deiner Mulde mit dem <b>!</b> fangen. ${c.length?'Du kannst aber auch selbst etwas fangen.':'Lauf damit weg oder leg ihm einen Stein dazu.'}`];
+    if(d.length)return ['Pass auf!',`Der Computer kann gleich ${d[0].n} Steine aus der Mulde mit <b>!</b> fangen. ${c.length?'Du kannst aber auch selbst etwas fangen.':'Zieh sie weg oder leg ihm einen Stein dazu.'}`];
     if(c.length)return ['Da gibt es was zu fangen!','Such eine leere Mulde auf deiner Seite. Mit welchem Zug triffst du sie genau?'];
-    return ['Du bist dran',g.moves.length<4?'Tipp auf eine deiner Mulden links, dann siehst du, wo die Steine landen.':'Gerade gibt es keinen Extrazug und keinen Fang. Zieh so, dass der Computer danach nichts Großes fangen kann.'];
+    return ['Du bist dran',g.moves.length<4?'Tipp auf eine deiner Mulden links, dann siehst du, wo die Steine landen.':'Kein Extrazug und kein Fang möglich. Zieh so, dass der Computer danach wenig fangen kann.'];
   }
+  const seite={};
   function draw(){
-    const my=mine(), [head,txt]=coach(), frei=my&&P.help, w=my?wahl:null, ruf=main.querySelector('.mc-ruf');
-    main.innerHTML=`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="who">${over?'':my?'wartet auf dich':'ist dran'}</span></div>${toolsHtml}</div>
+    const my=mine(), [head,txt]=coach(), frei=my&&P.help, w=my?wahl:null;
+    zeichne(seite,`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="who">${over?'':my?'wartet auf dich':'ist dran'}</span></div>${toolsHtml}</div>
       ${brett(st,{live:1,wer:'Computer',dran:over?undefined:busy?busy-1:s.w,can:my?S.legal(s):[],von:w??undefined,vor:w===null?undefined:S.play(s,w).path,tip:tip?tip.p:undefined,last:my?last:[],warn:frei&&w===null?drohung().map(d=>d.at):[]})}
       ${coachHtml({real:P.real&&P.level,mine:my||busy===1,tip:tip?.txt,note,head:P.help||!my?head:'Du bist dran',txt:!tip&&(P.help||!my)?txt:''})}
-      ${P.real?'':`<div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="undo" ${my&&wer.includes(0)?'':'disabled'}>↩ Zug zurück</button></div>`}`;
-    if(ruf&&!busy)main.querySelector('.mc-brett').append(ruf);             // der Ausruf bleibt kurz stehen, auch wenn schon neu gezeichnet wird
+      ${P.real?'':`<div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="undo" ${my&&wer.includes(0)?'':'disabled'}>↩ Zug zurück</button></div>`}`);
     if(head!==lastHead){pop(main.querySelector('.bubble'));lastHead=head}
     if(tip)hopSmall(main.querySelector('.karlo'),true);
   }
@@ -312,7 +329,6 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(r.over){over=true;zaehle(P,Math.sign(diff))}else save();
     draw();
     const ms=wandern(main,alt,vor,p,r,{wer:his,name:'Computer'});
-    if(!his&&r.cap&&ms)setTimeout(()=>{const k=alive&&feldEl(main,6);if(k)confetti(k)},ms-150);
     later(()=>{
       if(r.over)return finish(s.b[6],s.b[13]);
       busy=0;
@@ -375,7 +391,7 @@ const zuzweit=zuZweit({id:'mancala',D,farben:false,start:'Du fängst an. Tipp au
   function ziehe(p){
     const u=k.unten(), r=S.play(s,p), alt=orte(main), vor=dreh(st,u), rs=S.play(aus(u),um(p,u));
     zieht=s.w;s=r.s;st=verteilen(st,p,r);last=p;wahl=null;
-    k.gezogen(p,()=>wandern(main,alt,vor,um(p,u),rs,{wer:0,kopf:k.kopf(zieht)})+(r.again||r.cap?450:0));
+    k.gezogen(p,()=>wandern(main,alt,vor,um(p,u),rs,{wer:0,neutral:true,kopf:k.kopf(zieht)})+(r.again||r.cap?450:0));
   }
   return {warten:true,dran:()=>s.w,regeln:rules,
     nachspielen(l){s=S.start(0);st=stapel(s);last=wahl=null;for(const p of l){const r=S.play(s,p);st=verteilen(st,p,r);s=r.s;last=p}},
@@ -403,15 +419,17 @@ const zuzweit=zuZweit({id:'mancala',D,farben:false,start:'Du fängst an. Tipp au
 }});
 
 /* ---------- Bilder für die Übersicht ---------- */
-const kiesel=(x,y,c,r=0)=>`<ellipse cx="${x}" cy="${y}" rx="8" ry="6.500" fill="${c}" stroke="#17251f" stroke-width="2" transform="rotate(${r} ${x} ${y})"/><path d="M${x-4} ${y-2.5}q2-2 4.500-1.500" fill="none" stroke="#fff" stroke-width="1.600" stroke-linecap="round" opacity=".8"/>`;
-const gesicht=c=>`<svg class="mc-bild" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 28C5 15 14 8 25 8s18 8 17 19-9 15-18 15S7 39 6 28Z" fill="${c}" stroke="#17251f" stroke-width="2.400"/><path d="M13 19q4-6 11-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-  <g fill="#17251f"><ellipse cx="19" cy="25" rx="2.200" ry="3"/><ellipse cx="30" cy="25" rx="2.200" ry="3"/></g><path d="M20.500 31q4 4 8 0" fill="none" stroke="#17251f" stroke-width="2" stroke-linecap="round"/></svg>`;
-const schale=`<svg class="mc-bild" viewBox="0 0 48 48" aria-hidden="true">${kiesel(15,16,'#6cb9e6',-12)}${kiesel(32,15,'#ff6f59',14)}${kiesel(24,9,'#7ddc9a')}${kiesel(24,19,'#ffc93c',4)}
-  <path d="M3 21h42c0 13-8 22-21 22S3 34 3 21Z" fill="#b5713a" stroke="#17251f" stroke-width="2.400" stroke-linejoin="round"/><path d="M9 28q3 9 11 11" fill="none" stroke="#e0a866" stroke-width="2.600" stroke-linecap="round"/></svg>`;
+// Glasstein: Grundfarbe, dunkler Rand, Lichtfleck. Dieselben Farben wie --c/--d in mancala.css
+const GLAS=[['#f3a63e','#8a4708'],['#e64c46','#6d0f17'],['#4f9fe6','#123f7a'],['#43bf94','#0a5241'],['#f6ecd6','#a48f69']];
+const kiesel=(x,y,c,r=0,g=8)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${g/10})"><ellipse rx="10" ry="8.800" fill="${GLAS[c][0]}" stroke="${GLAS[c][1]}" stroke-width="1.800"/><path d="M-9 2a9.500 8.300 0 0 0 18.300-1.500q-3 5-9 5T-9 2Z" fill="${GLAS[c][1]}" opacity=".55"/><ellipse cx="2.500" cy="4.600" rx="4.500" ry="1.700" fill="#fff" opacity=".45"/><ellipse cx="-3.500" cy="-3.800" rx="3.200" ry="2" fill="#fff" opacity=".95" transform="rotate(-24 -3.500 -3.800)"/></g>`;
+const stein=(c,r)=>`<svg class="mc-bild" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="25" cy="41" rx="15" ry="3" fill="#000" opacity=".3"/>${kiesel(24,26,c,r,17)}</svg>`;
+const zacken=[...Array(9)].map((_,i)=>`${i?'L':'M'}${7+i*4.25} ${i%2?31:27}`).join('');
+const schale=`<svg class="mc-bild" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="44" rx="17" ry="2.500" fill="#000" opacity=".3"/><ellipse cx="24" cy="20" rx="21" ry="6.500" fill="#26150a" stroke="#8a5a34" stroke-width="1.600"/>${kiesel(14,17,2,-12,6.4)}${kiesel(34,17,1,14,6.4)}${kiesel(24,11,3,0,6.4)}${kiesel(24,18,0,4,6.8)}
+  <path d="M3 20c3 6 39 6 42 0 0 14-7 23-21 23S3 34 3 20Z" fill="#7a4a2a" stroke="#321c0e" stroke-width="1.600" stroke-linejoin="round"/><path d="M5 27c2 8 8 13 15 14" fill="none" stroke="#b9794a" stroke-width="1.600" stroke-linecap="round" opacity=".8"/><path d="${zacken}" fill="none" stroke="#321c0e" stroke-width="2" stroke-linejoin="round"/><path d="${zacken}" transform="translate(0 1.100)" fill="none" stroke="#c98d5c" stroke-width=".7" stroke-linejoin="round"/></svg>`;
 
 addGame({id:'mancala',name:'Mancala',text:'Verteile Steine, fang Beute und füll deine Schatzkammer.',
   icon:'<svg viewBox="0 0 48 48"><g fill="currentColor"><path fill-rule="evenodd" d="M12 11h24a13 13 0 0 1 0 26H12a13 13 0 0 1 0-26Zm-1 7a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0v-6a3 3 0 0 0-3-3Zm26 0a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0v-6a3 3 0 0 0-3-3ZM20 15a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.500 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM20 25a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.500 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></g></svg>',
-  ...course({id:'mancala',name:'Mancala',D,lessons:LESSONS,hero:gesicht('#ff6f59')+schale+gesicht('#6cb9e6'),intro:'Uralt, schnell erklärt und richtig knifflig. In etwa 10 Minuten kennst du alle Regeln.',
+  ...course({id:'mancala',name:'Mancala',D,lessons:LESSONS,hero:stein(1,-8)+schale+stein(2,10),intro:'Uralt, schnell erklärt und richtig knifflig. In etwa 10 Minuten kennst du alle Regeln.',
     score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,zusatz:zuzweit.zeile,seiten:{zuzweit:zuzweit.seite},begonnen:g=>g.moves.some(p=>p<6),fair:'Ihr fangt abwechselnd an. Im ersten Spiel bist du zuerst dran.',
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht Extrazüge und Fänge, macht aber noch Fehler.',schwer:'Rechnet viele Züge voraus und übersieht fast nichts.'}})});
 }

@@ -6,12 +6,17 @@
      pick   = Karte(n) antippen (hand, ok: richtige Karten; mehrere = alle finden)
      choice = Frage mit Antworten (opts, ok: Nummer der richtigen)
      dazu passend Karten zeigen: show (Reihe) · pairs [unten, oben] · attack (Angriff) · table (Karten auf dem Tisch, cap = Überschrift)
-   Weitere Arten bringt ein Spiel selbst mit (kinds), z. B. Schach: move = Zug machen. */
+   Weitere Arten bringt ein Spiel selbst mit (kinds), z. B. Schach: move = Zug machen.
+
+   Nur wenn ein Spiel es braucht (bisher Schach):
+     etappen   = [{name, text, spiel: danach kommt die Karte zum Übungsspiel}], jede Lektion sagt mit etappe: 0, 1, …, wohin sie gehört
+     Lektion mit seite() = eigene Seite im Lernpfad statt Schritten (z. B. ein Mini-Spiel) · nr / zeichen = was in der runden Station steht
+     vorPfad() = HTML über dem Lernpfad · empfohlen() = Stufe, die in der Auswahl ein Schild bekommt */
 const pairHtml=(p,trump)=>`<span class="pair">${card(p[0],{trump})}${p[1]?card(p[1],{trump,cls:'on'}):''}</span>`;
 /* Zwei Arten zu spielen, beide mit derselben Funktion game(P):
      #spiel/spiel  = Übungsspiel mit Karlo   (P = D, der Speicher des Spiels)
      #spiel/partie = normales Spiel ohne Hilfe (P = D.partie, mit P.real = true). Die Stufe wählt man unter #spiel/stufen */
-const LEVELS=[['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']], LEVEL_NAME={...Object.fromEntries(LEVELS),elo:'Mitwachsend'}, LEVEL_COLOR={leicht:'#7ddc9a',mittel:'#ffc93c',schwer:'#ff6f59',elo:'#b79cff'};   // elo: Zusatz-Stufe, bisher nur bei Schach
+const LEVELS=[['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']], LEVEL_NAME={anfang:'Sehr leicht',...Object.fromEntries(LEVELS),elo:'Mitwachsend'}, LEVEL_COLOR={anfang:'#6cb9e6',leicht:'#7ddc9a',mittel:'#ffc93c',schwer:'#ff6f59',elo:'#b79cff'};   // anfang und elo: Zusatz-Stufen, bisher nur bei Schach
 const roboCol=P=>P.real?LEVEL_COLOR[P.level]:undefined;                    // Plakette des Computers in der Farbe der Stufe
 const ROW=112;   // Höhe einer Station im Lernpfad (gleicher Wert in style.css)
 
@@ -22,19 +27,26 @@ function course(o){
   const href=i=>i<lessons.length?`#${id}/${lessons[i].id}`:`#${id}/spiel`;
 
   /* ---------- Übersicht ---------- */
+  // Lernpfad: Spielchips links und rechts, dazwischen eine gestrichelte Schlangenlinie. von = Nummer der ersten Station in lessons
+  const pfad=(ls,von,next)=>`<svg class="trail" viewBox="0 0 100 ${ls.length*ROW}" preserveAspectRatio="none" aria-hidden="true">${ls.slice(1).map((l,i)=>{
+          const y=i*ROW+ROW/2, a=i%2?86:14, b=100-a;return `<path class="${D.done[ls[i].id]?'done':''}" d="M${a} ${y}C${a} ${y+ROW*.75} ${b} ${y+ROW*.25} ${b} ${y+ROW}"/>`}).join('')}</svg>
+      <ol class="path">${ls.map((l,j)=>{const i=von+j;return `<li><a class="step ${D.done[l.id]?'done':i===next?'next':''}" href="${href(i)}">
+          <span class="chip-no"><span>${D.done[l.id]?'✓':l.zeichen||(l.nr??i+1)}</span></span><span class="g-txt"><b>${l.name}</b><span>${l.sub}</span></span>${i===next?`<span class="here">${karlo()}</span>`:''}</a></li>`}).join('')}</ol>`;
+  // In Etappen: auf- und zuklappbar, offen ist die, in der es weitergeht
+  const etappen=(next,spielKarte)=>o.etappen.map((e,k)=>{
+    const ls=lessons.filter(l=>l.etappe===k), von=lessons.indexOf(ls[0]), n=ls.filter(l=>D.done[l.id]).length;
+    return `<details class="card sc-etappe" name="etappe" ${lessons[next]?.etappe===k?'open':''}><summary><span class="g-txt"><b>${k+1}. ${e.name}</b><span>${e.text}</span></span><small>${n===ls.length?'✓ geschafft':`${n} von ${ls.length}`}</small></summary>
+      <div class="sc-weg">${pfad(ls,von,next)}</div></details>${e.spiel?spielKarte:''}`}).join('');
   function overview(){
     const next=lessons.findIndex(l=>!D.done[l.id]), n=lessons.filter(l=>D.done[l.id]).length;
+    const spielKarte=`<a class="card play-card" href="#${id}/spiel"><span class="g-txt"><b>${D.game?'Übungsspiel fortsetzen':o.spielName||'Übungsspiel mit Karlo'}</b>
+        <span>${D.played?`${D.played===1?'1 Spiel':D.played+' Spiele'} gespielt, ${o.score()}`:o.spielText||'Mit Coach, der dir jeden Schritt erklärt.'}</span></span><span class="go" aria-hidden="true">→</span></a>`;
     main.innerHTML=`<div class="hero-d"><div class="fan" aria-hidden="true">${o.hero}</div>
         <h2>${name}</h2><p>${o.intro}</p>
         ${next<0?'':`<a class="btn wide" href="${href(next)}">${n?'Weiterlernen':'Los geht’s'}</a>`}
-        <a class="btn wide ${next<0?'':'ghost'}" href="#${id}/${P.game?'partie':'stufen'}">${P.game?`Partie fortsetzen (${LEVEL_NAME[P.level]})`:next<0?'Spielen':'Ich kann’s schon: Spielen'}</a></div>
-      <!-- Lernpfad: Spielchips links und rechts, dazwischen eine gestrichelte Schlangenlinie -->
-      <div class="path-box"><svg class="trail" viewBox="0 0 100 ${lessons.length*ROW}" preserveAspectRatio="none" aria-hidden="true">${lessons.slice(1).map((l,i)=>{
-          const y=i*ROW+ROW/2, a=i%2?86:14, b=100-a;return `<path class="${D.done[lessons[i].id]?'done':''}" d="M${a} ${y}C${a} ${y+ROW*.75} ${b} ${y+ROW*.25} ${b} ${y+ROW}"/>`}).join('')}</svg>
-      <ol class="path">${lessons.map((l,i)=>`<li><a class="step ${D.done[l.id]?'done':i===next?'next':''}" href="${href(i)}">
-          <span class="chip-no"><span>${D.done[l.id]?'✓':i+1}</span></span><span class="g-txt"><b>${l.name}</b><span>${l.sub}</span></span>${i===next?`<span class="here">${karlo()}</span>`:''}</a></li>`).join('')}</ol></div>
-      <a class="card play-card" href="#${id}/spiel"><span class="g-txt"><b>${D.game?'Übungsspiel fortsetzen':'Übungsspiel mit Karlo'}</b>
-        <span>${D.played?`${D.played===1?'1 Spiel':D.played+' Spiele'} gespielt, ${o.score()}`:'Mit Coach, der dir jeden Schritt erklärt.'}</span></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="btn wide ${next<0?'':'ghost'}" href="#${id}/${P.game?'partie':'stufen'}">${P.game?`Partie fortsetzen (${LEVEL_NAME[P.level]})`:next<0?'Spielen':'Ich kann’s schon: Spielen'}</a></div>${o.vorPfad?o.vorPfad():''}
+      <div class="path-box">${o.etappen?etappen(next,spielKarte):pfad(lessons,0,next)}</div>
+      ${o.etappen?'':spielKarte}
       <button type="button" class="btn ghost wide" data-rules>Spickzettel: alle Regeln auf einen Blick</button>${o.zusatz?o.zusatz():''}`;
     main.querySelector('[data-rules]').onclick=o.rules;
     rise([main.firstElementChild,...main.querySelectorAll('.play-card,.btn.ghost')]);
@@ -50,8 +62,8 @@ function course(o){
     main.innerHTML=`<div class="hero-d"><h2>Spielen</h2><p>${o.frage||'Ohne Tipps und ohne Karlo. Wie stark soll der Computer sein?'}</p></div>
       ${o.farbe?`<label class="set-row farbe"><span>Deine Farbe</span><select id="pMe"><option value="w">Weiß</option><option value="b">Schwarz</option><option value="z">Zufall</option></select></label>`:''}
       ${o.zusatz?o.zusatz():''}
-      ${Object.keys(LEVEL_NAME).filter(v=>o.stufen[v]).map(v=>{const n=LEVEL_NAME[v], s=P.stats[v];return `<button type="button" class="card stufe" data-level="${v}"><span class="st-fig">${robo(false,false,LEVEL_COLOR[v],{leicht:'I',mittel:'II',schwer:'III'}[v]||'↗')}</span>
-        <span class="g-txt"><b>${n}</b><span>${typeof o.stufen[v]==='function'?o.stufen[v]():o.stufen[v]}</span><small>${s?`${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}`:'Noch nicht gespielt'}</small></span>${s&&s.w&&v!=='elo'?'<i class="st-star" role="img" aria-label="schon geschafft">★</i>':'<span class="go" aria-hidden="true">→</span>'}</button>`}).join('')}
+      ${Object.keys(LEVEL_NAME).filter(v=>o.stufen[v]).map((v,i)=>{const n=LEVEL_NAME[v], s=P.stats[v];return `<button type="button" class="card stufe" data-level="${v}"><span class="st-fig">${robo(false,false,LEVEL_COLOR[v],v==='elo'?'↗':['I','II','III','IV'][i])}</span>
+        <span class="g-txt"><b>${n}${o.empfohlen?.()===v?' <i class="sc-tipp">Empfohlen</i>':''}</b><span>${typeof o.stufen[v]==='function'?o.stufen[v]():o.stufen[v]}</span><small>${s?`${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}`:'Noch nicht gespielt'}</small></span>${s&&s.w&&v!=='elo'?'<i class="st-star" role="img" aria-label="schon geschafft">★</i>':'<span class="go" aria-hidden="true">→</span>'}</button>`}).join('')}
       ${o.fair?`<p class="hint">${o.fair}</p>`:''}`;
     if(o.farbe){$('pMe').value=P.me;$('pMe').onchange=e=>{P.me=e.target.value;save()}}
     const los=v=>{P.level=v;P.game=null;save();location.hash=`#${id}/partie`};
@@ -65,20 +77,22 @@ function course(o){
   }
 
   /* ---------- Eine Lektion ---------- */
-  function lesson(i){
-    const L=lessons[i];let at=0;
-    main.innerHTML=`<div class="l-head"><b>${i+1}. ${L.name}</b><span class="bar"><i></i></span></div><div class="card l-card" id="step"></div><div class="talk l-talk"><button type="button" class="buddy" aria-label="Karlo">${karlo()}</button><div class="fb" id="fb" aria-live="polite"></div></div>`;
+  // X = Übung statt Lektion: {name, steps, kopf(at), falsch(at), geloest(at), fertig({box,fb,talk})} (Schach: tägliche Kurzübung)
+  function lesson(i,X){
+    const L=X||lessons[i];let at=0;
+    main.innerHTML=`<div class="l-head"><b>${X?X.name:`${L.nr??i+1}. ${L.name}`}</b><span class="bar"><i></i></span></div><div class="card l-card" id="step"></div><div class="talk l-talk"><button type="button" class="buddy" aria-label="Karlo">${karlo()}</button><div class="fb" id="fb" aria-live="polite"></div></div>`;
     const box=$('step'), fb=$('fb'), talk=main.querySelector('.l-talk');
     const bar=n=>main.querySelector('.l-head i').style.transform=`scaleX(${n/L.steps.length})`;
-    const nextBtn=()=>`<button type="button" class="btn wide" data-next>${at<L.steps.length-1?'Weiter':'Lektion abschließen'}</button>`;
-    const say=(ok,txt,more)=>{fb.innerHTML=`<div class="bubble say ${ok?'good':'bad'}"><p>${txt}</p></div>${ok&&!more?nextBtn():''}`;
+    const nextBtn=()=>`<button type="button" class="btn wide" data-next>${at<L.steps.length-1?'Weiter':X?'Fertig':'Lektion abschließen'}</button>`;
+    // more: bei „richtig“ = es fehlt noch etwas, bei „falsch“ = nur ein Hinweis, zählt nicht als Fehler
+    const say=(ok,txt,more)=>{if(!ok&&!more)X?.falsch?.(at);fb.innerHTML=`<div class="bubble say ${ok?'good':'bad'}"><p>${txt}</p></div>${ok&&!more?nextBtn():''}`;
       mood(talk,ok?'cheer':'oops');pop(fb.firstChild);hopSmall(talk.querySelector('.karlo'),ok);
       if(ok&&!more){bar(at+1);fb.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})}};
-    const solve=txt=>{box.firstElementChild.classList.add('solved');say(true,txt)};
+    const solve=txt=>{X?.geloest?.(at);box.firstElementChild.classList.add('solved');say(true,txt)};
     const api={box,say,solve};
     const kind=s=>o.kinds&&Object.keys(o.kinds).find(k=>s[k]);
     function draw(){
-      const s=L.steps[at], t=s.trump??o.trump, k=kind(s);bar(at);
+      const s=L.steps[at], t=s.trump??o.trump, k=kind(s);bar(at);if(X?.kopf)main.querySelector('.l-head b').textContent=X.kopf(at);
       const cards=a=>a.map(c=>card(c,{trump:t})).join('');
       const table=(o.view?o.view(s):'')+(s.attack?`<div class="l-row"><span class="cap">Angriff</span>${card(s.attack,{trump:t})}</div>`:s.pairs?`<div class="l-row">${s.pairs.map(p=>pairHtml(p,t)).join('')}</div>`
         :s.table?`<div class="l-row"><span class="cap">${s.cap||'Auf dem Tisch'}</span>${cards(s.table)}</div>`:'');
@@ -123,12 +137,13 @@ function course(o){
     fb.onclick=e=>{
       if(!e.target.closest('[data-next]'))return;
       if(++at<L.steps.length){draw();scrollTo(0,0);return}
+      if(X)return X.fertig({box,fb,talk});
       D.done[L.id]=true;save();
       const last=i===lessons.length-1;
       main.querySelector('.l-head i').style.transform='none';
       box.innerHTML=`<div class="stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div><div class="big">${karlo('cheer')}</div><h2>${last?'Du kennst jetzt alle Regeln!':'Geschafft!'}</h2>
         <p>${last?'Zeit für dein erstes Spiel. Der Coach hilft dir bei jedem Zug.':`Als Nächstes: <b>${lessons[i+1].name}</b>`}</p>`;
-      fb.innerHTML=`<a class="btn wide" href="${href(i+1)}">${last?'Übungsspiel starten':'Nächste Lektion'}</a><a class="btn ghost wide" href="#${id}">Zur Übersicht</a>`;
+      fb.innerHTML=`<a class="btn wide" href="${href(i+1)}">${last?'Übungsspiel starten':lessons[i+1].seite?'Zum Mini-Spiel':'Nächste Lektion'}</a><a class="btn ghost wide" href="#${id}">Zur Übersicht</a>`;
       talk.classList.add('end');confetti(null,true);scrollTo(0,0);hop(box.querySelector('.karlo'));
       box.querySelectorAll('.stars i').forEach((el,n)=>anim(el,[{transform:'scale(0) rotate(-180deg)',opacity:0},{transform:'scale(1.5) rotate(12deg)',opacity:1,offset:.6},{}],600,350+n*200));
     };
@@ -141,8 +156,8 @@ function course(o){
       if(sub==='spiel')return o.game(D);
       if(sub==='partie')return o.game(P);
       if(sub==='stufen')return stufen();
-      if(o.seiten?.[sub])return o.seiten[sub]();                            // eigene Seite eines Spiels, z. B. #schach/elo
-      if(i>=0)return lesson(i);
+      if(o.seiten?.[sub])return o.seiten[sub](X=>lesson(-1,X));                            // eigene Seite eines Spiels, z. B. #schach/elo
+      if(i>=0)return lessons[i].seite?lessons[i].seite():lesson(i);
       overview();
     }};
 }
@@ -208,7 +223,7 @@ function coachNo(txt){
 const toolsHtml='<div class="g-tools"><button type="button" class="chip" data-act="rules">Regeln</button><button type="button" class="chip" data-act="opts" aria-label="Spiel-Einstellungen">⋯</button></div>';
 // Schluss-Seite einer Partie
 function endScreen(id,{pics,title,text,hint,win,extra=''},P){
-  const s=P&&P.real&&P.stats[P.level], mehr=s&&win&&{leicht:'Mittel',mittel:'Schwer'}[P.level];
+  const s=P&&P.real&&P.stats[P.level], mehr=s&&win&&{anfang:'Leicht',leicht:'Mittel',mittel:'Schwer'}[P.level];
   if(s)hint=P.level==='elo'?hint:mehr?`Zu leicht? Dann probier die Stufe <b>${mehr}</b>.`:win?'Du hast die höchste Stufe geschlagen. Respekt!':'';
   main.innerHTML=`<div class="card l-card end"><div class="big duo">${pics}</div><h2>${title}</h2><p>${text}</p>${s?`<p class="st-erg"><b>${LEVEL_NAME[P.level]}</b> ${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}</p>`:''}${extra}${hint?`<p class="hint">${hint}</p>`:''}</div>
     <button type="button" class="btn wide" data-act="again">Nochmal spielen</button>${s?`<a class="btn ghost wide" href="#${id}/stufen">Andere Stufe</a>`:''}<a class="btn ghost wide" href="#${id}">Zur Übersicht</a>`;

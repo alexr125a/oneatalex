@@ -7,11 +7,6 @@ const NAME={ziehen:'Ziehen',stehen:'Stehen',doppel:'Verdoppeln',teilen:'Teilen'}
 const plus=n=>(n>0?'+':n<0?'−':'')+betrag(Math.abs(n));
 // „Der Geber zeigt …“
 const zeigt=c=>{const w=B.wert(c);return w===11?'ein Ass':`eine ${w}`};
-// Rechnung zum Mitlesen: „10 + 6 = 16“. Zählt ein Ass 11, steht es dabei
-function rechnung(l){
-  const {n,weich}=B.zaehl(l);let elf=weich;
-  return l.map(c=>{const w=B.wert(c);if(w<11)return w;if(elf){elf=false;return 11}return 1}).join(' + ')+' = '+n;
-}
 const zahlTxt=l=>B.istBJ(l)?'BJ':B.zaehl(l).n;
 
 /* ---------- Kleiner Tisch für die Lektionen ----------
@@ -148,16 +143,19 @@ function rules(){
 /* ---------- Übungsspiel und normales Spiel ---------- */
 function game(P){                                     // P: siehe Kopf von lernen.js
   // busy: gerade fliegt etwas, Knöpfe tun nichts. chips: Zahl oben links (wartet beim Gewinn, bis die Chips angekommen sind)
-  let g=P.game=B.pruef(P.game), timer=null, alive=true, busy=false, note='', tip=null, fehler='', chips=0, fertig=false, lastHead='';
+  let g=P.game=B.pruef(P.game), timer=null, alive=true, busy=false, note='', tip=null, fehler='', chips=0, fertig=false, lastHead='', rede=['',''], gezeigt=0, eil=null;
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
-  // Knöpfe sperren, bis die Bewegung vorbei ist (auch ohne Animation kurz, gegen Doppeltipper)
-  const sperre=(ms,fn)=>{busy=true;later(()=>{busy=false;fn()},calm.matches?Math.min(ms,320):ms)};
+  // Knöpfe sperren, bis die Bewegung vorbei ist (auch ohne Animation kurz, gegen Doppeltipper). kurz = Antippen überspringt den Rest (eil)
+  const sperre=(ms,fn,kurz)=>{
+    const los=()=>{busy=false;eil=null;fn()};
+    busy=true;eil=kurz?()=>{clearTimeout(timer);leer();los()}:null;later(los,calm.matches?Math.min(ms,320):ms);
+  };
   const haben=()=>g.phase==='setzen'?g.chips-B.summe(g.bet):g.chips;
   const offen=()=>g.schuh[g.geber[0]];
   const setzt=()=>B.summe(g.bet);
 
   function start(){
-    clearTimeout(timer);
+    clearTimeout(timer);eil=null;
     g=P.game=B.neu(B.TISCH[P.real?P.level:'uebung']);save();
     busy=fertig=false;note=fehler='';tip=null;lastHead='';chips=haben();draw(true);
   }
@@ -180,7 +178,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       return ['Wie viel setzt du?',g.runde>1&&s?'Dein letzter Einsatz liegt schon da. Du kannst ihn ändern oder gleich austeilen lassen.':'Tipp auf die Chips, dann auf „Austeilen“. Zum Üben reichen 50 völlig.'];
     }
     if(g.phase==='ende')return ergebnis();
-    if(g.phase==='geber')return busy&&!g.offen&&B.istBJ(B.hand(g,0))&&g.hands.length===1?['Blackjack!','Mal sehen, was der Geber hat.']:['Der Geber ist dran',g.offen?'Bis 16 muss er ziehen, ab 17 muss er stehen.':'Er deckt seine zweite Karte auf.'];
+    if(g.phase==='geber')return !g.offen&&B.natur(g,g.hands[0])?['Blackjack!','Mal sehen, was der Geber hat.']:['Der Geber ist dran',g.offen?'Bis 16 muss er ziehen, ab 17 muss er stehen.':'Er deckt seine zweite Karte auf.'];
     const l=B.hand(g), {n,weich}=B.zaehl(l), d=B.darf(g), viele=g.hands.length>1;
     const kopf=`${viele?`Hand ${g.akt+1} von ${g.hands.length}: `:'Du hast '}${weich?'weiche ':''}${n}`;
     if(P.real)return [kopf,`Der Geber zeigt ${zeigt(offen())}.`];
@@ -198,22 +196,24 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Jede Karte bekommt ihre Nummer im Schuh als Kennung, denn „Herz 7“ gibt es sechsmal
   const karte=i=>card(g.schuh[i]).replace(/data-id="[^"]*"/,`data-id="k${i}"`);
   const blatt=(k,mehr='')=>`<span class="bj-reihe" style="--k:${k.length+(mehr?1:0)}">${k.map(karte).join('')}${mehr}</span>`;
+  // Leuchten der Zahl: ab 17 schwach, bei 21 voll
+  const glut=n=>n>16&&n<22?(n-16)/5:0;
   const ERG={ueber:'Überkauft',blackjack:'Gewonnen',verloren:'Verloren',gewonnen:'Gewonnen',gleich:'Gleichstand'};
   function handHtml(h,i){
     const l=B.karten(g,h.k), {n}=B.zaehl(l), dran=g.phase==='spielen'&&i===g.akt, eng=g.hands.length>2;
     const fuss=h.erg?`<span class="bj-erg ${h.erg.plus>0?'bj-plus':h.erg.plus<0?'bj-minus':''}">${eng?'':ERG[h.erg.art]+' '}<b>${h.erg.plus?plus(h.erg.plus):eng?'±0':''}</b></span>`:`<span class="bj-geld">${stapel(h.bet,4)}<b>${betrag(h.bet)}</b></span>`;
-    return `<div class="bj-hand ${dran&&g.hands.length>1?'bj-dran':''} ${g.phase==='spielen'&&!dran?'bj-ruht':''}" role="group" aria-label="Deine Hand${g.hands.length>1?' '+(i+1):''}: ${n}${h.erg?', '+ERG[h.erg.art]:''}">${blatt(h.k)}<b class="bj-zahl ${n>21?'bj-zu':''}">${B.natur(g,h)?'Blackjack':n}</b><span class="bj-fuss">${fuss}</span></div>`;
+    return `<div class="bj-hand ${dran&&g.hands.length>1?'bj-dran':''} ${g.phase==='spielen'&&!dran?'bj-ruht':''} ${h.dop&&g.hands.length<2?'bj-quer':''} ${n>21?'bj-aus':h.erg?.art==='verloren'?'bj-verl':''}" role="group" aria-label="Deine Hand${g.hands.length>1?' '+(i+1):''}: ${n}${h.erg?', '+ERG[h.erg.art]:''}">${blatt(h.k)}<b class="bj-zahl ${n>21?'bj-zu':B.natur(g,h)?'bj-nat':''}" style="--g:${glut(n)}">${B.natur(g,h)?'Blackjack':n}</b><span class="bj-fuss">${fuss}</span></div>`;
   }
   function tisch(){
     const G=B.karten(g,g.geber), s=setzt(), n=g.offen?B.zaehl(G).n:G.length?B.wert(G[0]):0;
-    const satz=g.phase==='setzen'?'Blackjack zahlt 3 zu 2':g.phase==='ende'&&n>21?`Der Geber hat sich mit ${n} überkauft`:'Der Geber zieht bis 16, steht ab 17';
+    const satz=g.phase==='ende'&&g.serie>2&&B.bilanz(g)>0?`${g.serie} Siege in Folge`:g.phase==='setzen'?'Blackjack zahlt 3 zu 2':g.phase==='ende'&&n>21?`Der Geber hat sich mit ${n} überkauft`:'Der Geber zieht bis 16, steht ab 17';
     return `<div class="ca-tisch bj-tisch ${P.real?'bj-real':''}" data-phase="${g.phase}">
       <div class="bj-geber"><span class="bj-wer">${robo(g.phase==='geber',false,roboCol(P)||'#e9b949','G')}<small>Geber</small></span>
-        <div class="bj-oben" role="group" aria-label="Karten vom Geber${n?': '+n:''}">${G.length?`${g.offen?blatt(g.geber):blatt(g.geber.slice(0,1),back())}<b class="bj-zahl ${n>21?'bj-zu':''}">${g.offen&&B.istBJ(G)?'Blackjack':n}</b>`:''}</div>
-        <span class="bj-schuh" aria-hidden="true">${back()}<small>${g.schuh.length-g.pos}</small></span></div>
+        <div class="bj-oben ${n>21?'bj-aus':''}" role="group" aria-label="Karten vom Geber${n?': '+n:''}">${G.length?`${g.offen?blatt(g.geber):blatt(g.geber.slice(0,1),back())}<b class="bj-zahl ${n>21?'bj-zu':''}">${g.offen&&B.istBJ(G)?'Blackjack':n}</b>`:''}</div>
+        <span class="bj-schuh" aria-hidden="true"><span class="bj-kiste">${back()}<i></i></span><small>${g.schuh.length-g.pos}</small></span></div>
       <p class="bj-satz">${satz}</p>
       ${g.hands.length?`<div class="bj-haende" data-n="${g.hands.length}" style="--sp:${g.hands.map((_,i)=>g.hands.length>2&&g.phase==='spielen'&&i===g.akt?'1.5fr':'1fr').join(' ')}">${g.hands.map(handHtml).join('')}</div>`
-        :`<div class="bj-kreis" role="img" aria-label="Dein Einsatz: ${betrag(s)}">${s?`${stapel(s)}<b>${betrag(s)}</b>`:'<span>Einsatz</span>'}</div>`}</div>`;
+        :`<div class="bj-kreis ${s>=g.R.min?'bj-da':''}" role="img" aria-label="Dein Einsatz: ${betrag(s)}">${s?`${stapel(s)}<b>${betrag(s)}</b>`:'<span>Einsatz</span>'}</div>`}</div>`;
   }
   function knoepfe(){
     if(g.phase==='setzen')return `<div class="bj-chips">${B.WAHL.filter(w=>w*10>=g.R.min&&w<=g.R.max).map(w=>`<button type="button" class="bj-chip" data-chip="${w}" aria-label="${w} Chips dazulegen">${chip(w)}</button>`).join('')}</div>
@@ -226,10 +226,12 @@ function game(P){                                     // P: siehe Kopf von lerne
     const r=`Runde ${g.runde}${g.R.runden?` von ${g.R.runden}`:''}`;
     return `<div class="bj-kasse" role="img" aria-label="Du hast ${betrag(chips)} Chips. ${g.R.ziel?`Ziel ${betrag(g.R.ziel)}. `:''}${r}"><span class="bj-vorrat">${stapel(Math.max(5,chips),5)}</span><span class="bj-stand"><b>${betrag(chips)}</b><small>${g.R.ziel?`Ziel ${betrag(g.R.ziel)} · `:''}${r}</small></span></div>`;
   }
-  /* takt: nach dem Austeilen kommen die Karten nacheinander. Rückgabe: wann die letzte Karte liegt (Millisekunden) */
-  function draw(first){
-    const alt=first?new Map():spots(main), loch=first?null:main.querySelector('.bj-geber .bj-reihe .back'), lochOrt=loch&&kasten(loch);
-    const zahlen=first?[]:[...main.querySelectorAll('.bj-tisch .bj-zahl')].map(e=>e.textContent), my=g.phase!=='geber', [head,txt]=coach();
+  /* first = alles neu aufbauen, ohne Bewegung. still = Text der Sprechblase bleibt noch stehen, damit er die Karte nicht verrät, bevor sie liegt.
+     Rückgabe: wann die letzte Karte liegt (Millisekunden) */
+  function draw(first,still){
+    const alt=first?new Map():spots(main), loch=!first&&main.querySelector('.bj-geber .bj-reihe .back'), vorher=first?0:main.querySelectorAll('.bj-hand').length, my=g.phase!=='geber';
+    if(!still)rede=coach();
+    const [head,txt]=rede;
     const html=`<div class="g-top">${kasse()}${P.real?toolsHtml:toolsHtml.replace('<div class="g-tools">',`<div class="g-tools"><button type="button" class="chip" data-act="tip" ${g.phase==='spielen'?'':'disabled'}>💡 Tipp</button>`)}</div>
       ${tisch()}
       ${coachHtml({real:P.real&&P.level,mine:my,tip:tip?.txt,note:P.real?'':note,head,txt:(P.help||P.real||g.phase==='ende')&&(P.real||!note)?txt:''})}
@@ -237,53 +239,172 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(first||!main.querySelector('.bj-tisch'))main.innerHTML=html;else umbau(html);
     // Karten: was schon lag, gleitet weiter. Neue kommen verdeckt aus dem Schuh und drehen sich im Flug um
     let t=0;
-    if(!first){
-      const schuh=kasten(main.querySelector('.bj-schuh .pc')), G=[...main.querySelectorAll('.bj-geber .bj-reihe .pc')], H=[...main.querySelectorAll('.bj-hand')].map(h=>[...h.querySelectorAll('.pc')]);
+    if(!first&&!calm.matches){
+      const box=main.querySelectorAll('.bj-hand'), H=[...box].map(h=>[...h.querySelectorAll('.pc')]), G=[...main.querySelectorAll('.bj-geber .bj-reihe .pc')], neu=[], liegt=new Map();
       const folge=alt.size||!H.length?[...H.flat(),...G]:[H[0][0],G[0],H[0][1],G[1]];                             // Austeilen: reihum
+      if(vorher&&H.length>vorher)t=160;                                                                          // Teilen: erst rücken die Hände auseinander
       for(const el of folge){
-        const o=alt.get(el.dataset.id);
-        if(o){flyFrom(el,o);continue}
-        if(el.classList.contains('back')){if(!loch){flyFrom(el,schuh,{ms:420,delay:t,lift:6});t+=230}continue}
-        if(lochOrt&&el===G[1]){flyFrom(el,lochOrt,{flip:true,ms:560});t+=430;continue}
-        flyFrom(el,schuh,{flip:true,ms:460,delay:t});t+=230;
+        const o=alt.get(el.dataset.id), zu=el.classList.contains('back');
+        if(o)flyFrom(el,o);
+        else if(zu&&loch)continue;
+        else if(loch&&el===G[1]){umdrehen(el);liegt.set(el,300);t+=430}
+        else{neu.push([el,t,zu]);if(!zu)liegt.set(el,t+FLUG*.55);t+=TAKT}
       }
-      if(t)t+=230;
-      main.querySelectorAll('.bj-tisch .bj-zahl').forEach((e,i)=>{if(t&&e.textContent!==zahlen[i])anim(e,[{opacity:0},{opacity:0,offset:.75},{opacity:1}],t+80)});
+      if(t)t+=FLUG-TAKT;
+      geben(neu);
+      // Zahlen laufen erst hoch, wenn die Karte liegt. Danach kommt, was die Hand wert ist
+      punkte(G,main.querySelector('.bj-oben'),liegt);
+      H.forEach((k,i)=>{
+        const wann=punkte(k,box[i],liegt), n=B.zaehl(B.hand(g,i)).n;
+        if(wann&&n===21)B.natur(g,g.hands[i])?jubel(box[i],k,wann):zGlanz(k,wann+80);
+      });
+      if(gezeigt!==chips)rollen(main.querySelector('.bj-stand b'),gezeigt,[[0,chips,chips>gezeigt?480:260]],(el,n)=>{el.textContent=betrag(n)});
     }
+    gezeigt=chips;
     if(head!==lastHead){pop(main.querySelector('.coach .bubble'));lastHead=head}
     if(tip)hopSmall(main.querySelector('.karlo'),true);
     return t;
   }
 
-  /* ---------- Fliegende Chips ---------- */
-  // was = HTML (Chip oder Stapel), von / zu = Elemente. Der Flieger heißt „zug“, damit umbau() ihn in Ruhe lässt. Er räumt sich selbst weg
-  function flieg(was,von,zu,{ms=420,delay=0}={}){
-    if(calm.matches||!von||!zu)return;
-    const m=kasten(main), a=kasten(von), z=kasten(zu), f=document.createElement('span');
-    f.className='bj-flug zug';f.setAttribute('aria-hidden','true');f.innerHTML=was;main.append(f);
-    const w=f.offsetWidth/2, h=f.offsetHeight/2, x=r=>r.left+r.width/2-m.left-w, y=r=>r.top+r.height/2-m.top-h;
-    f.animate([{offset:0,opacity:1,transform:`translate(${x(a)}px,${y(a)}px)`},{offset:.55,transform:`translate(${(x(a)+x(z)*1.2)/2.2}px,${(y(a)+y(z)*1.2)/2.2-16}px) scale(1.12)`},{offset:.92,opacity:1},{offset:1,opacity:0,transform:`translate(${x(z)}px,${y(z)}px)`}],
-      {duration:ms,delay,easing:'cubic-bezier(.4,0,.2,1)',fill:'both'}).onfinish=()=>f.remove();
+  /* ---------- Effekte ----------
+     Alles, was nur kurz da ist, hat die Klassen „zug“ (umbau() lässt es in Ruhe) und „bj-fx“ (leer() räumt es weg).
+     Lichtstreif, Licht dahinter, Funken und Schriftzug sind für alle Spiele gleich und stehen in zauber.js (Klasse „z-fx“).
+     Der fertige Zustand steht immer schon in der Anzeige, die Effekte führen nur dorthin: Bricht einer ab, stimmt trotzdem alles */
+  const FLUG=480, TAKT=220;                                                  // so lange fliegt eine Karte, so viel später kommt die nächste
+  const fx=(cls,html='')=>{const e=document.createElement('span');e.className=`zug bj-fx ${cls}`;e.setAttribute('aria-hidden','true');e.innerHTML=html;return e};
+  const laeufe=new Set();                                                    // Zahlen, die gerade laufen
+  function leer(){
+    zLeer();main.querySelectorAll('.bj-fx').forEach(e=>e.remove());
+    laeufe.forEach(fn=>fn());
+    main.getAnimations({subtree:true}).forEach(a=>{if(a.effect.getComputedTiming().endTime<1e6)a.finish()});     // Dauer-Bewegungen wie Karlo laufen weiter
   }
-  const vorrat=()=>main.querySelector('.bj-vorrat'), geberEl=()=>main.querySelector('.bj-wer .robo'), fuss=i=>main.querySelectorAll('.bj-fuss')[i];
+  // Zahl laufen lassen: stufen = [[ab wann, Ziel, Dauer], …], zeig(el, zahl) schreibt sie hin. Ändert umbau() die Zahl, ist sie schon richtig und der Lauf hört auf
+  function rollen(el,von,stufen,zeig){
+    if(calm.matches||!el)return;
+    const ende=[el.textContent,el.className,el.getAttribute('style')||''], t0=performance.now();let ist=ende[0];
+    const fertig=()=>{laeufe.delete(fertig);if(el.textContent===ist)[el.textContent,el.className,el.style.cssText]=ende};
+    const bild=()=>{
+      if(!laeufe.has(fertig))return;
+      if(!alive||!el.isConnected||el.textContent!==ist)return void laeufe.delete(fertig);
+      const t=performance.now()-t0;let n=von;
+      if(t>=stufen.at(-1)[0]+stufen.at(-1)[2])return fertig();
+      for(const [ab,ziel,ms] of stufen)if(t>ab)n=Math.round(n+(ziel-n)*(1-(1-Math.min(1,(t-ab)/ms))**2));
+      zeig(el,n);ist=el.textContent;requestAnimationFrame(bild);
+    };
+    laeufe.add(fertig);requestAnimationFrame(bild);
+  }
+  // Punktzahl einer Hand mitlaufen lassen (liegt = Karte → wann sie liegt). Überkauft: Karten kippen und werden dunkel
+  function punkte(karten,box,liegt){
+    const neu=karten.filter(k=>liegt.has(k)).sort((a,b)=>liegt.get(a)-liegt.get(b));if(!neu.length)return;
+    const c=k=>g.schuh[k.dataset.id.slice(1)], l=karten.filter(k=>k.dataset.id&&!liegt.has(k)).map(c), von=B.zaehl(l).n, el=box.querySelector('.bj-zahl');
+    const stufen=neu.map(k=>[liegt.get(k),B.zaehl((l.push(c(k)),l)).n,150]), [wann,n]=stufen.at(-1), oben=box.matches('.bj-oben');
+    rollen(el,von,stufen,(e,n)=>{e.textContent=n;e.className=`bj-zahl ${n>21?'bj-zu':''}`;if(!oben)e.style.setProperty('--g',glut(n))});
+    if(!von)anim(el,[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],240,stufen[0][0]);
+    if(n>21){
+      dunkel(karten,wann);
+      box.querySelector('.bj-reihe').animate(['none','translateX(-5px)','translateX(4px)','translateX(-2px)','none'].map(transform=>({transform})),{duration:340,delay:wann});
+      karten.forEach((k,i)=>k.animate([{transform:'none'},{transform:`rotate(${i%2?5:-5}deg) translateY(5px)`,offset:.4},{transform:'none'}],{duration:560,delay:wann,easing:'ease-in-out',composite:'add'}));
+    }
+    return wann;
+  }
+  const dunkel=(karten,wann)=>calm.matches||karten.forEach(k=>k.animate([{opacity:0},{opacity:1}],{duration:320,delay:wann,fill:'backwards',pseudoElement:'::after'}));
+  // Lage einer Karte im Raum: Versatz, Drehung auf dem Tisch, Umdrehen (180 = Rückseite), Größe
+  const lage=(x,y,dreh,um,s)=>`translate(${x}px,${y}px) perspective(600px) rotate(${dreh}deg) rotateY(${um}deg) scale(${s})`;
+  // Rückseite, die auf der Karte liegt, solange sie verdeckt ist. ab / bis = Teil der Bewegung, in dem man sie sieht
+  function ruecken(el,ab,bis,o){
+    const b=document.createElement('span');b.className='cover';el.append(b);
+    b.animate(ab?[{opacity:0},{opacity:0,offset:ab},{opacity:1,offset:ab+.001},{opacity:1}]:[{opacity:1},{opacity:1,offset:bis},{opacity:0,offset:bis+.001},{opacity:0}],{...o,fill:'both'}).onfinish=()=>ab||b.remove();
+  }
+  // Karten aus dem Schuh geben: l = [[Karte, wann, bleibt verdeckt], …]. Erst alles messen, dann bewegen
+  function geben(l){
+    if(!l.length)return;
+    const m=kasten(main), q=kasten(main.querySelector('.bj-schuh .pc')), x=q.left+q.width/2-m.left, y=q.top+q.height/2-m.top, breit=main.querySelector('.bj-schuh .pc').offsetWidth, orte=l.map(([el])=>mitteVon(el));
+    l.forEach(([el,delay,zu],i)=>{
+      const z=orte[i], dx=x-z.x, dy=y-z.y, s=breit/z.w, um=zu?0:180, q=el.matches('.bj-quer .pc:last-child')?90:0, o={duration:FLUG,delay,easing:'cubic-bezier(.35,.1,.45,1)'};
+      el._flug=el.animate([{offset:0,opacity:0,zIndex:5,transform:lage(dx,dy,14,um,s)},{offset:.1,opacity:1},{offset:.35,zIndex:5,transform:lage(dx*.55,dy*.55-6,q*.4-13,um,(1+s)/2+.1)},{offset:.72,zIndex:5,transform:lage(0,0,q+5,0,1.06)},{offset:1,transform:lage(0,0,q,0,1)}],{...o,fill:'backwards'});
+      if(um)ruecken(el,0,.535,o);
+    });
+    main.querySelector('.bj-kiste .pc').animate([{transform:'translateY(-10px)'},{transform:'none'}],{duration:TAKT,iterations:l.length,delay:l[0][1]+60,easing:'ease-out'});   // die nächste Karte rutscht im Schuh nach
+  }
+  // Verdeckte Karte vom Geber umdrehen
+  function umdrehen(el){
+    const o={duration:560,easing:'ease-in-out'};
+    el._flug=el.animate([{zIndex:5,transform:lage(0,0,0,180,1)},{zIndex:5,transform:lage(0,-9,-3,90,1.14)},{zIndex:5,transform:lage(0,0,0,0,1)}],{...o,fill:'backwards'});
+    ruecken(el,0,.5,o);
+  }
+  // Der Geber hebt die Ecke seiner verdeckten Karte an und schaut nach
+  const lugen=()=>anim(main.querySelector('.bj-oben .back'),[{transform:'none'},{transform:'perspective(260px) translateY(-8px) rotate(-4deg) rotateX(34deg) scale(1.04)',offset:.35},{transform:'perspective(260px) translateY(-8px) rotate(-4deg) rotateX(34deg) scale(1.04)',offset:.65},{transform:'none'}],560);
+  // Goldener Schriftzug auf Höhe des Satzes in der Tischmitte
+  function ruf(text,wann=0,ms){const T=main.querySelector('.bj-tisch'), s=T.querySelector('.bj-satz');zRuf(T,text,wann,ms,s.offsetTop+s.offsetHeight/2)}
+  // Blackjack: Licht hinter den Karten, sie heben sich, dazu Glanz, Funken und Schriftzug
+  function jubel(box,karten,wann){
+    const T=main.querySelector('.bj-tisch'), reihe=box.querySelector('.bj-reihe'), r=reihe.getBoundingClientRect(), b=r.height*1.3;
+    zSchein(T,{getBoundingClientRect:()=>({left:r.left+(r.width-b)/2,top:r.top,width:b,height:r.height})},wann);      // die Reihe ist so breit wie der Tisch, das Licht soll nur hinter den zwei Karten sein
+    karten.forEach((k,i)=>k.animate([{transform:'none'},{transform:`translateY(-9px) rotate(${i?4:-4}deg) scale(1.07)`,offset:.3},{transform:`translateY(-9px) rotate(${i?4:-4}deg) scale(1.07)`,offset:.7},{transform:'none'}],{duration:1150,delay:wann+i*60,easing:'ease-in-out',composite:'add'}));
+    zGlanz(karten,wann+260);zFunken(T,reihe,18,wann+80);ruf('Blackjack',wann+60);
+  }
+
+  /* ---------- Fliegende Chips ----------
+     was = HTML (Chip oder Stapel), weg = [[Ort, wann, x, y], …]: Element oder gemerkter kasten(), Zeit in ms und Versatz. Steht zweimal derselbe Ort da, wartet der Chip dort.
+     passt = der Chip wird unterwegs so breit wie sein Ziel (für den Stapel im Kreis oder unter den Karten).
+     Zwischen zwei Orten fliegt er im Bogen (hoch). Alle Flieger werden erst eingehängt und gemessen, dann zusammen gestartet */
+  let flieger=null;
+  const ort=x=>x instanceof Element?kasten(x):x;
+  function flieg(was,weg,{hoch=16,weich=true,passt=false}={}){
+    if(calm.matches||weg.some(w=>!w[0]))return;
+    if(!flieger){flieger=[];queueMicrotask(abflug)}
+    flieger.push({e:fx('bj-flug',was),weg:weg.map(([o,...r])=>[ort(o),...r]),hoch,weich,passt});
+  }
+  function abflug(){
+    const l=flieger;flieger=null;if(!alive)return;
+    main.append(...l.map(f=>f.e));
+    const m=kasten(main);
+    for(const f of l){f.w=f.e.offsetWidth/2;f.h=f.e.offsetHeight/2}
+    for(const {e,weg,hoch,weich,passt,w,h} of l){
+      const t0=weg[0][1], ms=weg.at(-1)[1]-t0, P=weg.map(([r,t,x=0,y=0])=>({x:r.left+r.width/2-m.left-w+x,y:r.top+r.height/2-m.top-h+y,o:(t-t0)/ms,s:passt?r.width/w/2:1})), kf=[];
+      P.forEach((p,i)=>{
+        const n=P[i+1], fern=n&&Math.hypot(n.x-p.x,n.y-p.y)>2;
+        kf.push({offset:p.o,opacity:n||!weich?1:0,transform:`translate(${p.x}px,${p.y}px) scale(${p.s})`,easing:'cubic-bezier(.45,0,.75,.65)'});
+        if(fern)kf.push({offset:(p.o+n.o)/2,opacity:1,transform:`translate(${(p.x+n.x)/2}px,${(p.y+n.y)/2-hoch}px) scale(${(p.s+n.s)/2+.12})`,easing:'cubic-bezier(.25,.35,.4,1)'});
+      });
+      if(weich)kf.splice(-1,0,{offset:1-.12*(1-P.at(-2).o),opacity:1});
+      e.animate(kf,{duration:ms,delay:t0,fill:'forwards'}).onfinish=()=>e.remove();
+    }
+  }
+  // Betrag in einzelne Chips zerlegen, große zuerst
+  const teile=(n,max=5)=>{const l=[];for(const [w] of CHIP_ART)while(n>=w&&l.length<max){l.push(w);n-=w}return l};
+  // Einsatz Chip für Chip auf den Tisch legen. ziel = der echte Stapel dort, er erscheint (mit dem, was in mit steht) erst, wenn die Chips angekommen sind
+  function einsatz(n,von,ziel,mit=ziel){
+    const l=teile(n,4), z=calm.matches?0:kasten(ziel), y=z&&z.width*.14, tief=z&&z.height/2-z.width*.31;
+    l.forEach((w,k)=>flieg(stapel(w),[[von,k*45],[z,340+k*45,0,tief-k*y]],{weich:false,passt:true}));
+    anim(mit,[{opacity:0},{opacity:0,offset:.98},{opacity:1}],340+l.length*45);
+  }
+  const vorrat=()=>main.querySelector('.bj-vorrat'), geberEl=()=>main.querySelector('.bj-wer .robo'), fuss=i=>main.querySelectorAll('.bj-fuss')[i], stoss=i=>fuss(i).querySelector('.ca-stapel');
+  const huepf=(el,wann)=>el&&anim(el,[{transform:'none'},{transform:'translateY(-5px)',offset:.35},{transform:'none'}],280,wann);
 
   /* ---------- Ablauf ---------- */
   function lege(w,el){
     const max=B.hoechst(g);
     if(setzt()+w>max)return shake(el),coachNo(g.chips<g.R.max?`So viele Chips hast du nicht. Du kannst höchstens ${betrag(max)} setzen.`:`Mehr als ${betrag(max)} sind an diesem Tisch nicht erlaubt.`);
-    g.bet.push(w);save();chips=haben();draw();
-    flieg(chip(w),el,main.querySelector('.bj-kreis'),{ms:320});
+    const alt=setzt();g.bet.push(w);save();chips=haben();draw();
+    // Der Chip fliegt in den Kreis, erst dann wächst der Stapel
+    const kreis=main.querySelector('.bj-kreis');
+    flieg(chip(w),[[el,0],[kreis,300]],{hoch:26});
+    huepf(kreis.querySelector('.ca-stapel'),270);anim(kreis.querySelector('i:last-child'),[{opacity:0},{opacity:0,offset:.98},{opacity:1}],280);
+    rollen(kreis.querySelector('b'),alt,[[270,setzt(),180]],(e,n)=>{e.textContent=betrag(n)});
   }
   function zurueck(){
     if(!g.bet.length)return;
     const w=g.bet.pop(), kreis=main.querySelector('.bj-kreis');save();
-    flieg(chip(w),kreis,main.querySelector(`[data-chip="${w}"]`)||vorrat(),{ms:300});chips=haben();draw();
+    flieg(chip(w),[[kreis,0],[main.querySelector(`[data-chip="${w}"]`)||vorrat(),300]]);chips=haben();draw();
   }
   function austeilen(){
     if(!B.einsatzOk(g))return coachNo(`Leg zuerst mindestens ${betrag(g.R.min)} Chips in den Kreis.`);
     if(!B.austeilen(g))return;
-    note=fehler='';tip=null;g.rund={gut:0,schlecht:0};save();chips=haben();
-    sperre(Math.max(350,draw()),weiter);
+    note=fehler='';tip=null;g.rund={gut:0,schlecht:0};save();chips=haben();leer();rede=['Viel Glück!','Die Karten kommen.'];
+    const kreis=kasten(main.querySelector('.bj-kreis .ca-stapel')), t=draw(false,true);
+    einsatz(g.hands[0].bet,kreis,stoss(0),fuss(0));
+    sperre(Math.max(350,t),()=>{weiter();if(g.phase==='spielen'&&B.wert(offen())>9)lugen()});      // Ass oder Zehn: Er hat nachgesehen
   }
   function ziehe(z){
     if(!B.darf(g)[z])return;
@@ -291,47 +412,69 @@ function game(P){                                     // P: siehe Kopf von lerne
       const u=urteil(z);note=P.help?u.txt:'';if(!u.gut)fehler=note;g.rund=g.rund||{gut:0,schlecht:0};g.rund[u.gut?'gut':'schlecht']++;
       if(!tip){g.alle++;if(u.gut)g.gut++}                                       // mit Tipp zählt der Zug nicht für die Auswertung
     }
-    const i=g.akt;tip=null;B.zug(g,z);save();chips=haben();
-    const t=draw();
-    if(z==='doppel')flieg(stapel(g.hands[i].bet/2,4),vorrat(),fuss(i));
-    if(z==='teilen')flieg(stapel(g.hands[i].bet,4),vorrat(),fuss(i+1));
+    const i=g.akt;tip=null;B.zug(g,z);save();chips=haben();leer();
+    const t=draw(false,z!=='stehen'), h=g.hands[i];
+    if(z==='doppel'){
+      einsatz(h.bet/2,vorrat(),stoss(i));
+      rollen(fuss(i).querySelector('b'),h.bet/2,[[340,h.bet,200]],(e,n)=>{e.textContent=betrag(n)});
+    }
+    if(z==='teilen')einsatz(h.bet,vorrat(),stoss(i+1),fuss(i+1));
     sperre(Math.max(350,t),weiter);
   }
   // Wie geht es nach einer Bewegung weiter?
   function weiter(){
     if(g.phase==='spielen'){draw();return}
-    if(g.phase==='geber'){draw();sperre(g.offen?650:550,geberSchritt)}
+    if(g.phase!=='geber')return;
+    draw();
+    const n=g.hands.length===1&&B.zaehl(B.hand(g,0)).n;
+    if(B.natur(g,g.hands[0]))return sperre(900,geberSchritt,true);            // Blackjack auskosten
+    if(Math.abs(B.wert(offen())+10-n)<2)lugen();                              // Hat er drunter eine 10, wird es knapp: kurz spannend machen
+    sperre(550,geberSchritt);
   }
   function geberSchritt(){
-    const vorher=g.chips, was=B.geber(g);
+    const was=B.geber(g), vorher=chips;
     if(was!=='ende'){save();const t=draw();sperre(Math.max(500,t),()=>sperre(350,geberSchritt));return}
-    // Abrechnung: zuerst speichern, dann in Ruhe zeigen
-    const gut=g.alle?g.gut/g.alle:0;
+    // Abrechnung: zuerst speichern, dann in Ruhe zeigen. serie = gewonnene Runden hintereinander, Gleichstand unterbricht sie nicht
+    const n=B.bilanz(g), gut=g.alle?g.gut/g.alle:0;
+    g.serie=n>0?(g.serie||0)+1:n<0?0:g.serie||0;
     if(g.over){
       if(!P.real){D.gut+=g.gut;D.alle+=g.alle}
       zaehle(P,P.real?g.over==='ziel'?1:-1:g.alle&&gut>=.8?1:-1);
     }else save();
-    const stapelOrte=g.hands.map((_,i)=>main.querySelectorAll('.bj-geld .ca-stapel')[i]).map(e=>e&&kasten(e));
     chips=vorher;note=fehler;draw();                                          // ein Fehler bleibt mit Begründung stehen, sonst steht da, warum die Runde so ausging
-    let ms=350;
+    const haende=main.querySelectorAll('.bj-hand'), G=ort(geberEl()), V=ort(vorrat());let ms=350;
     g.hands.forEach((h,i)=>{
-      const p=h.erg.plus, f=fuss(i);
-      if(p<0)flieg(stapel(h.bet,4),f,geberEl(),{ms:520,delay:i*90});
-      else{if(p>0)flieg(stapel(p,5),geberEl(),f,{ms:460,delay:i*90});flieg(stapel(h.bet+p,6),f,vorrat(),{ms:520,delay:i*90+(p>0?480:0)});ms=Math.max(ms,i*90+(p>0?1000:520))}
+      const p=h.erg.plus, f=ort(fuss(i)), d=i*90, seite=p>0?Math.min(17,f.width/5):0;
+      // Verloren: Der Geber zieht den Einsatz ein. Gewonnen: Er schiebt den Gewinn daneben, dann kommt alles zu dir. Gleichstand: Der Einsatz gleitet zurück
+      teile(h.bet,4).forEach((w,k)=>flieg(stapel(w),p<0?[[f,d+k*35,0,-k*4],[G,d+430+k*35]]:p>0?[[f,0,-seite,-k*4],[f,d+500+k*25,-seite,-k*4],[V,d+890+k*25]]:[[f,d+k*35,0,-k*4],[V,d+430+k*35]],{hoch:p<0?4:14}));
+      if(p>0)teile(p,5).forEach((w,k)=>flieg(stapel(w),[[G,d+k*40],[f,d+330+k*40,seite,-k*4],[f,d+560+k*25,seite,-k*4],[V,d+950+k*15]]));
+      if(p>=0){ms=Math.max(ms,d+(p>0?1000:520));huepf(vorrat(),ms-120)}
+      if(h.erg.art==='verloren')dunkel([...haende[i].querySelectorAll('.pc')],0);
+      anim(main.querySelectorAll('.bj-erg')[i],[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],360,d+(p>0?540:160));
     });
-    main.querySelectorAll('.bj-erg').forEach((e,i)=>anim(e,[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],380,i*90));
-    sperre(ms,()=>{chips=haben();draw();if(chips!==vorher)anim(main.querySelector('.bj-stand b'),[{transform:'scale(1.25)'},{transform:'none'}],380)});
+    sperre(ms,()=>{
+      chips=haben();draw();
+      if(chips!==vorher)anim(main.querySelector('.bj-stand b'),[{transform:'none'},{transform:'scale(1.22)',offset:.3},{transform:'none'}],520);
+      if(g.over==='ziel'){ruf('Ziel erreicht',0,2200);zRegen(main.querySelector('.bj-tisch'),34)}
+      else if(n>0&&g.serie>2)pop(main.querySelector('.bj-satz'));
+    },true);
   }
   function neueRunde(){
     if(g.over)return finish();
-    const karten=[...main.querySelectorAll('.bj-reihe .pc')], k=karten.map(kasten), m=kasten(main.querySelector('.bj-tisch'));
-    // Karten nach links oben vom Tisch schieben
-    karten.forEach((el,i)=>{const a=anim(el,[{offset:0,opacity:1},{offset:1,opacity:0,transform:`translate(${m.left-k[i].left-20}px,${m.top-k[i].top}px) rotate(-24deg) scale(.7)`}],300,i*18);if(a)a.effect.updateTiming({fill:'both'})});
-    B.naechste(g);delete g.rund;save();
-    sperre(karten.length*18+300,()=>{
-      note=g.neuGemischt?'Der Schuh war fast leer, es wurde neu gemischt.':'';tip=null;chips=haben();
-      const s=setzt();draw();if(s)flieg(stapel(s),vorrat(),main.querySelector('.bj-kreis'));
+    leer();
+    // Karten einsammeln: Sie drehen sich um, rücken in der Mitte zusammen und gleiten zusammen links oben vom Tisch
+    const karten=[...main.querySelectorAll('.bj-reihe .pc')], T=main.querySelector('.bj-tisch'), m=kasten(main), t=kasten(T), orte=calm.matches?[]:karten.map(mitteVon), mx=t.left-m.left+t.width/2, my=t.top-m.top+t.height*.45, takt=Math.min(14,110/karten.length);
+    orte.forEach((z,i)=>{
+      const q=karten[i].matches('.bj-quer .pc:last-child')?90:0, o={duration:360,delay:i*takt,easing:'cubic-bezier(.4,0,.5,1)',fill:'both'}, x=mx-z.x+i*2, y=my-z.y-i, d=i*3-8;
+      karten[i].animate([{zIndex:5,opacity:1,transform:lage(0,0,q,0,1)},{zIndex:5,opacity:1,offset:.55,transform:lage(x,y,d,180,.86)},{zIndex:5,opacity:1,offset:.85,transform:lage(x-t.width*.36,y-t.height*.3,d-22,180,.6)},{zIndex:5,opacity:0,transform:lage(x-t.width*.48,y-t.height*.4,d-30,180,.5)}],o);
+      ruecken(karten[i],.275,1,o);
     });
+    if(orte.length)T.querySelectorAll('.bj-zahl,.bj-fuss').forEach(e=>e.animate([{opacity:1},{opacity:0}],{duration:140,fill:'both'}));
+    B.naechste(g);delete g.rund;save();
+    sperre(360+karten.length*takt,()=>{
+      note=g.neuGemischt?'Der Schuh war fast leer, es wurde neu gemischt.':'';tip=null;chips=haben();draw();
+      const s=setzt();if(s)einsatz(s,vorrat(),main.querySelector('.bj-kreis .ca-stapel'));
+    },true);
   }
   function finish(){
     if(fertig)return;fertig=true;
@@ -361,6 +504,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
 
   main.onclick=e=>{
+    if(eil)eil();                                                             // Auszahlung und Einsammeln kann man durch Antippen überspringen
     const b=e.target.closest('button');if(!b||b.disabled)return;
     const a=b.dataset.act;
     if(a==='again')return start();
@@ -377,7 +521,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     }else if(g.phase==='ende'&&a==='weiter')neueRunde();
   };
   if(g){note=g.phase==='ende'||g.phase==='setzen'&&g.runde===1?'':'Weiter geht’s, wo du aufgehört hast.';chips=haben();draw(true);if(g.phase==='geber')sperre(900,geberSchritt)}else start();
-  return ()=>{alive=false;clearTimeout(timer);main.onclick=null};
+  return ()=>{alive=false;clearTimeout(timer);laeufe.clear();main.onclick=null};
 }
 
 const T=B.TISCH, stufe=(s,mehr)=>`Aus ${betrag(T[s].start)} Chips ${betrag(T[s].ziel)} machen. Einsatz ab ${T[s].min}. ${mehr}`;

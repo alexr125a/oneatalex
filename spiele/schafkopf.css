@@ -1,0 +1,90 @@
+/* Schafkopf: Wirtshaustisch aus Eichenholz mit weiß-blauem Läufer. Eigene Namen beginnen mit sk-, das Grundgerüst (.tisch, .seat, .slot) steht in style.css.
+   --H Höhe des Tisches · --kw/--kh Breite und Höhe der Karten in der Mitte. Der Tisch nimmt die Höhe, die übrig bleibt, damit die Handkarten ohne Scrollen zu sehen sind.
+   Den ersten Block nutzt auch Watten: Karten in der Mitte, Schatten, Gewinner-Rahmen und der gemeinsame Schmuck (skSetzen, skSammeln, skPlus in schafkopf.js) */
+:is([data-spiel=schafkopf],[data-spiel=watten]) .tisch.tisch{height:var(--H);background:none;border:0;box-shadow:none}
+:is([data-spiel=schafkopf],[data-spiel=watten]) main.wrap:has(>.tisch){padding-bottom:calc(10px + env(safe-area-inset-bottom));overflow-y:clip}   /* clip: eine fliegende Karte darf die Seite nicht kurz länger machen */
+/* eigene Ebene: sonst wird die Tischplatte bei jeder fliegenden Karte neu gemalt */
+:is([data-spiel=schafkopf],[data-spiel=watten]) .sk-platte{position:absolute;inset:0;will-change:transform}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .z-schein{z-index:1}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .seat{z-index:1}
+/* Karten in der Mitte: jede liegt vor ihrem Spieler, die seitlichen ganz leicht gedreht */
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.slot{z-index:2;display:grid;place-items:center;width:var(--kw);height:var(--kh);left:calc(50% - var(--kw) / 2);transition:transform .3s var(--soft) .42s}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot .pc,:is([data-spiel=schafkopf],[data-spiel=watten]) .slot .pc.bild{--w:var(--kw);box-shadow:0 0 0 .5px #0006}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.p2{top:var(--o2)}:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.p0{top:calc(var(--H) - var(--kh) - var(--u0))}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot:is(.p1,.p3){top:calc((var(--H) - var(--kh) + var(--o2) - var(--u0)) / 2)}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.p1{left:calc(50% - var(--kw) * 1.72)}:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.p3{left:calc(50% + var(--kw) * .72)}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.p1 .pc{rotate:-3deg}:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.p3 .pc{rotate:3deg}
+/* Schatten unter der Karte (eigene Ebene, wird beim Aufsetzen dichter) und goldener Rahmen beim Gewinner */
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot::before{content:"";position:absolute;inset:-5px -7px -11px;border-radius:14px;background:radial-gradient(closest-side,#000c 62%,#0000);opacity:.75}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot::after{content:"";position:absolute;inset:-3px;border:2.5px solid #f3cf7a;border-radius:7px;opacity:0;pointer-events:none;transition:opacity .3s .42s}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.p1::after{rotate:-3deg}:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.p3::after{rotate:3deg}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.win{z-index:3;transform:scale(1.08)}:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.win::after{opacity:1}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .slot.win .pc{animation:none;box-shadow:0 0 0 .5px #0006}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .ablage.ablage{z-index:3;left:calc(50% - var(--kw) / 2 - 3px);top:calc(var(--H) - var(--kh) - var(--u0) - 2px);width:calc(var(--kw) + 6px);height:calc(var(--kh) + 4px);border-color:#ffe9b8;background:#0007;color:#fff;font-size:12px}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .tisch.tisch:has(~.hand:not(.gross)){--kh:calc(var(--kw) * 1.42)}   /* einfache Karten sind kürzer */
+:is([data-spiel=schafkopf],[data-spiel=watten]) #main>.hand.acht.gross .raus{transform:translateY(-36px)}
+/* Augen oder ein Wort, das kurz neben einer Karte oder einem Platz aufsteigt */
+:is([data-spiel=schafkopf],[data-spiel=watten]) .sk-plus{position:absolute;z-index:8;padding:2px 9px;border-radius:99px;background:#14100ce6;color:#ffe7ae;font:800 14px/1.35 var(--fun);white-space:nowrap;pointer-events:none;opacity:0}
+:is([data-spiel=schafkopf],[data-spiel=watten]) .z-ring{border-color:var(--fx1)}
+
+[data-spiel=schafkopf]{--holz:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 168'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 17.9C60 18.8 110 16 170 18.2S290 16 360 17.9M0 44.7C60 44.1 110 45.5 170 42.4S290 44.4 360 44.7' stroke='%23371c08' stroke-width='.8' opacity='.3'/%3E%3Cpath d='M0 4C60 3.2 110 2.3 170 4.7S290 1.3 360 4M0 13.7C60 12.4 110 14 170 12S290 13.2 360 13.7M0 30.7C60 31.8 110 29.7 170 33.1S290 28.4 360 30.7M0 33.8C60 33.7 110 31.6 170 34.6S290 35.4 360 33.8M0 37.3C60 36.6 110 37.3 170 38.8S290 34.6 360 37.3M0 51.5C60 51.2 110 51.7 170 53.3S290 53.5 360 51.5' stroke='%23371c08' stroke-width='1.5' opacity='.17'/%3E%3Cpath d='M0 8.2C60 10.2 110 6.9 170 6.2S290 7.7 360 8.2M0 11C60 11.3 110 13.1 170 11.6S290 11.5 360 11M0 22.1C60 22.7 110 22.1 170 22.2S290 23.8 360 22.1M0 25.7C60 24.5 110 24.2 170 27S290 23.1 360 25.7M0 41.3C60 42 110 39.1 170 42.2S290 42.2 360 41.3M0 48.6C60 47.3 110 47.6 170 49.8S290 48 360 48.6' stroke='%23ffe6b8' stroke-width='1' opacity='.16'/%3E%3C/g%3E%3Cpath d='M0 0.7h360M96 0v56' stroke='%231c0d03' stroke-width='1.5' opacity='.62'/%3E%3Cpath d='M0 2h360M97.3 1v55' stroke='%23ffe2b0' stroke-width='.8' opacity='.24'/%3E%3Cpath d='M0 56h360v56H0Z' fill='%232a1405' opacity='0.13'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 60C60 62.3 110 60.9 170 59.8S290 59.1 360 60M0 67.3C60 67.9 110 66.5 170 66.6S290 62.6 360 67.3M0 78.4C60 76.5 110 78.7 170 78.5S290 67.9 360 78.4M0 83.4C60 84 110 81.8 170 83S290 70.3 360 83.4M0 98.1C60 100.1 110 97.4 170 97.6S290 104.2 360 98.1M0 102.4C60 103.8 110 103.7 170 101.8S290 106.2 360 102.4M0 105.6C60 105.5 110 106.7 170 106.5S290 107.7 360 105.6' stroke='%23371c08' stroke-width='.8' opacity='.3'/%3E%3Cpath d='M0 74.1C60 74.8 110 72 170 73.3S290 65.8 360 74.1M0 86.4C60 86.3 110 88.7 170 86.3S290 98.6 360 86.4M0 91C60 90.9 110 92 170 91.1S290 100.8 360 91M0 94.1C60 94.3 110 91.8 170 94.1S290 102.2 360 94.1' stroke='%23371c08' stroke-width='1.5' opacity='.17'/%3E%3Cpath d='M0 63.2C60 62 110 63.2 170 63.4S290 60.7 360 63.2M0 71.2C60 73 110 73.4 170 71.6S290 64.5 360 71.2' stroke='%23ffe6b8' stroke-width='1' opacity='.16'/%3E%3C/g%3E%3Cg fill='none' stroke='%23371c08'%3E%3Cellipse cx='254' cy='84' rx='6' ry='2.6' fill='%23371c08' opacity='.4'/%3E%3Cellipse cx='254' cy='84' rx='11' ry='5' opacity='.25'/%3E%3C/g%3E%3Cpath d='M0 56.7h360M318 56v56' stroke='%231c0d03' stroke-width='1.5' opacity='.62'/%3E%3Cpath d='M0 58h360M319.3 57v55' stroke='%23ffe2b0' stroke-width='.8' opacity='.24'/%3E%3Cpath d='M0 112h360v56H0Z' fill='%23ffe2b0' opacity='0.07'/%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 118.8C60 116.9 110 118.7 170 118S290 118.7 360 118.8M0 122.8C60 123.5 110 124.2 170 120.8S290 123.8 360 122.8M0 135.5C60 133.8 110 137 170 137.8S290 136.4 360 135.5M0 138.1C60 139.6 110 139.2 170 136.2S290 139.7 360 138.1M0 152.1C60 153.9 110 150.3 170 150.4S290 152.1 360 152.1M0 156.4C60 157.7 110 154.7 170 154.7S290 157.1 360 156.4M0 159.9C60 160 110 160.2 170 161.3S290 157.4 360 159.9M0 163C60 160.8 110 161.1 170 162.8S290 160.1 360 163' stroke='%23371c08' stroke-width='.8' opacity='.3'/%3E%3Cpath d='M0 116C60 118.2 110 115.7 170 118.1S290 119 360 116M0 143C60 141.6 110 141.8 170 142S290 141.4 360 143' stroke='%23371c08' stroke-width='1.5' opacity='.17'/%3E%3Cpath d='M0 126.7C60 125.2 110 128.1 170 125.9S290 128.6 360 126.7M0 130.6C60 131.8 110 128.6 170 129S290 133.7 360 130.6M0 147.2C60 148.8 110 145.1 170 148.3S290 149.6 360 147.2' stroke='%23ffe6b8' stroke-width='1' opacity='.16'/%3E%3C/g%3E%3Cpath d='M0 112.7h360M190 112v56' stroke='%231c0d03' stroke-width='1.5' opacity='.62'/%3E%3Cpath d='M0 114h360M191.3 113v55' stroke='%23ffe2b0' stroke-width='.8' opacity='.24'/%3E%3C/svg%3E")}
+[data-spiel=schafkopf] .tisch{--platz:calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom));--H:clamp(206px,calc(var(--platz) - 500px),350px);--kw:clamp(42px,calc(var(--H) * .19),min(62px,14.4vw));--kh:calc(var(--kw) * 1.7);--o2:calc(var(--H) * .06 + 34px);--u0:18px;margin:8px 0 24px}
+[data-spiel=schafkopf] .tisch:has(~.schmal){--H:clamp(206px,calc(var(--platz) - 446px),370px)}
+/* Tischplatte: außen die abgegriffene Kante, innen die Bretter */
+[data-spiel=schafkopf] .sk-platte{border-radius:20px;background:radial-gradient(60% 40px at 30% 0,#ffe0a873,#0000),radial-gradient(40% 40px at 78% 100%,#ffe0a859,#0000),linear-gradient(100deg,#6d431d,#a87139 18%,#7a4c22 40%,#a06a34 66%,#69401b);box-shadow:inset 0 1px 0 #ffe7bd8c,inset 0 -2px 3px #0008,0 2px 0 #3c230e,0 5px 0 #2a1808,var(--fall)}
+[data-spiel=schafkopf] .sk-platte::before{content:"";position:absolute;inset:8px;border-radius:12px;background:radial-gradient(ellipse 75% 70% at 50% 42%,#ffe3ad2e,#0000 70%),linear-gradient(#0000 60%,#1c0d0340),var(--holz) 0 0/360px 168px,linear-gradient(95deg,#8d5a2b,#9d6833 35%,#8a5729 62%,#976130);box-shadow:inset 0 0 0 1px #2a1406b3,inset 0 2px 9px #1c0d03a6,0 1px 0 #ffe2b04d}
+/* Tischläufer mit Rauten, leicht verwaschen, damit die Karten darauf klar zu sehen sind */
+[data-spiel=schafkopf] .sk-platte::after{content:"";position:absolute;top:8px;bottom:8px;left:50%;width:min(52%,300px);translate:-50% 0;opacity:.72;
+  background:linear-gradient(90deg,#1b3f69 0 3px,#dfe8ee 3px 5px,#0000 5px calc(100% - 5px),#dfe8ee calc(100% - 5px) calc(100% - 3px),#1b3f69 calc(100% - 3px)),radial-gradient(ellipse 80% 70% at 50% 50%,#0b1a2c9c,#0b1a2c59),url(korn.png) 0 0/80px,repeating-linear-gradient(0deg,#0000001f 0 1px,#0000 1px 3px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 36'%3E%3Cpath d='M10 0 20 18 10 36 0 18Z' fill='%233f74ab'/%3E%3C/svg%3E") 50% 50%/30px 54px,#dfe8ee;box-shadow:0 0 8px #1c0d03b3}
+/* Plätze: Bierdeckel mit weiß-blauem Rand, darunter ein Schild aus Zinn */
+[data-spiel=schafkopf] :is(.seat,.big) .robo>g>circle{stroke:#f3ead6;stroke-width:7}
+[data-spiel=schafkopf] :is(.seat,.big) .robo>g>.rand{stroke:#3f74ab;stroke-width:6;stroke-dasharray:8.38 8.38}
+[data-spiel=schafkopf] .seat .robo{filter:none;width:44px}
+[data-spiel=schafkopf] .seat .nm,[data-spiel=schafkopf] .sk-ich{border:1px solid #2b2f35;background:linear-gradient(170deg,#eef1f3,#b9c0c7 48%,#d5dade 52%,#9aa2ab);color:#1d2126;text-shadow:0 1px 0 #ffffffa6;box-shadow:inset 0 1px 0 #fff,0 3px 7px -2px #000b}
+[data-spiel=schafkopf] .seat .nm{position:relative;z-index:1;margin-top:-6px;padding:1px 10px 2px;border-radius:7px}
+[data-spiel=schafkopf] .seat.on .nm{border-color:#f3cf7a;box-shadow:inset 0 1px 0 #fff,0 0 0 1.5px #f3cf7a,0 3px 7px -2px #000b}
+[data-spiel=schafkopf] .seat .role{margin-top:3px;background:linear-gradient(#3a70a9,#2a5688);color:#fff;box-shadow:0 0 0 1px #dfe8ee,0 3px 6px -2px #000a}
+[data-spiel=schafkopf] .s1,[data-spiel=schafkopf] .s3{top:calc(var(--H) * .5 - 44px);width:72px}
+[data-spiel=schafkopf] .s1{left:12px}[data-spiel=schafkopf] .s3{right:12px}
+[data-spiel=schafkopf] .s2{top:3px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:0}
+[data-spiel=schafkopf] .s2 .nm{margin:0 0 0 -5px}
+[data-spiel=schafkopf] .s2 .role{align-self:center;margin:0 0 0 6px}
+[data-spiel=schafkopf] .s2 .says{align-self:center;margin-left:6px}
+/* gewonnene Stiche liegen verdeckt am Platz */
+[data-spiel=schafkopf] .sk-stoss{position:absolute;display:grid;place-items:center;width:17px;height:25px;border-radius:3px;background:var(--backside);color:#fff;font:800 12px/1 var(--fun);text-shadow:0 1px 2px #000,0 0 3px #000;box-shadow:0 0 0 1px #f8f4ea,1px 2px 0 1px #6b1f23,1px 2px 0 2px #f8f4ea,2px 4px 5px 1px #000a}
+[data-spiel=schafkopf] .sk-stoss.leer{visibility:hidden}
+[data-spiel=schafkopf] .s1 .sk-stoss{left:-3px;top:8px;rotate:-8deg}[data-spiel=schafkopf] .s3 .sk-stoss{right:-3px;top:8px;rotate:8deg}[data-spiel=schafkopf] .s2 .sk-stoss{left:-22px;top:9px;rotate:-6deg}
+/* dein Platz am unteren Tischrand */
+[data-spiel=schafkopf] .sk-ich{position:absolute;z-index:4;left:50%;bottom:-15px;translate:-50% 0;display:flex;align-items:center;gap:6px;height:29px;padding:0 12px;border-radius:9px;font-size:14px;line-height:1;white-space:nowrap}
+[data-spiel=schafkopf] .sk-ich b{font-weight:800;font-variant-numeric:tabular-nums}
+[data-spiel=schafkopf] .sk-ich .sk-stoss{position:relative;width:14px;height:20px;margin:-2px 3px 0 0;rotate:-6deg;font-size:11px}
+[data-spiel=schafkopf] .sk-ich .sk-stoss.leer{display:none}
+[data-spiel=schafkopf] .says.mine{bottom:26px}
+[data-spiel=schafkopf] .tisch~.talk.coach{height:clamp(112px,calc(100svh - 552px),138px)}
+[data-spiel=schafkopf] .tisch~.coach.schmal{height:82px}
+[data-spiel=schafkopf] .tisch~:is(.acts,.btn.wide){margin:10px 0 6px}
+[data-spiel=schafkopf] #main>.hand.acht{margin:0}
+/* Spielende: Balken mit den 120 Augen, der Strich in der Mitte steht bei 61 */
+[data-spiel=schafkopf] .sk-waage{display:grid;gap:5px;margin:16px 0 4px;font-size:13.5px;color:var(--mute)}
+[data-spiel=schafkopf] .sk-waage div{position:relative;height:16px;border-radius:9px;background:linear-gradient(#ffffff3d,#0000 45%),#b98448;box-shadow:inset 0 0 0 1px #0005;overflow:hidden}
+[data-spiel=schafkopf] .sk-waage i{position:absolute;inset:0;background:linear-gradient(#ffffff4d,#0000 45%),#3f74ab;transform-origin:0 50%}
+[data-spiel=schafkopf] .sk-waage div::after{content:"";position:absolute;left:calc(61% / 1.2);top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #0006}
+[data-spiel=schafkopf] .sk-waage>span{display:flex;justify-content:space-between}[data-spiel=schafkopf] .sk-waage b{color:var(--ink)}
+[data-spiel=schafkopf] .sk-stempel{position:relative;display:inline-block;margin:12px 0 0;padding:3px 16px 4px;border:2.5px solid var(--accent-ink);border-radius:9px;color:var(--accent-ink);font:800 21px/1.25 var(--fun);letter-spacing:.08em;text-transform:uppercase;rotate:-4deg;overflow:hidden}
+/* Lektionen: der Stich liegt auf Holz */
+[data-spiel=schafkopf] .l-card .l-row:not(.hand,.small){padding:12px 10px 18px;border-radius:14px;background:linear-gradient(#0000 60%,#1c0d0340),var(--holz) 0 0/360px 168px,#92602f;box-shadow:inset 0 0 0 1px #2a1406b3,inset 0 1px 0 1px #ffe2b04d,var(--fall)}
+[data-spiel=schafkopf] .l-card .l-row:not(.hand,.small) .cap{color:#fff;text-shadow:0 1px 3px #000c}
+@media(max-height:740px) and (max-width:999px){
+  :is([data-spiel=schafkopf],[data-spiel=watten]) .tisch~.coach:not(.schmal) .bubble{padding:7px 14px}:is([data-spiel=schafkopf],[data-spiel=watten]) .tisch~.coach:not(.schmal) p{font-size:14px;line-height:1.32}:is([data-spiel=schafkopf],[data-spiel=watten]) .tisch~.coach:not(.schmal) .note{margin-bottom:0;font-size:13px}:is([data-spiel=schafkopf],[data-spiel=watten]) .tisch~.coach:not(.schmal) .note+b{font-size:17px;line-height:1.25}
+  :is([data-spiel=schafkopf],[data-spiel=watten]) #main>.hand.acht.gross{--cw:66px}
+}
+@media(max-width:350px){
+  [data-spiel=schafkopf] .s1{left:8px}[data-spiel=schafkopf] .s3{right:8px}[data-spiel=schafkopf] .tisch~.talk.coach{height:150px}
+}
+@media(min-width:1000px) and (min-height:600px){
+  [data-spiel=schafkopf] #main>.tisch{height:var(--H);--H:clamp(262px,calc(var(--hoch) - 238px),400px);--kw:clamp(46px,calc(var(--H) * .19),70px);--o2:calc(var(--H) * .06 + 36px);margin-bottom:26px}
+  [data-spiel=schafkopf] .s1{left:44px}[data-spiel=schafkopf] .s3{right:44px}
+  [data-spiel=schafkopf] #main>.tisch~.coach.coach{height:auto}
+  [data-spiel=schafkopf] #main>.tisch~:is(.acts,.btn.wide){margin:0}
+  [data-spiel=schafkopf] .seat .nm{font-size:14.5px}
+}

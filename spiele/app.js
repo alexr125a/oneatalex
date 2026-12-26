@@ -33,8 +33,8 @@ const suitTxt=s=>`<b class="ct">${ico(s)}${SUIT_NAME[s]}</b>`;     // Farbe im T
 const cardTxt=c=>`<b class="ct">${ico(c[0])}${cardName(c)}</b>`;     // Karte im Text
 // Schafkopf-Karten gibt es als bayerisches Bild (Ordner karten/) oder einfach (großer Buchstabe). Umschalten: „⋯“ im Übungsspiel
 const bildKarte=c=>german(c)&&store.schafkopf?.cards!=='einfach';
-// Gezeichnetes französisches Blatt für diese Spiele. Durak soll es auch bekommen? → 'durak' hier ergänzen
-const BLATT_SPIELE=['poker','blackjack'];
+// Gezeichnetes französisches Blatt für diese Spiele
+const BLATT_SPIELE=['durak','poker','blackjack'];
 // Kartendesigns zum Auswählen: Ordnername in karten/ → Anzeigename. Das gewählte steht in store.blatt und gilt für alle Spiele in BLATT_SPIELE
 const BLAETTER={fr:'Klassisch',sage:'Dunkle Sage'};
 const blatt=()=>Object.hasOwn(BLAETTER,store.blatt)?store.blatt:'fr';
@@ -72,10 +72,10 @@ function renderStart(){
   main.innerHTML=`<div class="talk lead">${karlo('cheer')}<div class="bubble"><b>Hallo, ich bin Karlo!</b><p>Such dir ein Spiel aus. Du brauchst kein Vorwissen, wir fangen ganz von vorne an.</p></div></div>
     <div class="g-list">${Object.values(games).map(g=>{
       const p=g.progress();
-      return `<a class="card g-card" href="#${g.id}"><span class="g-ico" aria-hidden="true">${g.icon}</span>
+      return `<a class="card g-card" data-thema="${g.id}" href="#${g.id}"><span class="g-ico" aria-hidden="true">${g.icon}</span>
         <span class="g-txt"><b>${g.name}</b><span>${g.text}</span>
           <span class="bar" role="img" aria-label="${p.done} von ${p.all} Lektionen geschafft"><i style="transform:scaleX(${p.done/p.all})"></i></span>
-          <small>${p.done?`${p.done} von ${p.all} Lektionen geschafft`:`${p.all} kurze Lektionen, Übungsspiel und 3 Stufen`}</small></span>
+          <small>${p.done?`${p.done} von ${p.all} Lektionen geschafft`:g.umfang||`${p.all} kurze Lektionen, Übungsspiel und 3 Stufen`}</small></span>
         <span class="go" aria-hidden="true">→</span></a>`}).join('')}
     </div>${sicherKarte()}`;
   main.onclick=e=>{if(e.target.closest('[data-sichern]'))sicherFenster()};leave=()=>{main.onclick=null};

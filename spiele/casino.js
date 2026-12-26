@@ -1,4 +1,4 @@
-/* Gemeinsames für Blackjack und Poker: Kartendesign (unten) und Spiel-Chips (nur zum Spielen, kein echtes Geld).
+/* Gemeinsames für Blackjack und Poker: Kartendesign (unten, auch für Durak) und Spiel-Chips (nur zum Spielen, kein echtes Geld).
    chip(100)      = ein Chip von oben, mit Zahl
    stapel(345)    = Chip-Stapel in Schrägansicht für einen Betrag (höchstens 8 Chips, große Werte unten)
    betrag(12500)  = Zahl schön geschrieben: 12.500 */
@@ -39,5 +39,5 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('.bl');
   if(b){if(b.dataset.blatt!==blatt()){blattWechsel(b.dataset.blatt);hopSmall(b.querySelector('.bl-karten'),true)}return}
   if(e.target.closest('[data-blattfenster]'))openDlg(`<div class="sheet-head"><h2>Kartendesign</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
-    <p>Gilt für Poker und Blackjack. Du kannst auch mitten im Spiel wechseln, über „⋯“.</p>${blattWahl()}`);
+    <p>Gilt für Durak, Poker und Blackjack. Du kannst auch mitten im Spiel wechseln, über „⋯“.</p>${blattWahl()}`);
 });

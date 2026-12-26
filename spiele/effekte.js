@@ -17,13 +17,14 @@ function karlo(mood='happy',hat=false){
         <g class="eyes"><ellipse cx="31" cy="43" rx="5" ry="6.500" fill="#17251f"/><ellipse cx="49" cy="43" rx="5" ry="6.500" fill="#17251f"/><circle cx="32.500" cy="${41+dy}" r="1.900" fill="#fff"/><circle cx="50.500" cy="${41+dy}" r="1.900" fill="#fff"/></g></g>
       ${mouth}${hat?HAT:''}</g></svg>`;
 }
-/* Spielerplakette für jeden Gegner: runde Scheibe aus dunklem Glas mit farbigem Rand und einem Zeichen (Anfangsbuchstabe).
+/* Spielerplakette für jeden Gegner: runde Scheibe mit farbigem Rand und seinem Porträt (avatare.js, Schlüssel = Zeichen).
+   Gibt es zum Zeichen kein Porträt (Stufen I, II, III), steht es als Schrift auf dunklem Glas.
    thinking = ist dran (Rand leuchtet sanft) · hat = Narrenkappe für den Verlierer */
 function robo(thinking=false,hat=false,color='#a9b4bd',zeichen='C'){
   return `<svg class="robo ${thinking?'thinking':''}" viewBox="${hat?'-2 -14 84 98':'0 0 80 80'}" aria-hidden="true"><g${hat?' transform="translate(0 5)"':''} fill="none" stroke="${color}">
     <g class="lamp"><circle cx="40" cy="40" r="37" stroke-width="5" opacity=".28"/><circle cx="40" cy="40" r="34" stroke-width="5" opacity=".6"/></g>
-    <circle cx="40" cy="40" r="32" fill="#1a1c1f" stroke-width="2.500"/><path d="M14 33a27 27 0 0 1 52 0q-26 11-52 0Z" fill="#fff" stroke="none" opacity=".09"/>
-    <text x="40" y="41" dy=".35em" text-anchor="middle" fill="${color}" stroke="none">${zeichen}</text></g>${hat?HAT:''}</svg>`;
+    <circle cx="40" cy="40" r="32" fill="#1a1c1f" stroke-width="2.500"/>${AVATAR[zeichen]?`<use href="#av-${zeichen}" width="80" height="80" stroke="none"/><circle cx="40" cy="40" r="32" class="rand" stroke-width="3"/>`
+      :`<path d="M14 33a27 27 0 0 1 52 0q-26 11-52 0Z" fill="#fff" stroke="none" opacity=".09"/><text x="40" y="41" dy=".35em" text-anchor="middle" fill="${color}" stroke="none">${zeichen}</text>`}</g>${hat?HAT:''}</svg>`;
 }
 // Karlo antippen → er hüpft
 document.addEventListener('click',e=>{
@@ -36,14 +37,16 @@ setInterval(()=>{if(!document.hidden)document.querySelectorAll('.eyes').forEach(
 function mood(box,m){const k=box&&box.querySelector('.karlo');if(k)k.outerHTML=karlo(m)}
 
 /* ---------- Konfetti ---------- */
-const PARTY=['#ffc93c','#ff6f59','#6cb9e6','#7ddc9a','#fff3d0'];
+// in den Farben des Spiels (themen.css)
+const party=()=>{const s=getComputedStyle(document.body);return ['--fx2','--fx3','--fx1','--accent2'].map(v=>s.getPropertyValue(v).trim())};
 // Kleiner Knall aus der Mitte eines Elements. big = großer Regen über den ganzen Bildschirm
 function confetti(el,big){
   if(calm.matches)return;
   const r=el?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0}, box=document.createElement('div'), n=big?70:22;
+  const farben=party();
   box.className='confetti';document.body.append(box);
   for(let i=0;i<n;i++){
-    const p=document.createElement('i'), col=PARTY[i%PARTY.length];
+    const p=document.createElement('i'), col=farben[i%farben.length];
     if(i%3){p.style.background=col;p.style.borderRadius=i%2?'50%':'2px'}else p.innerHTML=`<svg viewBox="0 0 24 24" fill="${col}"><use href="#s-${'SHDC'[i%4]}"/></svg>`;
     box.append(p);
     const x=big?Math.random()*innerWidth:r.left+r.width/2, y=big?-30:r.top+r.height/2;
@@ -82,6 +85,9 @@ function umbau(html){
   const b=main.querySelector('.coach .bubble');if(b)b.scrollTop=0;
 }
 
+// Spielseite zeigen: beim ersten Mal ganz aufbauen, danach nur noch ändern (spiel = Merkzettel des laufenden Spiels, ein leeres Objekt)
+function zeichne(spiel,html){if(spiel.da&&main.querySelector(':scope>.coach'))umbau(html);else{main.innerHTML=html;spiel.da=true}}
+
 /* ---------- Fliegende Karten ---------- */
 // Platz eines Elements in den Maßen, die translate() erwartet (am großen Bildschirm ist die Seite vergrößert, siehe desktop.css)
 const kasten=el=>{const r=el.getBoundingClientRect(), z=lupe(main);return {left:r.left/z,top:r.top/z,width:r.width/z,height:r.height/z}};
@@ -95,20 +101,29 @@ const spots=box=>new Map([...box.querySelectorAll('.pc[data-id]')].map(el=>{
 /* Eine Karte vom Stapel ziehen: Zuerst schiebt sich eine verdeckte Karte HINTER der Trumpfkarte nach oben heraus,
    dann fliegt sie von dort zu ihrem Platz (el). nr = die wievielte Karte, takt = Abstand dazwischen
    zu = nur verdeckt zu einer Plakette fliegen und dort verschwinden (Gegner) */
+let zuege=null;
 function ziehen(stapel,el,nr,{flip=false,takt=150,zu=false}={}){
   if(calm.matches||!el||!stapel)return;
-  const k=document.createElement('span'), warten=nr*takt, raus=200, hoch=40;
-  k.className='pc back zug';stapel.append(k);
-  const r=kasten(k), weg=()=>k.remove();
-  if(zu){
-    const z=kasten(el), dx=z.left+z.width/2-r.left-r.width/2, dy=z.top+z.height/2-r.top-r.height/2, ms=600;
-    k.style.zIndex=6;
-    k.animate([{transform:'none',opacity:1,zIndex:0},{transform:`translateY(${-hoch}px)`,opacity:1,zIndex:0,offset:raus/ms,easing:'ease-in-out'},{transform:`translate(${dx*.85}px,${dy*.85}px) scale(.55)`,opacity:1,offset:.88},{transform:`translate(${dx}px,${dy}px) scale(.45)`,opacity:0}],{duration:ms,delay:warten,fill:'both'}).onfinish=weg;
-    return;
+  if(!zuege){zuege=[];queueMicrotask(loesen)}
+  zuege.push({stapel,el,warten:nr*takt,flip,zu});
+}
+// Auch hier gilt: erst alle Karten hinlegen, dann alles messen, dann alle auf einmal bewegen
+function loesen(){
+  const l=zuege.filter(z=>z.el.isConnected&&z.stapel.isConnected), raus=200, hoch=40, ms=600;zuege=null;
+  for(const z of l){z.k=document.createElement('span');z.k.className='pc back zug';z.stapel.append(z.k)}
+  for(const z of l){z.r=kasten(z.k);if(z.zu)z.ziel=kasten(z.el)}
+  for(const {k,el,r,ziel,warten,flip,zu} of l){
+    const weg=()=>k.remove();
+    if(zu){
+      const dx=ziel.left+ziel.width/2-r.left-r.width/2, dy=ziel.top+ziel.height/2-r.top-r.height/2;
+      k.style.zIndex=6;
+      k.animate([{transform:'none',opacity:1,zIndex:0},{transform:`translateY(${-hoch}px)`,opacity:1,zIndex:0,offset:raus/ms,easing:'ease-in-out'},{transform:`translate(${dx*.85}px,${dy*.85}px) scale(.55)`,opacity:1,offset:.88},{transform:`translate(${dx}px,${dy}px) scale(.45)`,opacity:0}],{duration:ms,delay:warten,fill:'both'}).onfinish=weg;
+      continue;
+    }
+    k.animate([{transform:'none'},{transform:`translateY(${-hoch}px)`}],{duration:raus,delay:warten,easing:'ease-in',fill:'both'}).onfinish=weg;
+    el._halt=el.animate([{opacity:0},{opacity:0}],{duration:warten+raus});        // am Ziel erst zeigen, wenn sie losfliegt
+    flyFrom(el,{left:r.left,top:r.top-hoch,width:r.width,height:r.height},{flip,ms:480,delay:warten+raus});
   }
-  k.animate([{transform:'none'},{transform:`translateY(${-hoch}px)`}],{duration:raus,delay:warten,easing:'ease-in',fill:'both'}).onfinish=weg;
-  el._halt=el.animate([{opacity:0},{opacity:0}],{duration:warten+raus});        // am Ziel erst zeigen, wenn sie losfliegt
-  flyFrom(el,{left:r.left,top:r.top-hoch,width:r.width,height:r.height},{flip,ms:480,delay:warten+raus});
 }
 /* … und danach jede Karte von der alten Stelle an ihre neue gleiten lassen.
    flip = Karte kommt verdeckt und dreht sich im Flug um. Ziel ist immer der normale Platz aus dem CSS.

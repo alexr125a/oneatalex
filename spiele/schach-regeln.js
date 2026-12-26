@@ -154,11 +154,30 @@ const Schach=(()=>{
   function computer(s,level,seen){                                        // level: Stufe oder eine Elo-Zahl (mitwachsender Computer)
     if(typeof level==='number')return nachElo(s,level,seen);
     const l=legal(s);
+    if(level==='anfang')return anfang(s,l);
     if(level==='leicht'){
       if(Math.random()<.3)return l[Math.floor(Math.random()*l.length)];
       return l.map(m=>[m,-score(make(s,m))+(Math.random()-.5)*160]).sort((a,b)=>b[1]-a[1])[0][0];   // schaut nur einen Zug weit
     }
     return level==='mittel'?best(s,{depth:2,noise:35,ms:600,seen}):best(s,{ms:500,seen});
+  }
+
+  /* „Sehr leicht“: zieht fast immer irgendetwas Harmloses, übersieht meistens, was es schlagen könnte, und rettet angegriffene Figuren nur selten.
+     Damit es nicht albern aussieht, stellt es Turm und Dame nicht einfach so hin und läuft nicht ohne Not mit dem König los. */
+  function anfang(s,l){
+    const z=Math.random(), aus=a=>a[Math.floor(Math.random()*a.length)], voll=s.b.filter(p=>p!=='.').length>12;
+    const gut=l.filter(m=>s.b[m.t]!=='.'&&gewinn(s,m)>=90);
+    if(gut.length&&z<.15)return aus(gut);
+    const ruhig=l.filter(m=>{
+      const p=s.b[m.f], T=up(p);
+      if(s.b[m.t]!=='.'&&gewinn(s,m)<0)return false;                      // schlägt nichts, was sich gar nicht lohnt
+      if(T==='K'&&voll&&!m.ca&&!inCheck(s))return false;
+      if(T==='Q'||T==='R'&&z<.6)return verliert(s,m)<VAL.R-VAL.B;
+      return true;
+    });
+    // Schlagen und Matt übersieht es oft: aus den ruhigen Zügen fliegen sie meistens heraus
+    const blind=ruhig.filter(m=>s.b[m.t]==='.'&&(z>.93||!matt(make(s,m))));
+    return aus(blind.length?blind:ruhig.length?ruhig:l);
   }
 
   /* Mitwachsend: je höher die Elo e, desto seltener macht er einen Zug der schwächeren Stufe.
@@ -194,16 +213,94 @@ const Schach=(()=>{
   }
 
   /* ---------- Hilfen für den Coach ---------- */
-  // Figuren der Farbe c, die der Gegner gerade günstig schlagen könnte (ungeschützt oder von etwas Billigerem angegriffen)
+  // Abtausch auf einem Feld zu Ende denken: Was bekommt, wer jetzt dran ist, wenn auf Feld t immer weiter geschlagen wird?
+  // Es schlägt immer die billigste Figur zuerst, und niemand muss weiterschlagen, wenn es sich nicht lohnt
+  function tausch(s,t){
+    let m=null;
+    for(const x of legal(s))if(x.t===t&&!x.ep&&(!m||VAL[up(s.b[x.f])]<VAL[up(s.b[m.f])]))m=x;
+    return m&&s.b[t]!=='.'?Math.max(0,gewinn(s,m)):0;
+  }
+  // Was bringt dieser Schlagzug unterm Strich (in Hundertstel-Bauern)?  verliert = was kostet es, sich dorthin zu stellen?
+  const gewinn=(s,m)=>(m.ep?VAL.P:s.b[m.t]==='.'?0:VAL[up(s.b[m.t])])-tausch(make(s,m),m.t);
+  const verliert=(s,m)=>-gewinn(s,m);
+  const matt=s=>inCheck(s)&&!legal(s).length;
+  // Figuren der Farbe c, die der Gegner gerade günstig schlagen könnte. Gedeckte Figuren und faire Tausche zählen nicht
   function hanging(s,c){
     const e={...s,w:-c,ep:-1}, out=new Map();
     for(const m of legal(e)){
-      const p=s.b[m.t];if(p==='.'||up(p)==='K')continue;
-      const n=make(e,m), safe=!attacked(n.b,m.t,c), a=up(s.b[m.f]), gain=safe||VAL[a]<VAL[up(p)]-40;
-      if(gain)out.set(m.t,Math.max(out.get(m.t)||0,VAL[up(p)]-(safe?0:VAL[a])));
+      if(s.b[m.t]==='.'||up(s.b[m.t])==='K'||m.pr&&m.pr!=='Q')continue;
+      const v=gewinn(e,m);
+      if(v>=90)out.set(m.t,Math.max(out.get(m.t)||0,v));
     }
     return [...out].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   }
+  /* Die Lage vor deinem Zug, für Karlos Hinweise im Übungsspiel (läuft im Hintergrund, etwa eine Viertelsekunde):
+       matt   = du kannst sofort matt setzen
+       droht  = Zug, mit dem der Gegner matt setzen würde, wenn du nichts tust
+       gefahr = [{f: Feld deiner Figur, von: Feld des Angreifers, weg / schutz: rettet Wegziehen, rettet Beschützen?}], nur das Teuerste
+       beute  = [{f, t}] Schlagzüge, die sich wirklich lohnen. Geprüft wird mit der Suche: Wer danach selbst etwas verliert, bekommt den Rat nicht */
+  function lage(s){
+    const out={matt:legal(s).some(m=>matt(make(s,m))),droht:null,gefahr:[],beute:[]}, tief=(x,d)=>{try{return search(x,d,-1e6,1e6,1)}catch(e){if(e!==LATE)throw e;return score(x)}};
+    if(!inCheck(s)){
+      const e={...s,w:-s.w,ep:-1}, da=new Map();                           // so, als dürfte der Gegner gleich noch einmal ziehen
+      for(const m of legal(e)){
+        if(matt(make(e,m))){out.droht=out.droht||id(m);continue}
+        if(s.b[m.t]==='.'||up(s.b[m.t])==='K'||m.pr&&m.pr!=='Q')continue;
+        const v=gewinn(e,m), alt=da.get(m.t);
+        if(v>=90&&(!alt||v>alt.v))da.set(m.t,{f:m.t,von:m.f,v});
+      }
+      const g=[...da.values()].sort((a,b)=>b.v-a.v)[0];
+      if(g){                                                              // ausprobieren statt raten: Welche Rettung klappt wirklich?
+        const rettet=m=>!hanging(make(s,m),s.w).includes(m.f===g.f?m.t:g.f), l=legal(s);
+        out.gefahr=[{f:g.f,von:g.von,weg:l.some(m=>m.f===g.f&&rettet(m)),schutz:l.some(m=>m.f!==g.f&&m.t!==g.von&&!inCheck(make(s,m))&&rettet(m))}];
+      }
+    }
+    const l=legal(s).filter(m=>(s.b[m.t]!=='.'||m.ep)&&(!m.pr||m.pr==='Q')&&gewinn(s,m)>=90).sort((a,b)=>gewinn(s,b)-gewinn(s,a)).slice(0,4);
+    if(l.length&&!out.matt){
+      stop=performance.now()+250;nodes=0;
+      const w=l.map(m=>-tief(make(s,m),2)), top=best(s,{ms:200,depth:3});
+      stop=performance.now()+250;
+      const ziel=Math.max(...w,-tief(make(s,top),2)), jetzt=score(s);
+      out.beute=l.map((m,i)=>({f:m.f,t:m.t,v:w[i]})).filter(x=>x.v>=ziel-60&&x.v>=jetzt+50).sort((a,b)=>b.v-a.v).filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i).map(({f,t})=>({f,t}));
+    }
+    return out;
+  }
+
+  /* ---------- Mini-Spiele: wenige Figuren, meist ohne König ----------
+     Ohne König gibt es kein Schach, kein Matt und kein Patt (inCheck meldet dann immer „nein“). Dafür gilt:
+     Gewonnen hat, wer zuerst einen Bauern ans andere Ende bringt oder dem anderen alle Bauern wegnimmt.
+     Kann einer nicht ziehen, setzt er aus. Kann keiner mehr ziehen (oder passiert 30 Runden nichts), gewinnt, wer mehr Bauern hat.
+     En passant gibt es hier nicht, das käme für Anfänger aus heiterem Himmel. */
+  const miniZug=(s,m)=>({...make(s,m),ep:-1});
+  const aussetzen=s=>({...s,w:-s.w,ep:-1});
+  // Vorbei? m = der letzte Zug → null oder {sieg: 1 Weiß, -1 Schwarz, 0 unentschieden, grund}
+  function miniEnde(s,m){
+    if(king(s.b,1)>=0){const e=status(s);return e&&{sieg:e==='matt'?-s.w:0,grund:e}}
+    if(m&&m.pr)return {sieg:-s.w,grund:'durch'};
+    const w=s.b.filter(p=>p==='P').length, b=s.b.filter(p=>p==='p').length;
+    if(!w||!b)return {sieg:w?1:-1,grund:'leer'};
+    const fest=!legal(s).length&&!legal(aussetzen(s)).length;
+    return fest||s.h>=60?{sieg:Math.sign(w-b),grund:fest?'fest':'ruhe'}:null;
+  }
+  // Der Gegner im Mini-Spiel, absichtlich schwach: schaut nur bei jedem dritten Zug genau hin, sonst zieht er irgendetwas.
+  // Simuliert gegen einen unaufmerksamen Anfänger verliert er etwa drei von vier Spielen
+  function mini(s){
+    const l=legal(s).filter(m=>!m.pr||m.pr==='Q');
+    if(king(s.b,1)>=0)return anfang(s,l);
+    const durch=l.find(m=>m.pr);if(durch)return durch;
+    const wach=Math.random()<.33;
+    return l.map(m=>{
+      const p=up(s.b[m.f]), n=miniZug(s,m), reihe=s.w>0?7-(m.t>>3):m.t>>3;let v=Math.random()*100;
+      if(p==='P')v+=24-reihe*2;                                            // Bauern vor, aber lieber viele ein bisschen als einen ganz schnell
+      if(wach){
+        v+=gewinn(s,m)*.6;
+        if(legal(n).some(x=>x.pr))v-=400;                                  // danach wäre dein Bauer durch
+      }else if(s.b[m.t]!=='.')v-=60;
+      if(p!=='P'&&verliert(s,m)>=300)v-=200;                               // große Figuren wirft auch er nicht einfach weg
+      return [m,v];
+    }).sort((a,b)=>b[1]-a[1])[0][0];
+  }
+
   // Warum darf die Figur von f nicht nach t? → Kürzel für die Erklärung
   function whyNot(s,f,t){
     const p=s.b[f], T=up(p), dx=Math.abs(f%8-t%8), dy=Math.abs((f>>3)-(t>>3));
@@ -217,5 +314,5 @@ const Schach=(()=>{
   }
   function perft(s,d){if(!d)return 1;let n=0;for(const m of legal(s))n+=d>1?perft(make(s,m),d-1):1;return n}
 
-  return {START,VAL,parse,key,sq,nm,col,up,legal,make,inCheck,king,attacked,status,id,find,best,urteil,computer,hanging,whyNot,perft,score,ELO_MAX};
+  return {START,VAL,parse,key,sq,nm,col,up,legal,make,inCheck,king,attacked,status,id,find,best,urteil,computer,hanging,gewinn,lage,mini,miniZug,miniEnde,aussetzen,whyNot,perft,score,ELO_MAX};
 })();

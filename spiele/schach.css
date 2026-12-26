@@ -1,0 +1,191 @@
+/* Schach: alles passt ohne Scrollen auf einen Bildschirm, dazu Lernpfad in Etappen, Hinweise am Brett und Kurzübung.
+   Dame benutzt dieselben Brett-Klassen wie Schach. Darum steht vor allem, was das Brett betrifft, body[data-spiel=schach] oder .sc-…
+
+   So passt es: Die Seite ist genau so hoch wie der Bildschirm und eine Spalte. Text und Knöpfe haben feste Höhen,
+   das Brett (.sc-platz) bekommt den Rest und macht sich darin so groß wie möglich. Ist der Bildschirm winzig, darf doch gescrollt werden. */
+.sc-platz{--b:calc(min(100vw,620px) - 2 * max(4vw,16px));position:relative;flex:1000 1 0;min-height:190px;max-height:var(--b);display:grid;place-items:center;container-type:size}
+.sc-platz .brett,.l-card .sc-platz .brett{width:min(100cqw,100cqh);max-width:none;margin:0}
+.l-card .sc-platz{width:100%;max-height:calc(var(--b) - 26px)}
+body[data-spiel=schach] .top{padding-top:calc(8px + env(safe-area-inset-top))}
+body[data-spiel=schach] .top-row{margin-bottom:6px}
+
+/* Lektion, Mini-Spiel (Erklärung) und Kurzübung */
+body[data-spiel=schach] .l-head{display:flex;align-items:center;gap:14px;min-height:24px;margin-bottom:8px}
+body[data-spiel=schach] .l-head>b{flex:none;font-size:16px}
+body[data-spiel=schach] .l-head .bar{flex:1;margin:0}
+body[data-spiel=schach] #step{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12px;border-radius:20px}
+body[data-spiel=schach] #step .q{margin:0 0 10px;font-size:18px;line-height:1.3}
+body[data-spiel=schach] #step h2{margin:10px 0 4px;font-size:20px}
+body[data-spiel=schach] #step p:not(.q){font-size:15.500px;line-height:1.42}
+#step .sc-platz~.opts{grid-template-columns:1fr 1fr;margin-top:10px}
+#step .sc-platz~.opts .opt{min-height:48px;padding:6px 10px;font-size:15.500px}
+/* Rückmeldung: feste Höhe, Platz für Text und „Weiter“ ist von Anfang an da. Beim Erklären steht dort nur der Knopf */
+body[data-spiel=schach] .l-talk:not(.end){height:138px;margin-top:10px;gap:10px;align-items:stretch}
+body[data-spiel=schach] .l-talk:not(.end):has(.fb>.btn:first-child){height:58px}
+body[data-spiel=schach] .l-talk .buddy{align-self:flex-start}
+body[data-spiel=schach] .l-talk .karlo{width:48px}
+body[data-spiel=schach] .l-talk:not(.end) .fb{display:flex;flex-direction:column;gap:8px}
+body[data-spiel=schach] .l-talk:not(.end) .fb .btn{flex:none;min-height:46px;margin:auto 0 0}
+body[data-spiel=schach] .l-talk .say{flex:0 1 auto;padding:8px 13px;border-radius:16px;font-size:15px;line-height:1.35;overflow-y:auto;scrollbar-width:none}
+
+/* Spiel: Kopfzeile, Brett, Geschlagenes, Karlo, Knöpfe */
+body[data-spiel=schach] #main>.g-top{margin-bottom:6px}
+body[data-spiel=schach] .g-top .robo{width:40px}
+body[data-spiel=schach] #main>.lost.mine{flex:none;height:20px;margin:3px 0 4px}
+body[data-spiel=schach] #main>.coach{flex:1 0 137px;height:auto;min-height:0;max-height:170px;align-items:center;gap:10px}
+body[data-spiel=schach] #main>.coach .karlo{width:52px}
+body[data-spiel=schach] #main>.coach .bubble{align-self:stretch;padding:7px 13px;border-radius:16px;display:flex;flex-direction:column;justify-content:center;max-height:none}
+body[data-spiel=schach] #main>.coach .bubble>*{flex:none}
+body[data-spiel=schach] #main>.coach .bubble b:first-child,body[data-spiel=schach] #main>.coach .note+b{font-size:17px;line-height:1.25}
+body[data-spiel=schach] #main>.coach p{font-size:14.500px;line-height:1.34}
+body[data-spiel=schach] #main>.coach p b:first-child{font:inherit;font-weight:700}
+body[data-spiel=schach] #main>.coach .note{margin:0;font-size:14px}
+body[data-spiel=schach] #main>.coach :is(.tip,.err){margin-top:4px;padding-top:4px}
+body[data-spiel=schach] #main>.coach.schmal{flex:0 0 103px;margin-top:4px}
+body[data-spiel=schach] #main>.acts{margin:8px 0 0}
+body[data-spiel=schach] #main>.acts .btn{min-height:46px}
+
+/* ---------- Brett und Figuren ---------- Nussbaum und Ahorn, dunkler Rahmen mit feiner Messinglinie (der schmale Innenabstand zeigt das Messing).
+   --mas = Maserung, eine kleine gezeichnete Kachel (Zeichnung: holz-schach.svg, hier das fertige Bild davon: als SVG rechnete das iPhone sie jedes Mal neu) */
+body[data-spiel=schach]{--ahorn:#e2c999;--nuss:#80552f;--messing:#cfa659;--rahmen:linear-gradient(135deg,#4d3019,#2f1c0e 45%,#46290f);
+  --mas:url(holz-schach.png) 0 0/170px 230px}
+[data-theme=light] body[data-spiel=schach]{--ahorn:#ecd7ab;--nuss:#94683d;--messing:#b88c3c;--rahmen:linear-gradient(135deg,#7a5230,#54351b 45%,#6d4726)}
+.sc-platz .brett{position:relative}
+body[data-spiel=schach] .brett{padding:1.500px;border:6px solid #0000;border-radius:10px;background:linear-gradient(var(--messing),var(--messing)) padding-box,var(--rahmen) border-box;box-shadow:0 0 0 1px #00000059,0 14px 26px -14px #000c;will-change:transform}
+body[data-spiel=schach] .zz-brett>.brett{position:relative}
+/* Das Holz ist EINE Platte unter den Feldern statt 64 einzelner Bilder. Kein will-change hier: Sonst macht das iPhone auch aus jedem der 64 Felder eine eigene Ebene (gemessen viermal so viele Ruckler) */
+body[data-spiel=schach] .brett::before{content:"";position:absolute;inset:1.500px;z-index:-1;border-radius:4px;background:var(--mas),conic-gradient(var(--nuss) 90deg,var(--ahorn) 0 180deg,var(--nuss) 0 270deg,var(--ahorn) 0) 0 0/25% 25%;pointer-events:none}
+body[data-spiel=schach] .sq{background:none;color:#6f4a25}
+body[data-spiel=schach] .sq.dk{color:#f0dcb4}
+/* Zustände: Das Holz bleibt sichtbar, nur der Ton ändert sich. Gewählt und markiert haben zusätzlich eine helle Kante */
+body[data-spiel=schach] .sq.last{background-color:#e8b52fa6}body[data-spiel=schach] .sq.last.dk{background-color:#dda83a99}
+body[data-spiel=schach] .sq:is(.sel,.hl){background-color:#f6c94bd9;box-shadow:inset 0 0 0 2px #fff3cf,inset 0 0 0 3px #7a531a66}
+body[data-spiel=schach] .sq:is(.tp,.found){background-color:#9cc07ad9;box-shadow:inset 0 0 0 2px #eef6dc,inset 0 0 0 3px #3d5a2a66}
+body[data-spiel=schach] .sq.chk{background-color:#c0422cd9;background-image:radial-gradient(circle,#ff9a7a99,#0000 70%)}
+body[data-spiel=schach] .sq.dot::after{width:28%;height:28%;background:#4a2a10a6;box-shadow:0 1px 0 #fff4d880}
+body[data-spiel=schach] .sq.dk.dot::after{background:#f3ddaecc;box-shadow:0 1px 2px #0008}
+body[data-spiel=schach] .sq.hit::after{inset:1.500px;border:3px solid #b23a26;box-shadow:0 0 0 1px #ffe9c999,inset 0 0 0 1px #ffe9c999}
+body[data-spiel=schach] .sq.found::after{color:#24401a}
+/* Figuren: Elfenbein und Graphit */
+.sc-w0{stop-color:#fffdf4}.sc-w1{stop-color:#f4e6c6}.sc-w2{stop-color:#c39f69}
+.sc-b0{stop-color:#7e8593}.sc-b1{stop-color:#3b404c}.sc-b2{stop-color:#14161c}
+body[data-spiel=schach] .sq .fig{width:94%;height:94%}
+body[data-spiel=schach] .fig .pf{stroke-width:1.700px}
+body[data-spiel=schach] .fig.w .pf{stroke:#4a2f15}body[data-spiel=schach] .fig.b .pf{stroke:#0b0c10}
+.sc-rand{fill:none;stroke:#f3dfb280;stroke-width:4px;stroke-linejoin:round}   /* feine helle Kante, damit Schwarz auch auf Nussbaum klar zu sehen ist */
+.sc-sch{fill:#1c0d024d}
+.sc-linie{fill:none;stroke-width:1.300px;stroke-linecap:round;stroke:#6b451fb3}.b .sc-linie{stroke:#c9cfdb8c}
+.sc-ring{fill:none;stroke:#c08f3a;stroke-width:1.700px}.b .sc-ring{stroke:#dcb464}
+.sc-auge{fill:#4a2f15}.b .sc-auge{fill:#e8cb8c}
+body[data-spiel=schach] .sq.sel .fig{transform:translateY(-4%) scale(1.05)}
+/* Schriftzug und Funken bleiben im Rahmen des Bretts */
+body[data-spiel=schach] .brett>.z-ruf{--band:#1c0f05f2}
+
+/* Karlos Hinweise am Brett: Rahmen und kleines Zeichen, dasselbe Zeichen steht vor dem Satz in der Sprechblase */
+.sq.sc-gef::before,.sq.sc-beu::before{content:"";position:absolute;inset:1px;border:2.500px solid #e2483b;border-radius:8px}
+.sq.sc-beu::before{border-color:#2f9a5d}
+.sc-m{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#d23a2e;color:#fff;font:700 13px/1 var(--fun);vertical-align:-2px}
+.sc-b{background:#23804a}
+.sc-z{display:block}.sc-z .sc-m{margin-right:5px}
+.sq .sc-m{position:absolute;top:-1px;right:-1px;z-index:1;font:700 13px/1 var(--fun)}
+
+/* Rückblick */
+body[data-spiel=schach] #main>.rb-kopf{margin-bottom:8px}
+body[data-spiel=schach] .rb-wahl{flex:none;margin:8px 0}
+body[data-spiel=schach] .rb-wahl .btn{min-height:46px}
+body[data-spiel=schach] #main>.rb-coach .bubble{min-height:0}
+.sc-ende{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:8px}
+.sc-ende .btn{min-height:46px;padding:0 8px}
+
+/* Schluss-Seiten: etwas enger, damit die Knöpfe zu sehen sind */
+body[data-spiel=schach] .l-card.end{padding:16px}
+body[data-spiel=schach] .l-card.end p{font-size:16px;line-height:1.42}
+body[data-spiel=schach] .big.duo{margin:4px 0 12px}
+body[data-spiel=schach] .big .karlo{width:96px}body[data-spiel=schach] .big.duo .karlo{width:88px}body[data-spiel=schach] .big.duo .robo{width:72px}
+body[data-spiel=schach] #step:has(.stars){flex:none;margin:auto 0}
+body[data-spiel=schach] .l-talk.end{margin-bottom:auto}
+
+/* Übersicht: Lernpfad in Etappen zum Auf- und Zuklappen */
+/* Kopf der Übersicht: drei Figuren auf einem Regalbrett */
+body[data-spiel=schach] .hero-d .fan{position:relative;align-items:flex-end;gap:10px;margin:0 0 16px;padding-bottom:6px}
+body[data-spiel=schach] .hero-d .fan::after{content:"";position:absolute;left:calc(50% - 130px);bottom:0;width:260px;height:9px;border-radius:2px;background:linear-gradient(var(--messing) 0 1.500px,#0000 0),var(--rahmen);box-shadow:0 10px 14px -8px #000c}
+body[data-spiel=schach] .hero-d .fan .fig:nth-child(n){z-index:1;width:68px;height:68px;transform:none}body[data-spiel=schach] .hero-d .fan .fig:nth-child(2){width:84px;height:84px}
+.sc-etappe{margin-top:12px;padding:0}
+.sc-etappe summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 18px;cursor:pointer;list-style:none}
+.sc-etappe summary::-webkit-details-marker{display:none}
+.sc-etappe summary b{font-size:18px}
+.sc-etappe summary small{flex:none;color:var(--accent-ink);font-size:14px;font-weight:600}
+.sc-etappe summary::after{content:"";flex:none;width:8px;height:8px;margin-top:-4px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.sc-etappe[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+.sc-etappe summary:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:24px}
+.sc-weg{position:relative;margin:0 8px 8px}
+.sc-weg .path li{height:78px}
+.sc-weg .chip-no{width:58px;height:58px}
+.sc-weg .chip-no span{font-size:19px}
+.sc-weg .chip-no .fig{width:36px;height:36px}
+.sc-weg .step{gap:12px;padding:0 calc(14% - 29px)}
+.sc-weg .step .g-txt b{font-size:17px}
+.sc-weg .step.next::before,.sc-weg .path li:nth-child(even) .step.next::before{width:72px;height:72px;left:calc(14% - 36px);right:auto}
+.sc-weg .path li:nth-child(even) .step.next::before{left:auto;right:calc(14% - 36px)}
+.sc-weg .here .karlo{width:46px}
+.path-box>.play-card{margin-top:12px;border-color:color-mix(in srgb,var(--accent) 55%,#0000)}
+.path-box>.play-card b{font-size:18px}
+.sc-tag{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid var(--accent);border-radius:50%;color:var(--accent-ink);font:700 19px/1 var(--fun)}
+.sc-heute .g-txt b{font-size:18px}
+.sc-tipp{display:inline-block;margin-left:4px;padding:2px 9px;border-radius:99px;background:var(--accent);color:var(--on-accent);font:600 13px/1.4 var(--fun);vertical-align:2px}
+
+/* ---------- Am Computer ---------- links das Brett, rechts Karlo, Text und Knöpfe. --hoch = Platz unter der Kopfzeile */
+@media(min-width:1000px) and (min-height:600px){
+  body[data-spiel=schach] .top{padding-top:14px}
+  body[data-spiel=schach] #main:has(>.sc-platz,>#step){max-width:1092px}
+  .sc-platz{container-type:normal;max-height:none}
+  /* Spiel und Rückblick */
+  body[data-spiel=schach] #main:has(>.sc-platz){display:grid;grid-template-columns:auto 360px;grid-template-rows:auto auto auto auto 1fr auto;gap:0 32px;justify-content:center;align-items:start;padding-bottom:16px}
+  #main:has(>.sc-platz)>*{grid-column:2}
+  #main>.sc-platz{grid-area:1/1/-1/2;width:min(668px,var(--hoch));height:min(668px,var(--hoch))}
+  #main>.sc-platz .brett{width:100%}
+  body[data-spiel=schach] #main>.sc-platz~.coach{grid-row:2;height:210px;max-height:none;margin-top:8px}
+  body[data-spiel=schach] #main>.sc-platz~.coach .karlo{width:72px}
+  body[data-spiel=schach] #main>.sc-platz~.coach p{font-size:15.500px;line-height:1.42}
+  body[data-spiel=schach] #main>.sc-platz~.coach.schmal{height:120px}
+  #main>.sc-platz~.acts{grid-row:3}
+  body[data-spiel=schach] #main>.sc-platz~.lost.mine{grid-row:6;height:30px;margin:0}
+  body[data-spiel=schach] #main>.rb-brett~.rb-wahl{grid-row:2}
+  body[data-spiel=schach] #main>.rb-brett~.rb-coach{grid-row:3}
+  #main>.rb-brett~.sc-ende{grid-row:4}
+  /* Lektion */
+  body[data-spiel=schach] #main:has(>#step){display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto 1fr;gap:0 28px;height:var(--hoch);padding-bottom:0}
+  body[data-spiel=schach] .l-head{grid-column:1/-1}
+  body[data-spiel=schach] #step{height:100%;padding:16px}
+  body[data-spiel=schach] #step .q{font-size:20px}
+  #step .sc-platz{min-height:0}
+  #step .sc-platz .brett{position:absolute;inset:0;width:auto;height:100%;aspect-ratio:1;margin:0 auto}
+  body[data-spiel=schach] .l-talk:not(.end),body[data-spiel=schach] .l-talk:not(.end):has(.fb>.btn:first-child){flex-direction:column;align-self:center;height:auto;margin:0}
+  body[data-spiel=schach] .l-talk .karlo{width:84px}
+  body[data-spiel=schach] .l-talk:not(.end) .fb{flex:none;height:190px;gap:12px}
+  body[data-spiel=schach] .l-talk:not(.end) .fb .btn{margin:0}
+  body[data-spiel=schach] .l-talk .say{font-size:16px;line-height:1.45;padding:12px 16px}
+  body[data-spiel=schach] #step:has(.stars){height:auto;align-self:center;margin:0}
+  body[data-spiel=schach] .l-talk.end{align-self:center;margin:0}
+  /* Übersicht */
+  .path-box .sc-etappe:first-child{margin-top:0}
+}
+/* ---------- Am Handy ---------- eine Spalte, genau so hoch wie der Bildschirm */
+@media(max-width:999px),(max-height:599px){
+  body[data-spiel=schach]:has(.sc-platz,.l-talk,.zz){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+  body[data-spiel=schach]:has(.sc-platz,.l-talk,.zz)>.top{width:100%}
+  body[data-spiel=schach]:has(.sc-platz,.l-talk,.zz)>#main{flex:1;display:flex;flex-direction:column;width:100%;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  /* Zu zweit: auch hier bekommt das Brett den Rest */
+  body[data-spiel=schach] .zz{flex:1;display:flex;flex-direction:column}
+  body[data-spiel=schach] .zz-brett{--b:calc(min(100vw,620px) - 2 * max(4vw,16px));flex:1000 1 0;min-height:190px;max-height:var(--b);display:grid;place-items:center;container-type:size;margin:8px 0}
+  body[data-spiel=schach] .zz-brett .brett{width:min(100cqw,100cqh);margin:0}
+  body[data-spiel=schach] .zz-p{height:64px;flex:none;margin:0!important}
+  body[data-spiel=schach] .zz-acts{flex:none;margin-top:8px}
+}
+/* Kleine Handys: Karlos Kasten etwas flacher, dafür bleibt das Brett groß genug */
+@media(max-width:999px) and (max-height:640px){
+  body[data-spiel=schach] #main>.coach:not(.schmal){flex-basis:132px}
+  body[data-spiel=schach] #main>.coach p{font-size:14px;line-height:1.3}
+  body[data-spiel=schach] .l-talk:not(.end){height:128px}
+  body[data-spiel=schach] .l-talk .say{font-size:14.500px;line-height:1.3;padding:7px 12px}
+}
