@@ -429,8 +429,9 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
   const seite={};
   function draw(m,before){
+    leiste();
     const my=mine(), [head,txt]=coach(), h=my&&hin&&sel===null&&!tip?hin:{};
-    const html=`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="lost">${lost(s,me())}</span></div>${toolsHtml}</div>
+    const html=`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="lost">${lost(s,me())}</span></div></div>
       ${platz(board(s,{live:1,flip:me()<0,sel,dots:sel===null?[]:S.legal(s).filter(x=>x.f===sel).map(x=>x.t),last:last&&[last.f,last.t],gef:h.gef,beu:h.beu,tip:tip&&[tip.m.f,tip.m.t]}))}
       <div class="lost mine">${lost(s,-me())}</div>
       ${coachHtml({real:P.real&&P.level,mine:my,tip:tip?.txt,note:sel===null?note:'',head:P.help||!my||S.inCheck(s)?head:'Du bist dran',txt:P.help||!my?txt:''})}

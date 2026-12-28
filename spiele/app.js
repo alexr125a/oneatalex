@@ -36,10 +36,10 @@ const bildKarte=c=>german(c)&&store.schafkopf?.cards!=='einfach';
 // Gezeichnetes französisches Blatt für diese Spiele
 const BLATT_SPIELE=['durak','poker','blackjack'];
 // Kartendesigns zum Auswählen: Ordnername in karten/ → Anzeigename. Das gewählte steht in store.blatt und gilt für alle Spiele in BLATT_SPIELE
-const BLAETTER={fr:'Klassisch',sage:'Dunkle Sage'};
+const BLAETTER={fr:'Klassisch',sage:'Dunkle Sage',dracula:'Dracula'};
 const blatt=()=>Object.hasOwn(BLAETTER,store.blatt)?store.blatt:'fr';
-// Bild einer Karte. Bube bis Ass sind bei „Dunkle Sage“ fertige Bilder (PNG): Als SVG ruckelten die vielen Linien beim Austeilen
-const kartenBild=(c,d=blatt())=>`karten/${d}/${c}.${d==='sage'&&c.slice(1)>10?'png':'svg'}`;
+// Bild einer Karte. Bube bis Ass sind außer bei „Klassisch“ fertige Bilder (PNG): Als SVG ruckelten die vielen Linien beim Austeilen
+const kartenBild=(c,d=blatt())=>`karten/${d}/${c}.${d!=='fr'&&c.slice(1)>10?'png':'svg'}`;
 const blattKarte=c=>!german(c)&&BLATT_SPIELE.includes(document.body.dataset.spiel);
 // Eine Karte. o: {trump: Trumpf-Farbe oder Funktion „ist Trumpf?“ (→ Stern), cls, btn: antippbar, off: gedimmt}
 function card(c,o={}){
@@ -84,6 +84,8 @@ function renderStart(){
 }
 
 let leave=null;   // räumt die alte Ansicht auf (z. B. wartende Computer-Züge)
+// Kopfzeile: Startseite = One@Alex · Übersicht eines Spiels = ‹ Alle Spiele und One@Alex · alles darunter (Lektion, Partie, …) = nur ‹ Spiel.
+// So kann man mitten im Spiel nicht aus Versehen ganz zu One@Alex zurück (Aussehen: style.css unter „Kopf“)
 function route(){
   if(leave){leave();leave=null}
   document.querySelectorAll('.confetti').forEach(c=>c.remove());
@@ -91,7 +93,7 @@ function route(){
   document.body.dataset.spiel=g?id:'';blattSetzen(BLATT_SPIELE.includes(id));   // Kartendesign, siehe casino.js
   document.body.dataset.view=g?(rest[0]||'uebersicht'):'start';
   const up=$('upLink');
-  up.hidden=!g;
+  up.hidden=!g;leiste(false);                                             // das Spiel schaltet sie beim Zeichnen selbst ein
   if(g){up.href=rest.length?'#'+id:'#start';up.textContent=rest.length?'‹ '+g.name:'‹ Alle Spiele'}
   if(g)leave=g.show(rest)||null;else renderStart();
   scrollTo(0,0);

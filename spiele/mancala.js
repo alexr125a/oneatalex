@@ -311,8 +311,9 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
   const seite={};
   function draw(){
+    leiste();
     const my=mine(), [head,txt]=coach(), frei=my&&P.help, w=my?wahl:null;
-    zeichne(seite,`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="who">${over?'':my?'wartet auf dich':'ist dran'}</span></div>${toolsHtml}</div>
+    zeichne(seite,`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="who">${over?'':my?'wartet auf dich':'ist dran'}</span></div></div>
       ${brett(st,{live:1,wer:'Computer',dran:over?undefined:busy?busy-1:s.w,can:my?S.legal(s):[],von:w??undefined,vor:w===null?undefined:S.play(s,w).path,tip:tip?tip.p:undefined,last:my?last:[],warn:frei&&w===null?drohung().map(d=>d.at):[]})}
       ${coachHtml({real:P.real&&P.level,mine:my||busy===1,tip:tip?.txt,note,head:P.help||!my?head:'Du bist dran',txt:!tip&&(P.help||!my)?txt:''})}
       ${P.real?'':`<div class="acts"><button type="button" class="btn ghost" data-act="tip" ${my?'':'disabled'}>💡 Tipp</button><button type="button" class="btn ghost" data-act="undo" ${my&&wer.includes(0)?'':'disabled'}>↩ Zug zurück</button></div>`}`);

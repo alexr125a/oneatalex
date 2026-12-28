@@ -3,13 +3,15 @@
    Alles in einem Block { }, damit sich die Spiele nicht in die Quere kommen. */
 {
 const D=store.poker=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,game:null},store.poker);
-// Dein Tisch für neue Spiele: n = Spieler mit dir · art = 'turnier' oder 'frei' · blinds = Hände bis zur nächsten Stufe · tempo der Computer
-const T=D.tisch=Object.assign({n:4,art:'turnier',blinds:8,tempo:'normal'},D.tisch);
+// Dein Tisch für neue Spiele: n = Spieler mit dir · art = 'turnier' oder 'frei' · blinds = Hände bis zur nächsten Stufe · tempo der Computer · bluff = wie oft sie bluffen
+const T=D.tisch=Object.assign({n:4,art:'turnier',blinds:8,tempo:'normal',bluff:'normal'},D.tisch);
 const Z=D.zahlen=Object.assign({haende:0,topf:0,best:0},D.zahlen);
 const {handName,bewerten}=Poker;
 const NAME=['Du','Sepp','Resi','Vroni','Xaver','Leni'], COLOR=['','#93c5a3','#d6a3ba','#dcab7c','#9cbbe0','#c4b1e6'];
 const WESEN=['','Sepp ist vorsichtig. Wenn er viel setzt, hat er meistens etwas.','Resi ist mutig. Sie spielt viele Hände und erhöht gern.','Vroni geht gern mit. Bluffen lohnt sich bei ihr selten.','Xaver blufft gern. Glaub ihm nicht jeden Einsatz.','Leni spielt ausgeglichen und lässt sich schwer durchschauen.'];
 const TEMPO={ruhig:['Gemütlich',1.6],normal:['Normal',1],schnell:['Schnell',.45]}, STUFEN_BLINDS={12:'Langsam',8:'Normal',5:'Schnell'};
+// Bluffen: Anzeigename und Faktor für Poker.computer. „Normal“ hängt von Stufe und Spieler ab: schwache Hand gesetzt (gemessen) Leicht 6 %, Mittel 10 %, Schwer etwa 20 %
+const BLUFF={nie:['Nie',0],selten:['Selten',.4],normal:['Normal',1],oft:['Oft',2.5]}, bluffen=()=>(BLUFF[T.bluff]||BLUFF.normal)[1];
 const STRASSE=['Vor dem Flop','Flop','Turn','River'];
 const pz=x=>Math.round(x*100)+' %';
 const kurz=c=>c.map(x=>card(x)).join('');
@@ -197,6 +199,8 @@ function tischSeite(){
     <h3 class="rg-h">Tempo</h3>
     <div class="card rg"><label class="set-row"><span>Blinds steigen<small id="pkB"></small></span><select id="pkBlinds">${[12,8,5].map(v=>`<option value="${v}">${STUFEN_BLINDS[v]}</option>`).join('')}</select></label>
       <label class="set-row"><span>Computer<small>So schnell spielen die anderen.</small></span>${tempoWahl()}</label></div>
+    <h3 class="rg-h">Bluffen</h3>
+    <div class="card rg"><label class="set-row"><span>So oft bluffen die Computer<small>Je höher die Stufe, desto öfter und geschickter.</small></span>${bluffWahl()}</label></div>
     <a class="btn wide" href="#poker/${D.partie.game?'partie':'stufen'}">${D.partie.game?'Partie fortsetzen':'Spielen'}</a><a class="btn ghost wide" href="#poker/spiel">${D.game?'Übungsspiel fortsetzen':'Übungsspiel mit Karlo'}</a>`;
   const zeig=()=>{
     main.querySelectorAll('[data-n]').forEach(b=>{const an=+b.dataset.n===nZahl();b.classList.toggle('ghost',!an);b.setAttribute('aria-pressed',an)});
@@ -208,11 +212,13 @@ function tischSeite(){
   const setz=w=>{Object.assign(T,w);save();zeig()};
   main.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>setz({n:+b.dataset.n}));
   main.querySelectorAll('[data-art]').forEach(b=>b.onclick=()=>setz({art:b.dataset.art}));
-  $('pkBlinds').onchange=e=>setz({blinds:+e.target.value});tempoBind();
+  $('pkBlinds').onchange=e=>setz({blinds:+e.target.value});tempoBind();bluffBind();
   zeig();rise(main.children);
 }
 const tempoWahl=()=>`<select id="pkTempo">${Object.entries(TEMPO).map(([v,[n]])=>`<option value="${v}">${n}</option>`).join('')}</select>`;
 const tempoBind=()=>{$('pkTempo').value=TEMPO[T.tempo]?T.tempo:'normal';$('pkTempo').onchange=e=>{T.tempo=e.target.value;save()}};
+const bluffWahl=()=>`<select id="pkBluff">${Object.entries(BLUFF).map(([v,[n]])=>`<option value="${v}">${n}</option>`).join('')}</select>`;
+const bluffBind=()=>{$('pkBluff').value=BLUFF[T.bluff]?T.bluff:'normal';$('pkBluff').onchange=e=>{T.bluff=e.target.value;save()}};
 
 /* ---------- Kleine Bausteine ---------- */
 /* Der Topf als Haufen: Je mehr Big Blinds darin liegen, desto mehr Chips sieht man (2 bis 12, höchstens 4 übereinander).
@@ -341,6 +347,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       <div class="pk-zeile pk-wahlen">${WAHL.map(([n,w],i)=>`<button type="button" class="chip ${w(l)===regler?'pk-an':''}" data-wahl="${i}">${n}</button>`).join('')}</div></div>`;
 
   function draw(wie){                                 // wie: 'neu' = erste Anzeige mit Austeilen, 'laden' = erste Anzeige mitten in der Hand
+    leiste();
     const h=hell(), [head,txt]=coach(), mine=dran(), alt=vor, erst=!!wie, l=mine?Poker.legal(g):null;
     if(!mine||!l.max)regler=null;
     const knopf=erst?null:main.querySelector('.pk-geber'), knopfAlt=knopf&&kasten(knopf), aus=new Set([...main.querySelectorAll('.pk-spiel .pc.off')].map(e=>e.dataset.id));
@@ -348,7 +355,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       Poker.topf(g)-g.bets.reduce((a,b)=>a+b,0);
     const html=`<div class="pk-spiel ${P.real?'pk-real':''}">
       <div class="pk-buehne"><div class="ca-tisch oval pk-oval"><i></i></div>
-        <div class="pk-info"><small>${g.frei?`Blinds, Hand ${g.hand}`:`Blinds, steigen in ${g.tempo-(g.hand-1)%g.tempo}`}</small><b>${betrag(g.sb)} / ${betrag(g.bb)}</b></div>${toolsHtml}
+        <div class="pk-info"><small>${g.frei?`Blinds, Hand ${g.hand}`:`Blinds, steigen in ${g.tempo-(g.hand-1)%g.tempo}`}</small><b>${betrag(g.sb)} / ${betrag(g.bb)}</b></div>
         ${g.typ.map((t,p)=>p?sitz(p,h):'').join('')}
         ${g.typ.map((t,p)=>`<span class="pk-bet pk-b${slot(p)} ${g.bets[p]?'':'pk-leer'}" data-bet="${p}">${g.bets[p]?stapel(g.bets[p],5):''}<b>${g.bets[p]?betrag(g.bets[p]):''}</b></span>`).join('')}
         <div class="pk-mitte"><div class="pk-topf ${ende()&&verteilt?'pk-leer':''}">${summe?haufen(summe,g.bb):''}<b>Topf ${betrag(ende()?g.gesamt:Poker.topf(g))}</b></div>
@@ -530,7 +537,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(g.phase==='karten')return later(()=>{wandel(()=>Poker.weiter(g));schritt(g.phase==='setzen'?500:0)},(g.offen?1300:700)*f()+extra);
     const bei=zug;
     if(g.turn===0){seit=Date.now();if(!P.real)nachdenken();return}
-    const v=Poker.sicht(g), z=rechne('computer',v,P.level);       // rechnet schon während der Pause
+    const v=Poker.sicht(g), z=rechne('computer',v,P.level,bluffen());       // rechnet schon während der Pause
     later(async()=>{
       const m=await z;
       if(!alive||zug!==bei)return;
@@ -580,7 +587,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   async function skip(){
     if(!g.fold[0]||busy||ende())return;
     clearTimeout(timer);busy=true;const bei=++zug;draw();
-    const n=await rechne('zuEnde',g,P.level);
+    const n=await rechne('zuEnde',g,P.level,bluffen());
     if(!alive||zug!==bei)return;
     busy=false;
     if(!Poker.pruef(n)||n.phase!=='ende')return schritt();
@@ -615,12 +622,13 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(fertig)return;
     const extra=`<p class="hint">${g.frei?'Freies Spiel':'Turnier'} mit ${g.n} Spielern.</p>${g.frei?kurve(g.verlauf,g.start):''}
       <label class="set-row"><span>Tempo der Computer</span>${tempoWahl()}</label>
+      <label class="set-row"><span>Computer bluffen<small>gilt ab dem nächsten Zug</small></span>${bluffWahl()}</label>
       ${ende()||g.vorher?'<button type="button" class="btn ghost wide" id="pkLetzte">Letzte Hand ansehen</button>':''}
       ${g.frei&&g.stacks[0]<g.start?`<button type="button" class="btn ghost wide" id="pkLaden">${g.wunsch?'Wird zur nächsten Hand nachgeladen':`Nachladen auf ${betrag(g.start)}`}</button>`:''}
       ${P.real?'':'<a class="btn ghost wide" href="#poker/tisch">Tisch für neue Spiele einstellen</a>'}
       <h3>Kartendesign</h3>${blattWahl()}`;
     gameOpts({D:P,levelHint:'„Leicht“ macht Anfängerfehler',extra,start,redraw:()=>{if(!fertig&&!busy)draw()},bind(){
-      tempoBind();
+      tempoBind();bluffBind();
       if($('pkLetzte'))$('pkLetzte').onclick=()=>verlauf(ende()?Poker.rueckschau(g):g.vorher,g.typ);
       if($('pkLaden'))$('pkLaden').onclick=e=>{g.wunsch=true;save();e.target.textContent='Wird zur nächsten Hand nachgeladen';e.target.disabled=true};
       if(P.real&&g.frei){$('oAuf').textContent='Aufhören';$('oAuf').onclick=()=>{closeDlg();if(alive&&!fertig)aufhoeren()}}
@@ -629,7 +637,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Gegner antippen: was man über ihn weiß
   function wer(p){
     const t=g.typ[p], s=g.st[p], q=s.h?Math.round(s.v/s.h*100):0;
-    openDlg(`<div class="sheet-head"><h2>${NAME[t]}</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>${P.real?'':`<p>${WESEN[t]}</p>`}
+    openDlg(`<div class="sheet-head"><h2>${NAME[t]}</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>${P.real?'':`<p>${WESEN[t]}${bluffen()?'':' Bluffen ist gerade ausgeschaltet.'}</p>`}
       <p class="hint">${s.h<5?'Du hast noch zu wenige Hände von ihm oder ihr gesehen.':`In ${s.h} Händen: spielt ${q} von 100 Händen, erhöht dabei ${s.v?Math.round(s.r/s.v*100):0} von 100 Mal. Nach dem Flop ${s.a}-mal gesetzt, ${s.c}-mal mitgegangen, ${s.f}-mal auf einen Einsatz gepasst.`}</p>`);
   }
 
@@ -679,6 +687,6 @@ addGame({id:'poker',name:'Poker',text:'Texas Hold’em mit Spiel-Chips: gute Kar
   icon:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="4.970 4.970" opacity=".55"/><circle cx="12" cy="12" r="7.300" fill="none" stroke="currentColor" stroke-width="1.200"/><use href="#s-S" x="7.500" y="7.300" width="9" height="9" fill="currentColor"/></svg>',
   ...course({id:'poker',name:'Poker',D,lessons:LESSONS,kinds:KINDS,view:bild,hero:{toString:()=>kurz(['S14','H13','C12'])},intro:'Texas Hold’em, das bekannteste Pokerspiel der Welt. Nur mit Spiel-Chips, Schritt für Schritt erklärt.',
     score:()=>`${D.won||0} Turniere gewonnen`,rules,game,zusatz,seiten:{tisch:tischSeite},begonnen:g=>!!g&&!g.frei&&(g.hand>1||!!g.log?.some(l=>!l.p&&l.act!=='sb'&&l.act!=='bb')),
-    stufen:{leicht:'Macht typische Anfängerfehler: spielt zu viele Hände und geht zu oft mit.',mittel:'Wählt seine Starthände aus und rechnet mit Gewinnchancen.',schwer:'Schließt aus deinen Einsätzen auf deine Karten, setzt überlegt und blufft auch mal.'},
+    stufen:{leicht:'Macht typische Anfängerfehler: spielt zu viele Hände, geht zu oft mit und blufft nur selten.',mittel:'Wählt seine Starthände aus rechnet mit Gewinnchancen und blufft ab und zu.',schwer:'Schließt aus deinen Einsätzen auf deine Karten, setzt überlegt und blufft am häufigsten.'},
     fair:'Fair gespielt: Die Computer sehen deine Karten nie. Es geht nur um Spiel-Chips.',whyNot:()=>'Schau noch einmal genau hin.'})});
 }

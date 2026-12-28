@@ -229,10 +229,11 @@ function game(P){                                     // P: siehe Kopf von lerne
   /* first = alles neu aufbauen, ohne Bewegung. still = Text der Sprechblase bleibt noch stehen, damit er die Karte nicht verrät, bevor sie liegt.
      Rückgabe: wann die letzte Karte liegt (Millisekunden) */
   function draw(first,still){
+    leiste();
     const alt=first?new Map():spots(main), loch=!first&&main.querySelector('.bj-geber .bj-reihe .back'), vorher=first?0:main.querySelectorAll('.bj-hand').length, my=g.phase!=='geber';
     if(!still)rede=coach();
     const [head,txt]=rede;
-    const html=`<div class="g-top">${kasse()}${P.real?toolsHtml:toolsHtml.replace('<div class="g-tools">',`<div class="g-tools"><button type="button" class="chip" data-act="tip" ${g.phase==='spielen'?'':'disabled'}>💡 Tipp</button>`)}</div>
+    const html=`<div class="g-top">${kasse()}${P.real?'':`<button type="button" class="chip" data-act="tip" ${g.phase==='spielen'?'':'disabled'}>💡 Tipp</button>`}</div>
       ${tisch()}
       ${coachHtml({real:P.real&&P.level,mine:my,tip:tip?.txt,note:P.real?'':note,head,txt:(P.help||P.real||g.phase==='ende')&&(P.real||!note)?txt:''})}
       <div class="bj-acts" data-phase="${g.phase}">${knoepfe()}</div>`;

@@ -401,7 +401,8 @@ function denke(v,t,N,fest){
   // Reserve gegen Selbstüberschätzung: Setzen muss sich spürbar lohnen; Spielweise verschiebt die Grenze
   const kand=[{act:L.call?'call':'check',ev:ruhig+(L.call?P*.05*(t.klebt-1)-P*.01:0),wahr:ruhig}];
   if(L.call)kand.push({act:'fold',ev:0,wahr:0});
-  for(const z of a.zug){const luft=a.e<.45;kand.push({...z,wahr:z.ev,ev:z.ev*(luft?.86:1)-P*(.03-.05*(t.mut-1)-(luft?.035*(t.bluff-1):0))})}
+  const ehrlich=t.bluff<=0&&a.e<.9/v.fold.filter(f=>!f).length;                             // „Bluffen: nie“: mit einer schwachen Hand wird gar nicht erst gesetzt
+  for(const z of ehrlich?[]:a.zug){const luft=a.e<.45;kand.push({...z,wahr:z.ev,ev:z.ev*(luft?.86:1)-P*(.03-.05*(t.mut-1)-(luft?.035*(t.bluff-1):0))})}
   kand.sort((p,q)=>q.ev-p.ev);
   let m=kand[0];
   if(!fest){                                                                 // fast gleich gute Züge abwechseln, damit man ihn nicht durchschaut
@@ -455,10 +456,10 @@ function leicht(v,t){
 }
 const paarTisch=b=>{const s=new Set(b.map(c=>c.slice(1)));return s.size===b.length?0:b.length-s.size===1?1:2};
 
-// Der Zug des Computers. v = sicht(g), stufe = 'leicht' | 'mittel' | 'schwer'
-function computer(v,stufe){
-  const t=TYP[v.typ]||TYP[5], s=x=>1+(x-1)*.55;                              // auf „Schwer“ ist die Eigenart da, aber gemäßigt
-  const m=stufe==='leicht'?leicht(v,t):stufe==='mittel'?mittel(v,t):denke(v,{eng:s(t.eng),mut:s(t.mut),klebt:s(t.klebt),bluff:s(t.bluff)},3000);
+// Der Zug des Computers. v = sicht(g), stufe = 'leicht' | 'mittel' | 'schwer', bluff = wie oft geblufft wird (0 = nie, 1 = normal, 2,5 = oft)
+function computer(v,stufe,bluff=1){
+  const T=TYP[v.typ]||TYP[5], t={...T,bluff:T.bluff*bluff}, s=x=>1+(x-1)*.55;                              // auf „Schwer“ ist die Eigenart da, aber gemäßigt
+  const m=stufe==='leicht'?leicht(v,t):stufe==='mittel'?mittel(v,t):denke(v,{eng:s(t.eng),mut:s(t.mut),klebt:s(t.klebt),bluff:s(T.bluff)*bluff},3000);
   return erlaubt(v,m);
 }
 // Notbremse: aus jedem Zug einen machen, den die Regeln erlauben
@@ -505,11 +506,11 @@ function chance(karten,board=[],n=1,hand2=null,N=8000){
   return s/N;
 }
 // „Runde überspringen“: Die Computer spielen die Hand sofort zu Ende (jeder sieht dabei nur seine eigene Sicht)
-function zuEnde(g,stufe){
+function zuEnde(g,stufe,bluff){
   for(let i=0;i<500&&g.phase!=='ende';i++){
     if(g.phase==='karten')weiter(g);
     else if(g.turn===0)break;                                                // du bist noch dabei: nichts für dich entscheiden
-    else apply(g,computer(sicht(g),stufe));
+    else apply(g,computer(sicht(g),stufe,bluff));
   }
   return g;
 }

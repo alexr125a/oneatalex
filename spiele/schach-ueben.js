@@ -164,8 +164,9 @@ function schachUeben({D,board,platz,at,lost,piece,zeig,aufstellen,umwandeln,hinw
     }
     const seite={};
     function draw(m,vor){
+      leiste('Ziel',false);
       const my=mine(), [head,txt]=coach(), h=my&&sel===null&&hin||{};
-      const html=`<div class="g-top"><div class="opp">${robo(!my&&!over,false,LEVEL_COLOR.anfang)}<span class="lost">${lost(s,1,steine(1))}</span></div>${toolsHtml.replace('Regeln','Ziel').replace(/<button[^>]*data-act="opts".*?<\/button>/,'')}</div>
+      const html=`<div class="g-top"><div class="opp">${robo(!my&&!over,false,LEVEL_COLOR.anfang)}<span class="lost">${lost(s,1,steine(1))}</span></div></div>
         ${platz(board(s,{live:1,sel,dots:sel===null?[]:S.legal(s).filter(x=>x.f===sel).map(x=>x.t),last:last&&[last.f,last.t],gef:h.gef,beu:h.beu}))}
         <div class="lost mine">${lost(s,-1,steine(-1))}</div>
         ${coachHtml({mine:my,note:sel===null?note:'',head,txt})}

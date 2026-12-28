@@ -202,9 +202,10 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Schriftzug: solange Karten liegen, oben über dem Tisch, sonst in der Mitte
   const ruf=(text,wann,ms)=>zRuf(tisch(),text,wann,ms,g.trick.length?32:undefined);
   function draw(first){
+    leiste();
     const old=first?new Map():spots(main), my=mine(), spiel=my&&g.phase==='play', l=spiel?K.legal(g):[], [head,txt]=coach();
     const w=g.phase==='trick'?K.winner(g,g.trick).p:-1, laut=['trick','rund','ask','gespannt'].includes(g.phase);
-    const html=`<div class="g-top">${tafel(g.score,`zählt <b>${g.stake}</b><br>bis 11`)}${toolsHtml}</div>
+    const html=`<div class="g-top">${tafel(g.score,`zählt <b>${g.stake}</b><br>bis 11`)}</div>
       <div class="table tisch wt-tisch ${g.phase==='schlag'&&my?'wt-kurz':''}"><i class="sk-platte" aria-hidden="true"></i>
         <div class="wt-schild l"><small>Schlag</small><b>${g.schlag?WERT[g.schlag]:'?'}</b></div><div class="wt-schild r"><small>Trumpf</small><b>${g.trumpf?ico(g.trumpf)+SUIT_NAME[g.trumpf]:'?'}</b></div>
         ${[1,2,3].map(seat).join('')}${dots(0,'Ihr')}${dots(1,'Gegner')}

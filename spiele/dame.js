@@ -260,8 +260,9 @@ function game(P){                                     // P: siehe Kopf von lerne
   const lost=c=>piece(c>0?'w':'b').repeat(12-S.count(s,c));
   const seite={};
   function draw(){
+    leiste();
     const my=mine(), v=look(s,sel,path), [head,txt]=coach(), free=my&&P.help&&sel===null;
-    zeichne(seite,`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="lost dm-lost">${lost(me())}</span></div>${toolsHtml}</div>
+    zeichne(seite,`<div class="g-top"><div class="opp">${robo(!my&&!over,false,roboCol(P))}<span class="lost dm-lost">${lost(me())}</span></div></div>
       ${board(v.s,{...v,live:1,flip:me()<0,risk:risks(),last:last&&[last.f,...last.p],must:free?musts():[],warn:free&&!musts().length?S.danger(s,me()):[],tip:tip&&[tip.m.f,...tip.m.p]})}
       <div class="lost mine dm-lost">${lost(-me())}</div>
       ${coachHtml({real:P.real&&P.level,mine:my,tip:tip?.txt,note,head:P.help||!my||path.length?head:'Du bist dran',txt:!tip&&(P.help||!my)?txt:''})}

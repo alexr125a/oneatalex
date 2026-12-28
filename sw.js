@@ -17,8 +17,8 @@ const FILES = [
   'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/app.js', 'spiele/effekte.js', 'spiele/lernen.js', 'spiele/zuzweit.js', 'spiele/sichern.js', 'spiele/denker.js',
   'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/themen.css', 'spiele/zauber.js', 'spiele/avatare.js', 'spiele/durak.css', 'spiele/schach.css', 'spiele/holz-schach.png', 'spiele/glassteine.png', 'spiele/schafkopf.css', 'spiele/watten.css', 'spiele/dame.css', 'spiele/mancala.css', 'spiele/schach-regeln.js', 'spiele/schach-ueben.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/dame-regeln.js', 'spiele/dame.js', 'spiele/mancala-regeln.js', 'spiele/mancala.js', 'spiele/watten-regeln.js', 'spiele/watten.js', 'spiele/logo.svg', 'spiele/korn.png',
   'spiele/casino.css', 'spiele/casino.js', 'spiele/poker.css', 'spiele/poker-regeln.js', 'spiele/poker.js', 'spiele/blackjack.css', 'spiele/blackjack-regeln.js', 'spiele/blackjack.js',
-  // Zwei gezeichnete Kartendesigns für Poker und Blackjack (Klassisch = fr, Dunkle Sage = sage): je S2 bis C14 und die Rückseite; bei „sage“ sind Bube bis Ass (11 bis 14) PNG
-  ...['fr', 'sage'].flatMap(d => [`spiele/karten/${d}/back.png`, ...[...'SHDC'].flatMap(s => Array.from({ length: 13 }, (_, i) => `spiele/karten/${d}/${s}${i + 2}.${d === 'sage' && i > 8 ? 'png' : 'svg'}`))]),
+  // Drei gezeichnete Kartendesigns für Durak, Poker und Blackjack (Klassisch = fr, Dunkle Sage = sage, Dracula = dracula): je S2 bis C14 und die Rückseite; außer bei „fr“ sind Bube bis Ass (11 bis 14) PNG
+  ...['fr', 'sage', 'dracula'].flatMap(d => [`spiele/karten/${d}/back.png`, ...[...'SHDC'].flatMap(s => Array.from({ length: 13 }, (_, i) => `spiele/karten/${d}/${s}${i + 2}.${d !== 'fr' && i > 8 ? 'png' : 'svg'}`))]),
   // 32 Schafkopf-Karten: spiele/karten/eA.svg bis s7.svg
   ...[...'eghs'].flatMap(s => [...'AZKOU987'].map(r => `spiele/karten/${s}${r}.svg`)),
 ];

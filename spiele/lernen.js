@@ -220,9 +220,18 @@ function coachNo(txt){
   const b=main.querySelector('.coach .bubble');mood(main.querySelector('.coach'),'oops');shake(main.querySelector('.karlo'));b.querySelector('.err')?.remove();
   b.insertAdjacentHTML('beforeend',`<p class="err">${txt}</p>`);
 }
-const toolsHtml='<div class="g-tools"><button type="button" class="chip" data-act="rules">Regeln</button><button type="button" class="chip" data-act="opts" aria-label="Spiel-Einstellungen">⋯</button></div>';
+/* Die Leiste oben: „‹ Spiel“ links, „Regeln“ und „⋯“ rechts. Sie gehört zur Kopfzeile (index.html) und ist nur da, solange gespielt wird.
+   leiste() = einschalten (macht jedes Spiel beim Zeichnen), leiste(false) = aus, leiste('Ziel',false) = anderer Text und ohne „⋯“.
+   Antippen wird an das Spiel weitergereicht (main.onclick), als stünden die Knöpfe noch mitten im Spiel */
+function leiste(text='Regeln',mehr=true){
+  const l=$('leiste'), [regeln,opts]=l.children;
+  l.hidden=!text;document.body.classList.toggle('spielt',!!text);
+  if(text){if(regeln.textContent!==text)regeln.textContent=text;opts.hidden=!mehr}
+}
+$('leiste').onclick=e=>{if(e.target.closest('button'))main.onclick?.(e)};
 // Schluss-Seite einer Partie
 function endScreen(id,{pics,title,text,hint,win,extra=''},P){
+  leiste(false);
   const s=P&&P.real&&P.stats[P.level], mehr=s&&win&&{anfang:'Leicht',leicht:'Mittel',mittel:'Schwer'}[P.level];
   if(s)hint=P.level==='elo'?hint:mehr?`Zu leicht? Dann probier die Stufe <b>${mehr}</b>.`:win?'Du hast die höchste Stufe geschlagen. Respekt!':'';
   main.innerHTML=`<div class="card l-card end"><div class="big duo">${pics}</div><h2>${title}</h2><p>${text}</p>${s?`<p class="st-erg"><b>${LEVEL_NAME[P.level]}</b> ${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}</p>`:''}${extra}${hint?`<p class="hint">${hint}</p>`:''}</div>

@@ -35,6 +35,7 @@ function zuZweit(o){
 
     /* ---------- Startseite ---------- */
     function start(){
+      leiste(false);
       main.innerHTML=`<div class="hero-d"><h2>Zu zweit</h2><p>Ihr spielt gegeneinander an diesem Handy, ohne Internet.</p></div>
         <form class="card el-card" id="zForm">
           ${[0,1].map(i=>`<label class="set-row"><span>Spieler ${i+1}</span><input class="el-in zz-name" id="zN${i}" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" value="${esc(Z.namen[i])}"></label>`).join('')}
@@ -60,16 +61,15 @@ function zuZweit(o){
     function stellung(){p.nachspielen(g.moves);sicht=p.dran();sperre=false}
 
     /* ---------- Partie ---------- */
-    function leiste(s){                                                     // Zeile eines Spielers: Name, Beute oder Hinweis
+    function zeileVon(s){                                                    // Zeile eines Spielers: Name, Beute oder Hinweis
       const dran=!aus&&!sperre&&p.dran()===s, h=dran&&(txt||p.hinweis());
       return `<div class="zz-p ${dran?'dran':''} ${k.kopf(s)?'kopf':''}"><span class="zz-k">${p.bild(s)}</span>
         <div><b><span class="nm">${k.name(s)}</span>${dran?' <small>ist dran</small>':''}</b>${h?`<p aria-live="polite">${h}</p>`:p.beute(s)}</div></div>`;
     }
     function zeichnen(){
-      const u=unten();
-      main.innerHTML=`<div class="zz zz-${o.id}">${leiste(1-u)}<div class="zz-brett ${tisch()?`zz-tisch ${u?'dreh-w':'dreh-b'}`:''}">${p.brett()}</div>${leiste(u)}
-        <div class="zz-acts"><button type="button" class="btn ghost" data-act="undo" ${!aus&&(g.moves.length||p.mitten?.())?'':'disabled'}>↩ Zug zurück</button>
-          <button type="button" class="chip" data-act="rules">Regeln</button><button type="button" class="chip" data-act="opts" aria-label="Ansicht und Partie beenden">⋯</button></div></div>`;
+      const u=unten();leiste();
+      main.innerHTML=`<div class="zz zz-${o.id}">${zeileVon(1-u)}<div class="zz-brett ${tisch()?`zz-tisch ${u?'dreh-w':'dreh-b'}`:''}">${p.brett()}</div>${zeileVon(u)}
+        <div class="zz-acts"><button type="button" class="btn ghost" data-act="undo" ${!aus&&(g.moves.length||p.mitten?.())?'':'disabled'}>↩ Zug zurück</button></div></div>`;
     }
     function gezogen(zug,zeigen){
       g.moves.push(zug);txt='';save();

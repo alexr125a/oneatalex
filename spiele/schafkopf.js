@@ -189,9 +189,10 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Schriftzug: solange Karten liegen, oben über dem Tisch, sonst in der Mitte
   const ruf=(text,wann,ms)=>zRuf(tisch(),text,wann,ms,g.trick.length?26:undefined);
   function draw(first){
+    leiste();
     const old=first?new Map():spots(main), my=mine(), l=my&&g.phase==='play'?K.legal(g):[], [head,txt]=coach();
     const w=g.phase==='trick'?K.winner(g.G,g.trick).p:-1;
-    const html=`<div class="g-top"><div class="what"><b>${g.G?gameName(g.G):'Wer will spielen?'}</b><small>${g.G?role():`${g.dealer?NAME[g.dealer]+' hat':'Du hast'} gegeben`}</small></div>${toolsHtml}</div>
+    const html=`<div class="g-top"><div class="what"><b>${g.G?gameName(g.G):'Wer will spielen?'}</b><small>${g.G?role():`${g.dealer?NAME[g.dealer]+' hat':'Du hast'} gegeben`}</small></div></div>
       <div class="table tisch"><i class="sk-platte" aria-hidden="true"></i>${[1,2,3].map(seat).join('')}
         ${g.trick.map(x=>`<span class="slot p${x.p} ${x.p===w?'win':''}">${card(x.c,{trump:T})}</span>`).join('')}
         ${(g.phase==='bid'||g.phase==='pass')&&g.bids[0]?`<b class="says mine">${bidName(g.bids[0])}</b>`:''}

@@ -45,6 +45,18 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .home-btn:hover svg{transform:translateX(-3px)}
 .home-btn:active{transform:scale(.96)}
 .up-link{display:grid;place-items:center;height:44px;padding:0 6px;color:var(--accent-ink);font-size:15px;font-weight:700;text-decoration:none}
+/* In einem Spiel steht links immer „einen Schritt zurück“. One@Alex gibt es nur auf der Startseite und (rechts) in der Übersicht eines Spiels */
+.top-row{height:44px}
+body:not([data-view=start]) .up-link{order:-1;height:40px;padding:0 16px 0 13px;border:1px solid var(--line);border-radius:999px;background:var(--glas)}
+body:not([data-view=start],[data-view=uebersicht]) .home-btn{display:none}
+body:not([data-view=start]) .home-btn svg{display:none}   /* rechts ohne Pfeil: „zurück“ steht links */
+/* Während gespielt wird: EINE Leiste mit „‹ Spiel“, Regeln und ⋯ */
+.spielt .top-row{gap:0;border:1px solid var(--line);border-radius:22px;background:var(--glas);box-shadow:var(--kante)}
+body.spielt:not([data-view=start]) .up-link{height:100%;padding:0 18px 0 16px;border:0;background:none}
+.leiste-r{display:flex;height:100%;margin-left:auto}
+.leiste-r button{position:relative;min-width:52px;padding:0 16px;border:0;background:none;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer}
+.leiste-r button::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:1px;background:var(--line)}   /* feiner Trennstrich */
+.leiste-r button:active{opacity:.6}
 .top h1{display:flex;align-items:center;gap:12px;font-size:clamp(24px,6.8vw,34px);font-weight:600;margin-bottom:16px}
 .logo{width:44px;height:44px;border-radius:24%;flex:none}
 body:not([data-view=start]) .top h1{display:none}   /* in einem Spiel zählt der Platz */
@@ -185,11 +197,10 @@ html{position:relative;min-height:calc(100% + env(safe-area-inset-top))}
 .stars i:nth-child(2){margin-top:-10px;font-size:58px}
 
 /* Übungsspiel */
-.g-top,.hand-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.g-top,.hand-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.g-top{min-height:44px}
 .opp{display:flex;align-items:center;gap:8px}
 .who{font-size:14px;font-weight:700;color:var(--mute)}
 .cnt{display:grid;place-items:center;min-width:26px;height:26px;margin-left:10px;padding:0 6px;border-radius:13px;background:var(--card2);font-size:14px}
-.g-tools{display:flex;gap:6px}
 .chip{min-width:44px;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:22px;background:var(--glas);box-shadow:var(--kante);font-size:14px;font-weight:700;cursor:pointer}
 /* Spieltisch: Filz mit feinem Gewebe und Körnung, schmaler dunkler Rand. Feste Höhe, damit darunter nichts springt */
 .table{display:flex;gap:12px;margin:10px 0 12px;padding:12px;border:1px solid #0008;border-radius:28px;
@@ -380,8 +391,8 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .zz-brett~.zz-p{margin-top:-4px}
 .zz-p small{font-size:14px;font-weight:500;opacity:.75}
 .zz-p p{font-size:13px;line-height:1.2}.zz-p p b{font-size:inherit}
-.zz-acts{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;margin-top:12px}
-.zz-acts .chip{height:48px}.zz-acts .btn{padding:0 8px;font-size:16px;white-space:nowrap}
+.zz-acts{display:grid;margin-top:12px}
+.zz-acts .btn{padding:0 8px;font-size:16px;white-space:nowrap}
 /* Figuren des Gegenübers auf dem Kopf: nur die Zeichnung drehen, damit das Gleiten der Figur stimmt.
    Die Klasse darf nicht nur „b“ heißen, sonst färbt .b .pf alle Figuren dunkel */
 .zz-tisch.dreh-b .brett .fig.b>g,.zz-tisch.dreh-w .brett .fig.w>g{transform:rotate(180deg);transform-origin:24px 24px}

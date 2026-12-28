@@ -222,11 +222,12 @@ function game(P){                                     // P: siehe Kopf von lerne
   let lastHead='', lastPfeil='';
   // zog: wer nach der Runde wie viele Karten zieht [[Spieler, Anzahl], …]
   function draw(first,zog=[]){
+    leiste();
     const old=first?new Map():spots(main);        // merken, wo jede Karte gerade liegt
     const mine=dran(), l=mine?[...Durak.legal(g),...Durak.schiebbar(g)]:[], [head,txt]=coach();
     const ro=rolle(0), html=`<div class="du-buehne du-${g.R.n}" style="--hoch-platz:${HOCH[g.R.n]}">
         <div class="du-tisch">${zierSvg(...mass)}<svg class="du-pfeil" aria-hidden="true">${pfeilHier()}</svg></div>
-        ${g.hands.map((h,p)=>p?gegner(p):'').join('')}${toolsHtml}
+        ${g.hands.map((h,p)=>p?gegner(p):'').join('')}
         <div class="field ${g.table.length>3?'voll':''}">${g.table.length?g.table.map(t=>pairHtml([t.a,t.d],g.trump)).join(''):'<span class="empty">Der Tisch ist leer</span>'}</div>
         <div class="stock"><span class="deck">${g.deck.length?card(g.trumpCard,{trump:g.trump,cls:'tcard'})+(g.deck.length>1?back('top'):''):''}</span></div>
         <div class="du-info"><small>Trumpf</small><b>${ico(g.trump)}${SUIT_NAME[g.trump]}</b><small>${g.deck.length?`noch ${g.deck.length}`:'Stapel leer'}</small></div>
