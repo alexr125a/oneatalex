@@ -100,7 +100,7 @@ function course(o){
       if(k)box.innerHTML=`<p class="q">${s.q}</p>${o.kinds[k].html(s)}`;
       else if(s.info)box.innerHTML=`${table}${show}<h2>${s.title}</h2><p>${s.text}</p>`;
       else if(s.pick)box.innerHTML=`<p class="q">${s.q}</p>${table}<div class="l-row hand"><span class="cap">${s.handCap||'Deine Karten'}</span>${s.hand.map(c=>card(c,{trump:t,btn:1})).join('')}</div>`;
-      else box.innerHTML=`<p class="q">${s.q}</p>${table}${show}<div class="opts">${s.opts.map((x,n)=>`<button type="button" class="opt" data-opt="${n}">${x}</button>`).join('')}</div>`;
+      else box.innerHTML=`<p class="q">${s.q}</p>${table}${show}<div class="opts${s.neben?' neben':''}">${s.opts.map((x,n)=>`<button type="button" class="opt" data-opt="${n}">${x}</button>`).join('')}</div>`;
       mood(talk,s.info?'happy':'think');
       fb.innerHTML=s.info?nextBtn():`<div class="bubble say">${k?o.kinds[k].hint:s.pick?'Tipp auf eine Karte!':'Was meinst du?'}</div>`;
       // Neue Seite wird wie eine Karte hereingelegt, danach werden die Karten darin ausgeteilt

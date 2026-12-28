@@ -111,8 +111,10 @@ main.wrap:has(>.dr-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom)
 .dr-endbild{--w:78px!important}
 
 /* ---------- Lektionen ---------- */
-@media(max-height:800px){.dr-tafel.dr-tafel{--rh:58px}#step:has(.dr-tafel){padding-bottom:14px}}
+@media(max-height:800px),(min-width:1000px) and (max-height:1000px){.dr-tafel.dr-tafel{--rh:58px}#step:has(.dr-tafel){padding:16px 16px 14px}#step:has(.dr-tafel) .dr-zeig.dr-zeig .pc.dr-k{--w:60px}}
 .dr-tafel{--rh:66px;margin:0 0 14px;text-align:left}
+/* neben:1 = drei kurze Antworten nebeneinander, sonst muss man mit dem Spielfeld darüber scrollen */
+.opts.neben{grid-template-columns:repeat(3,1fr)}.opts.neben .opt{padding-inline:6px}
 .dr-zeig .pc.dr-k{--w:72px}.dr-zeig:has(.pc:nth-child(4)) .pc.dr-k{--w:63px}
 .dr-geheim .dr-sum b,.dr-geheim .dr-z{visibility:hidden}.solved .dr-geheim .dr-sum b,.dr-geheim:has(~.solved) .dr-sum b{visibility:visible}
 .dr-reihe.right::after{content:"";position:absolute;inset:1.5px 0;border:3px solid var(--green);border-radius:7px}
