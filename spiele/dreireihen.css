@@ -41,6 +41,7 @@ main.wrap:has(>.dr-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom)
 .dr-sum{display:grid;justify-items:center;width:30px;flex:none;line-height:1.05}.dr-sum .dr-i{font-size:13px;opacity:.7}.dr-sum b{font:800 17px/1.1 var(--fun)}
 .dr-hp{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;font-size:13px;opacity:.28;box-shadow:inset 0 0 0 1px currentColor}
 .dr-hp.an{opacity:1;background:linear-gradient(#ffe6a6,#cf9836);color:#2d1a05;box-shadow:0 0 9px #ffce6a99}
+.dr-hp.an.dr-mond{background:linear-gradient(#e8fff0,#5fc9a0);color:#0b2a24;box-shadow:0 0 9px #8ff0c899}
 .dr-karten{--w:calc((var(--rh) - 7px) / 1.2);display:flex;flex:1;justify-content:center;min-width:0;height:calc(var(--rh) - 7px)}
 .dr-karten .pc{--w:inherit;width:calc((var(--rh) - 7px) / 1.2);height:100%}
 .dr-karten .pc+.pc{margin-left:min(4px,calc((100% - var(--k) * (var(--rh) - 7px) / 1.2) / (var(--k) - 1)))}
@@ -107,7 +108,7 @@ main.wrap:has(>.dr-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom)
 .dr-gross{display:flex;align-items:center;gap:18px;margin-bottom:12px}.dr-gross .pc{--w:128px}.dr-gross h2{font-size:23px}.dr-art{color:var(--mute);font-size:14.5px;margin-top:4px}
 .dr-regeln{display:grid;gap:11px;margin:8px 0 18px}.dr-regeln>div{display:flex;gap:12px;align-items:flex-start}.dr-regeln p{font-size:15px;line-height:1.4}
 .dr-rz{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:#1c130e;color:#ffd98a;font-size:18px;box-shadow:0 0 0 1px #d9b36a99}.dr-rz.dr-gold{background:linear-gradient(#ffe9ae,#d9a540);color:#2d1a05}
-.dr-tab{margin:14px auto 0;border-collapse:collapse;font-size:15px}.dr-tab th{padding:5px 9px;color:var(--mute);font-weight:600;font-size:13px;text-align:left}.dr-tab td{padding:5px 9px;text-align:center;font-weight:700;color:var(--mute)}.dr-tab .an{color:var(--accent-ink)}
+.dr-tab{margin:14px auto 0;border-collapse:collapse;font-size:15px}.dr-tab th{padding:5px 9px;color:var(--mute);font-weight:600;font-size:13px;text-align:left}.dr-tab td{padding:5px 9px;text-align:center;font-weight:700;color:var(--mute)}.dr-tab .an{color:var(--accent-ink)}.dr-namen th,.dr-namen td{text-align:left;font-size:14.5px}
 .dr-endbild{--w:78px!important}
 
 /* ---------- Lektionen ---------- */
@@ -115,7 +116,7 @@ main.wrap:has(>.dr-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom)
 .dr-tafel{--rh:66px;margin:0 0 14px;text-align:left}
 /* neben:1 = drei kurze Antworten nebeneinander, sonst muss man mit dem Spielfeld darüber scrollen */
 .opts.neben{grid-template-columns:repeat(3,1fr)}.opts.neben .opt{padding-inline:6px}
-.dr-zeig .pc.dr-k{--w:72px}.dr-zeig:has(.pc:nth-child(4)) .pc.dr-k{--w:63px}
+.dr-zeig .pc.dr-k{--w:72px}.dr-zeig:has(.pc:nth-child(4)) .pc.dr-k{--w:63px}.dr-zeig:has(.pc:nth-child(5)) .pc.dr-k{--w:50px}
 .dr-geheim .dr-sum b,.dr-geheim .dr-z{visibility:hidden}.solved .dr-geheim .dr-sum b,.dr-geheim:has(~.solved) .dr-sum b{visibility:visible}
 .dr-reihe.right::after{content:"";position:absolute;inset:1.5px 0;border:3px solid var(--green);border-radius:7px}
 #step .l-row.hand.dr-zeig{padding-top:14px}
@@ -123,8 +124,8 @@ main.wrap:has(>.dr-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom)
 
 /* ---------- Volk und Deck ---------- */
 .dr-deckzeile{margin-top:14px}.dr-deckzeile .pc{--w:42px}
-.dr-voelker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 12px}
-.dr-volk{display:grid;justify-items:center;gap:6px;padding:10px 2px;border:1px solid var(--line);border-radius:16px;background:var(--glas);cursor:pointer}.dr-volk .pc{--w:46px}.dr-volk b{font-size:13.5px}
+.dr-voelker{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 12px}
+.dr-volk{display:grid;justify-items:center;gap:6px;padding:10px 2px;border:1px solid var(--line);border-radius:16px;background:var(--glas);cursor:pointer}.dr-volk .pc{--w:44px}.dr-volk b{font-size:clamp(10px,3.1vw,13.5px)}
 .dr-volk.an,.dr-chefwahl .an{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--kante)}
 .dr-vinfo p{font-size:15.5px}.dr-vinfo h3{margin-bottom:4px}.dr-vinfo .set-row{margin:0;padding-bottom:0}
 .dr-chefwahl{display:grid;gap:10px;margin-top:10px}.dr-chefwahl .card{display:flex;align-items:center;gap:14px;padding:10px 14px;color:inherit;font:inherit;text-align:left;cursor:pointer}.dr-chefwahl .pc{--w:46px}.dr-chefwahl b{font-size:17px}

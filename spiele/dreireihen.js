@@ -27,6 +27,9 @@ const ZEICHEN={
   'wetter-b':'<path d="M6 12a4 4 0 0 1 .5-8 5 5 0 0 1 9.500 1 3.500 3.500 0 0 1 1 7ZM8 15l-1.500 5M12.500 15L11 20M17 15l-1.500 5"/>',
   klar:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   puppe:'<circle cx="12" cy="6.500" r="3.500"/><path d="M12 10v11M5 13h14M9 21l3-6 3 6"/>',
+  wandel:'<circle cx="5.500" cy="11" r="1.500"/><circle cx="9.500" cy="6" r="1.500"/><circle cx="14.500" cy="6" r="1.500"/><circle cx="18.500" cy="11" r="1.500"/><path d="M12 11.500c-3 0-5.500 3-5.500 5.500 0 3 3 2.500 5.500 2.500s5.500.5 5.500-2.500c0-2.500-2.500-5.500-5.500-5.500Z"/>',
+  raecher:'<path d="M12 3c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11Z"/><path d="M5.500 12l3.500-2 2 3.500 3-4 2 3 2.500-1.500"/>',
+  mond:'<path d="M19 15A8.500 8.500 0 1 1 10 4a7 7 0 0 0 9 11Z"/>',
   hand:'<rect x="4" y="6" width="9" height="13" rx="1.500" transform="rotate(-10 8 12)"/><path d="M12 5l7 1.500a1.500 1.500 0 0 1 1.200 1.800L18 18"/>'};
 document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(ZEICHEN).map(([k,p])=>`<symbol id="dr-${k}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round">${p}</g></symbol>`).join('')}</svg>`);
 const zei=k=>`<svg class="dr-i" aria-hidden="true"><use href="#dr-${k}"/></svg>`;
@@ -74,7 +77,7 @@ const WETTER={n:'frost',f:'nebel',b:'regen'};
 function zeile(g,p,r,o={}){
   const l=g.feld[p][r], w=X.werte(g,p,r), s=w.reduce((a,b)=>a+b,0), key=p+r, ziel=o.ziele?.includes(key), pl=o.plus?.[key];
   return `<div class="dr-reihe dr-p${p} ${g.wetter[r]?'dr-w-'+WETTER[r]:''} ${ziel?'dr-ziel':''}" data-reihe="${key}" ${ziel?'role="button" tabindex="0"':''} aria-label="${DR_REIHE[r]} ${p?'des Gegners':'bei dir'}: ${s}">
-    <span class="dr-sum">${zei(r)}<b>${s}</b></span><span class="dr-hp ${g.horn[p][r]?'an':''}">${zei('horn')}</span>
+    <span class="dr-sum">${zei(r)}<b>${s}</b></span><span class="dr-hp ${g.horn[p][r]?'an':''} ${X.istMond(g.horn[p][r])?'dr-mond':''}">${zei(X.istMond(g.horn[p][r])?'mond':'horn')}</span>
     <div class="dr-karten" style="--k:${l.length}">${l.map((c,i)=>kart(c,{btn:1,wert:einheit(c)?w[i]:undefined,cls:o.puppe?.includes(c)?'dr-hol':''})).join('')}</div><span class="dr-wetter" aria-hidden="true"></span>${pl!=null?`<em class="dr-plus">${pl>=0?'+':'−'}${Math.abs(pl)}</em>`:''}</div>`;
 }
 const feld=(g,o={},er=['b','f','n'],ich=['n','f','b'])=>`<div class="dr-feld ${o.alle?'dr-alle':''}"><div class="dr-platte" aria-hidden="true">${er.map(()=>'<i></i>').join('')}${er.length&&ich.length?'<b></b>':''}${ich.map(()=>'<i class="dr-ich"></i>').join('')}</div><div class="dr-reihen">${er.map(r=>zeile(g,1,r,o)).join('')}${er.length&&ich.length?'<div class="dr-front" aria-hidden="true"></div>':''}${ich.map(r=>zeile(g,0,r,o)).join('')}</div></div>`;
@@ -134,11 +137,12 @@ const LESSONS=[
   {info:1,title:'Helden',text:'Karten mit <b>goldenem Rand</b> sind Helden. Auf sie wirkt nichts: kein Wetter, kein Brand, aber auch kein Horn und kein Heiler. Verlässlich, aber nicht zu verstärken.',karten:['kron-adelind','nacht-graf','berg-berggeist']},
   {info:1,title:'Feuersbrunst',text:`Sie verbrennt die <b>stärkste Einheit auf dem ganzen Feld</b>. Sind mehrere gleich stark, brennen alle, auch deine eigenen! Junger Drache und Krampus können das auch, aber nur im Nahkampf des Gegners und nur ab 10 Punkten.`,karten:['x-brand','frei-jungdrache']},
   {mini:1,q:'Beim Gegner stehen zwei Katapulte als Gefährten. Was tust du?',tafel:{volk:['berg','kron'],er:{b:['kron-katapult','kron-katapult']},ich:{f:['berg-adler']},hand:['x-brand','berg-moosmann','berg-adler']},ok:'x-brand',good:'Beide zählten je 16 und sind weg: 32 Punkte mit einer Karte!',bad:{'berg-moosmann':'6 Punkte gegen 32? Da braucht es etwas Heißeres.','berg-adler':'6 Punkte gegen 32? Da braucht es etwas Heißeres.'}},
-  {info:1,title:'Strohpuppe',text:`Leg die ${wort('puppe','Strohpuppe')} auf eine deiner Einheiten, dann kommt die Einheit <b>zurück auf deine Hand</b>. Besonders schlau: einen <b>Spion</b> holen, den dir der Gegner geschickt hat, und selbst ausspielen.`,karten:['x-puppe']}]},
+  {info:1,title:'Strohpuppe',text:`Leg die ${wort('puppe','Strohpuppe')} auf eine deiner Einheiten, dann kommt die Einheit <b>zurück auf deine Hand</b>. Besonders schlau: einen <b>Spion</b> holen, den dir der Gegner geschickt hat, und selbst ausspielen.`,karten:['x-puppe']},
+  {info:1,title:'Verwandlung und Rächer',text:`<b>Mondtang</b> macht Seebären in seiner Reihe zu echten Bären, aus Stärke 4 wird 14. Das ${wort('raecher','Drachenei')} ist 0 wert. Verlässt es das Feld, kommt dafür die <b>Drachenmutter</b>.`,karten:['see-mondtang','see-seebaer','see-wildbaer']}]},
  {id:'volk',name:'Völker und Anführer',sub:'Jedes spielt sich anders',steps:[
-  ...[['kron','nacht'],['berg','see']].map(l=>({info:1,title:l.map(v=>DR_VOLK[v].name).join(' und '),text:l.map(v=>`<b>${DR_VOLK[v].name}:</b> ${DR_VOLK[v].kraft}`).join('<br><br>'),backs:l})),
-  {info:1,title:'Dein Anführer',text:'Jedes Deck hat einen Anführer. Seine Fähigkeit darfst du <b>einmal pro Partie</b> einsetzen, statt eine Karte zu legen. Heb sie dir für den richtigen Moment auf.',chefs:1},
-  {choice:1,q:'Du spielst das Seevolk. Warum tut dir eine verlorene Runde weniger weh?',opts:['Ich bekomme eine Einheit vom Friedhof auf die Hand','Verlorene Runden zählen für mich nicht'],ok:0,good:'Die Flut bringt sie zurück. Trotzdem: Zwei verlorene Runden sind auch fürs Seevolk das Ende.',bad:'Schön wär’s. Das Meer spült dir aber eine gefallene Einheit zurück auf die Hand.'}]},
+  ...[['kron','nacht'],['berg','see'],['uhr']].map(l=>({info:1,title:l.map(v=>DR_VOLK[v].name).join(' und '),text:l.map(v=>`<b>${DR_VOLK[v].name}:</b> ${DR_VOLK[v].kraft}`).join('<br><br>'),backs:l})),
+  {info:1,title:'Dein Anführer',text:'Jedes Deck hat einen Anführer. Seine Fähigkeit darfst du <b>einmal pro Partie</b> einsetzen, statt eine Karte zu legen. Ein paar wenige wirken von selbst, die ganze Partie lang.',chefs:1},
+  {choice:1,q:'Du spielst das Bergvolk und darfst bestimmen, wer anfängt. Was ist meistens besser?',opts:['Der Gegner fängt an','Ich fange an'],ok:0,good:'Wer als Zweiter spielt, sieht erst, was der andere macht, und kann darauf antworten.',bad:'Dann muss der Gegner nur noch auf dich antworten. Lass lieber ihn zuerst zeigen, was er hat.'}]},
  {id:'taktik',name:'Wann passen?',sub:'Die eigentliche Kunst',steps:[
   {info:1,title:'Eine Runde darfst du verlieren',text:'Du brauchst nur zwei von drei. Wer eine Runde <b>absichtlich hergibt</b> und dabei Karten spart, gewinnt oft die beiden anderen.'},
   {choice:1,q:'Runde eins: Du liegst 12 zu 38 hinten und hast noch 8 Karten, der Gegner nur noch 5. Und jetzt?',opts:['Passen und die Karten sparen','Alles legen, um noch aufzuholen'],ok:0,good:'Genau. Er hat seine besten Karten verbraucht, du gehst mit drei Karten mehr in Runde zwei.',bad:'Um 26 Punkte aufzuholen, brauchst du drei oder vier Karten. Die fehlen dir dann später.'},
@@ -179,12 +183,13 @@ const KINDS={
 function rules(){
   const z=(k,t,x)=>`<div><span class="dr-rz">${zei(k)}</span><p><b>${t}</b><br>${x}</p></div>`;
   openDlg(`<div class="sheet-head"><h2>Spickzettel</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
-    <h3>Ablauf</h3><ul class="rules"><li>10 Handkarten für die ganze Partie, bis zu 2 darfst du am Anfang tauschen.</li><li>Abwechselnd <b>eine Karte</b> legen, den Anführer einsetzen oder <b>passen</b>.</li><li>Wer passt, legt in dieser Runde nichts mehr. Haben beide gepasst, gewinnt die höhere Summe.</li><li>Zwei gewonnene Runden sind der Sieg. Bei Gleichstand verlieren beide die Runde.</li><li>Wer die Runde gewonnen hat, fängt die nächste an.</li></ul>
+    <h3>Ablauf</h3><ul class="rules"><li>10 Handkarten für die ganze Partie, bis zu 2 darfst du am Anfang tauschen.</li><li>Abwechselnd <b>eine Karte</b> legen, den Anführer einsetzen oder <b>passen</b>.</li><li>Wer passt, legt in dieser Runde nichts mehr. Haben beide gepasst, gewinnt die höhere Summe.</li><li>Zwei gewonnene Runden sind der Sieg. Bei Gleichstand verlieren beide die Runde (nur das Uhrvolk gewinnt dann).</li><li>Das Los entscheidet, wer beginnt. Danach fängt an, wer die Runde gewonnen hat.</li></ul>
     <h3>Reihen</h3><div class="dr-regeln">${z('n','Nahkampf','vorne, Frost trifft sie')}${z('f','Fernkampf','Mitte, Nebel trifft sie')}${z('b','Belagerung','hinten, Regen trifft sie')}${z('nf','Wendig',DR_KRAFT.wendig[1])}</div>
-    <h3>Fähigkeiten</h3><div class="dr-regeln">${['spion','heiler','bund','ruf','mut','horn','brand'].map(k=>z(k,...DR_KRAFT[k])).join('')}<div><span class="dr-rz dr-gold">★</span><p><b>Held</b> (goldener Rand)<br>${DR_KRAFT.held[1]}</p></div></div>
-    <h3>Sonderkarten</h3><div class="dr-regeln">${Object.values(DR_SONDER).map(([n,a,,t])=>z(a,n,t)).join('')}</div>
+    <h3>Fähigkeiten</h3><div class="dr-regeln">${['spion','heiler','bund','ruf','mut','horn','brand','wandel','raecher'].map(k=>z(k,...DR_KRAFT[k])).join('')}<div><span class="dr-rz dr-gold">★</span><p><b>Held</b> (goldener Rand)<br>${DR_KRAFT.held[1]}</p></div></div>
+    <h3>Sonderkarten</h3><div class="dr-regeln">${[...Object.values(DR_SONDER),DR_EIGEN.see.mondtang].map(([n,a,,t])=>z(a,n,t)).join('')}</div>
     <h3>Völker</h3><ul class="rules">${Object.values(DR_VOLK).map(v=>`<li><b>${v.name}.</b> ${v.kraft}</li>`).join('')}</ul>
-    <p class="hint">Reihenfolge beim Rechnen: Grundwert, Wetter, Gefährten, Mut, Horn. Das Spielprinzip ist mit Gwint verwandt; Welt, Karten und Völker sind eigene.</p>`);
+    <p class="hint">Reihenfolge beim Rechnen: Grundwert, Wetter, Gefährten, Mut, Horn. </p>
+    <h3>Für das echte Gwint</h3><p>Der Ablauf und die Kräfte der Völker sind wie im echten Kartenspiel, nur Karten, Namen und Bilder sind eigene. So findest du dich zurecht:</p><ul class="rules"><li><b>Kronland</b> spielt sich wie die Nördlichen Königreiche.</li><li><b>Nachtvolk</b> wie die Monster.</li><li><b>Bergvolk</b> wie die Scoia’tael.</li><li><b>Seevolk</b> wie Skellige.</li><li><b>Uhrvolk</b> wie Nilfgaard.</li></ul><p>Und so heißen die Fähigkeiten auf den englischen Karten:</p><table class="dr-tab dr-namen">${[['Spion','Spy'],['Heiler','Medic'],['Gefährten','Tight Bond'],['Ruf','Muster'],['Mut','Morale Boost'],['Wendig','Agile'],['Held','Hero'],['Verwandlung','Berserker'],['Mondtang','Mardroeme'],['Rächer','Summon Avenger'],['Strohpuppe','Decoy'],['Feuersbrunst','Scorch'],['Schlachthorn','Commander’s Horn']].map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table>`);
 }
 
 /* ================= Volk und Deck (#dreireihen/deck) ================= */
@@ -195,7 +200,7 @@ function deckSeite(){
   let teil='einheiten';
   const V=()=>DR_VOLK[T.volk];
   function draw(oben){
-    const v=T.volk, d=eigen(v)||fertig(v), l=Object.values(DR_ART).filter(x=>teil==='sonder'?x.sonder:teil==='frei'?x.v==='frei':x.v===v);
+    const v=T.volk, d=eigen(v)||fertig(v), l=Object.values(DR_ART).filter(x=>x.max&&(teil==='sonder'?x.sonder&&['x',v].includes(x.v):teil==='frei'?x.v==='frei':x.v===v&&!x.sonder));
     const stand=d.e<X.MIN?`Es fehlen noch ${d.e===X.MIN-1?'1 Einheit':`${X.MIN-d.e} Einheiten`}. Bis dahin spielst du mit dem fertigen Deck.`:d.x>X.MAX_X?`Zu viele Sonderkarten, höchstens ${X.MAX_X}. Bis dahin spielst du mit dem fertigen Deck.`:T.decks[v]?'Dein eigenes Deck ist spielbereit.':'Das ist das fertige Deck. Änderst du etwas, wird es dein eigenes.';
     const html=`<div class="hero-d dr-dkopf"><h2>Volk und Deck</h2><p>Gilt ab der nächsten Partie.</p></div>
       <div class="dr-voelker">${Object.entries(DR_VOLK).map(([k,x])=>`<button type="button" class="dr-volk ${k===v?'an':''}" data-volk="${k}" aria-pressed="${k===v}">${ruecken(k)}<b>${x.name}</b></button>`).join('')}</div>
@@ -236,7 +241,7 @@ function game(P){                                                               
 
   function start(){
     clearTimeout(timer);zLeer();
-    const V=Object.keys(DR_VOLK), w=T.gegner==='zufall'?V.filter(v=>v!==T.volk)[Math.random()*3|0]:T.gegner, a=meinDeck(T.volk), b=fertig(w);
+    const V=Object.keys(DR_VOLK), andere=V.filter(v=>v!==T.volk), w=T.gegner==='zufall'?andere[Math.random()*andere.length|0]:T.gegner, a=meinDeck(T.volk), b=fertig(w);
     if(T.gegner==='zufall'||Math.random()<.5){const c=Object.keys(DR_VOLK[w].chefs);b.chef=c[Math.random()*c.length|0]}
     g=X.neu({v:T.volk,chef:a.chef,k:a.k},{v:w,chef:b.chef,k:b.k});P.game=g;nr++;seite={};bilder();
     wahl=letzte=null;tip=note='';busy=aus=false;save();draw(true);
@@ -247,19 +252,19 @@ function game(P){                                                               
     const a=X.summe(g,0), b=X.summe(g,1), d=a-b;
     if(g.phase==='rundenende'){
       const w=g.gew, s=g.erg[g.erg.length-1];
-      return [w<0?'Gleichstand!':w?`Runde an ${er()}`:'Runde gewonnen!',`${s[0]} zu ${s[1]}. ${g.sieger!==null?g.sieger===0?'Damit gewinnst du die Partie!':g.sieger===1?'Damit ist die Partie verloren.':'Die Partie endet unentschieden.':w<0?'Beide verlieren eine Kerze.':w?g.v[0]==='see'?'Die Flut bringt dir gleich eine Einheit zurück.':'Jetzt musst du die nächste holen.':'Noch eine, dann hast du es.'}`];
+      return [w<0?'Gleichstand!':w?`Runde an ${er()}`:'Runde gewonnen!',`${s[0]} zu ${s[1]}. ${g.knapp?'Bei Gleichstand gewinnt das Uhrvolk. ':''}${g.sieger!==null?g.sieger===0?'Damit gewinnst du die Partie!':g.sieger===1?'Damit ist die Partie verloren.':'Die Partie endet unentschieden.':w<0?'Beide verlieren eine Kerze.':w?`Jetzt musst du die nächste holen.${g.v[0]==='see'&&g.runde===2?' Die Flut hilft dir dabei.':''}`:`Noch eine, dann hast du es.${g.v[0]==='kron'?' Als Beute ziehst du eine Karte.':''}`}`];
     }
     if(g.dran)return [`${er()} überlegt …`,g.passt[0]?`Du hast gepasst und ${d>0?`führst mit ${pktn(d)}`:d?`liegst ${pkt(-d)} hinten`:'es steht unentschieden'}.`:''];
     const lage=d>0?`Du führst mit ${pktn(d)}`:d?`Du liegst ${pkt(-d)} hinten`:'Es steht unentschieden';
     if(g.passt[1])return ['Der Gegner hat gepasst',d>0?'Du führst. Pass auch, dann gehört die Runde dir!':`${lage}. Mit ${-d+1} mehr gewinnst du die Runde.`];
     return ['Du bist dran',`${lage}. ${g.runde>1&&g.leben[0]===1?'Diese Runde musst du gewinnen.':'Zieh eine Karte heraus oder pass.'}`];
   }
-  const ziele=c=>{const x=art(c), p=x.k==='spion'?1:0;return x.sonder&&x.sonder!=='horn'?[]:X.wohin(g,0,c).map(r=>p+r)};
+  const ziele=c=>{const x=art(c), p=x.k==='spion'?1:0;return x.sonder&&!['horn','mond'].includes(x.sonder)?[]:X.wohin(g,0,c).map(r=>p+r)};
   // Wie viele Punkte bringt die Karte dort? (Vorschau im Übungsspiel)
   function bringt(m){const k=X.kopie(g), a=X.summe(k,0)-X.summe(k,1);X.zug(k,m);const e=k.phase==='zug'?X.summe(k,0)-X.summe(k,1):k.erg[k.erg.length-1][0]-k.erg[k.erg.length-1][1];return e-a}
   function wahlTxt(){
     const x=art(wahl), l=X.wohin(g,0,wahl);
-    const tu=!l.length?x.sonder==='puppe'?'Du hast gerade keine Einheit, auf die sie passt.':'In jeder Reihe liegt schon ein Horn.':x.sonder==='puppe'?'Tipp auf die Einheit, die du zurückholen willst.':l.length>1?'Tipp auf eine leuchtende Reihe.':'Noch mal antippen oder „Ausspielen“.';
+    const tu=!l.length?x.sonder==='puppe'?'Du hast gerade keine Einheit, auf die sie passt.':'Der Platz dafür ist in jeder Reihe schon belegt.':x.sonder==='puppe'?'Tipp auf die Einheit, die du zurückholen willst.':l.length>1?'Tipp auf eine leuchtende Reihe.':'Noch mal antippen oder „Ausspielen“.';
     return [`${x.n}${x.sonder?'':` · ${x.s}`}`,`${kannTxt(x)} <i class="dr-tu">${tu}</i>`];
   }
 
@@ -298,11 +303,11 @@ function game(P){                                                               
   /* ----- Karten tauschen ----- */
   function drawTausch(first){
     const n=g.tausch[0], r=P.help&&!P.real&&n?X.tauschRat(g,0):null, x=wahl&&art(wahl);
-    const [head,txt]=x?[`${x.n}${x.sonder?'':` · ${x.s}`}`,kannTxt(x)]:n?[n===2?'Bis zu zwei Karten tauschen':'Noch eine darfst du tauschen',P.real?'Tipp an, was du nicht willst.':r?`Ich würde <b>${art(r).n}</b> hergeben. ${tauschWarum(r)}`:'Deine Hand gefällt mir, ich würde alles behalten.']:['Das sind deine Karten',`Damit musst du durch die ganze Partie kommen. ${g.dran?`${er()} fängt an.`:'Du fängst an.'}`];
+    const [head,txt]=x?[`${x.n}${x.sonder?'':` · ${x.s}`}`,kannTxt(x)]:n?[n===2?'Bis zu zwei Karten tauschen':'Noch eine darfst du tauschen',P.real?`Tipp an, was du nicht willst.${g.waehlt===0?' Danach bestimmst du, wer anfängt.':''}`:r?`Ich würde <b>${art(r).n}</b> hergeben. ${tauschWarum(r)}`:'Deine Hand gefällt mir, ich würde alles behalten.']:['Das sind deine Karten',`Damit musst du durch die ganze Partie kommen. ${g.waehlt===0?'Wer soll anfangen? Als Zweiter kannst du besser antworten.':g.dran?`${er()} fängt an.`:'Du fängst an.'}`];
     const html=`<div class="dr-spiel dr-tausch ${P.real?'dr-real':''}"><div class="dr-gegen">${[0,1].map(p=>`<div class="dr-seite dr-ko${p}"><span class="pc dr-k dr-held"><img src="${chefBild(g.v[p],g.chef[p])}" alt=""></span><b>${p?er():'Du'}</b><small>${DR_VOLK[g.v[p]].name}</small></div>`).join('<i>gegen</i>')}</div>
       <div class="dr-gitter dr-start">${sortiert(g.hand[0]).map(c=>kart(c,{btn:1,cls:c===wahl?'raus':''})).join('')}</div>
       ${coachHtml({real:P.real&&P.level,mine:true,head,txt})}
-      <div class="dr-acts">${wahl?`<button type="button" class="btn ghost" data-act="weg">Behalten</button><button type="button" class="btn" data-act="tausch" ${n?'':'disabled'}>Tauschen</button>`:'<button type="button" class="btn" data-act="los">Los geht’s</button>'}</div></div>`;
+      <div class="dr-acts">${wahl?`<button type="button" class="btn ghost" data-act="weg">Behalten</button><button type="button" class="btn" data-act="tausch" ${n?'':'disabled'}>Tauschen</button>`:g.waehlt===0?'<button type="button" class="btn ghost" data-act="los0">Ich fange an</button><button type="button" class="btn" data-act="los1">Gegner fängt an</button>':'<button type="button" class="btn" data-act="los">Los geht’s</button>'}</div></div>`;
     if(first||!main.querySelector('.dr-tausch')){main.innerHTML=html;main.querySelectorAll('.dr-seite').forEach((e,i)=>anim(e,[{opacity:0,transform:`translateX(${i?60:-60}px)`},{}],600));
       main.querySelectorAll('.dr-start .pc').forEach((e,i)=>anim(e,[{opacity:0,transform:'translateY(-40px) rotate(-8deg) scale(.8)'},{}],420,250+i*55))}
     else umbau(html);
@@ -313,9 +318,9 @@ function game(P){                                                               
     wahl=null;save();draw();const e=el(n);
     if(e){flyFrom(e,{...v,top:v.top-90},{flip:true,ms:560});zGlanz([e],520)}
   }
-  function los(){
+  function los(wer){                                                                     // wer = 0 oder 1: Mit dem Bergvolk hast du bestimmt, wer anfängt
     for(let i=0;i<2;i++){const c=X.tauschRat(g,1);if(c)X.tausche(g,1,c)}
-    X.los(g);wahl=null;tip='';nr++;note=g.dran?'':'Du fängst an.';save();draw(true);
+    X.los(g,wer);wahl=null;tip='';nr++;note=g.dran?'':g.waehlt===1?`${er()} lässt dich anfangen.`:'Du fängst an.';save();draw(true);
     main.querySelectorAll('.dr-reihe').forEach((e,i)=>anim(e,[{opacity:0,transform:'scaleX(.92)'},{}],420,i*45));
     main.querySelectorAll('.dr-hand .pc').forEach((e,i)=>anim(e,[{opacity:0,transform:'translateY(16px)'},{}],420,250+i*40));
     zRuf(main.querySelector('.dr-feld'),'Runde 1',350,1300);step(900);
@@ -327,15 +332,16 @@ function game(P){                                                               
     const asche=[...main.querySelectorAll('.dr-reihe .pc')].map(e=>[e.dataset.id,e.cloneNode(true),kasten(e)]);
     if(!X.zug(g,m,ev)){if(!p)return;X.zug(g,{t:'pass'},ev)}                              // sollte nie passieren: dann passt der Computer eben
     nr++;wahl=null;tip='';note=erzaehl(ev,p);
-    {const l=ev.find(e=>e.p===p&&['legt','horn','puppe','spielt'].includes(e.t));if(l)letzte={c:l.c,p}}
+    {const l=ev.find(e=>e.p===p&&['legt','horn','mond','puppe','spielt'].includes(e.t));if(l)letzte={c:l.c,p}}
     if(g.sieger!==null&&!aus)zaehlen();else if(!aus)save();
     draw();bewege(ev,old,p,zahl,asche);
+    {const s=ev.find(e=>e.t==='spaeht'&&!e.p);if(s)openDlg(`<div class="sheet-head"><h2>${er()} hat auf der Hand</h2></div><p>Drei zufällige Karten. Merk sie dir gut!</p><div class="dr-gitter">${sortiert(s.c).map(c=>kart(c)).join('')}</div><button type="button" class="btn wide" data-close>Gemerkt</button>`)}
     if(g.phase==='rundenende')return runde(ev);
     step(ev.length>3?500:0);
   }
   // Was ist passiert? Ein Satz für die Sprechblase
   function erzaehl(ev,p){
-    const l=ev.find(e=>['legt','horn','puppe','spielt','chef'].includes(e.t)&&e.p===p), w=p?er():'Du', x=l?.c?.split&&art(l.c), n=t=>ev.find(e=>e.t===t);
+    const l=ev.find(e=>['legt','horn','mond','puppe','spielt','chef'].includes(e.t)&&e.p===p), w=p?er():'Du', x=l?.c?.split&&art(l.c), n=t=>ev.find(e=>e.t===t);
     if(!l)return n('pass')?p?`${w} passt.`:n('pass').leer?'Du hast keine Karten mehr und passt.':'Du hast gepasst.':'';
     let t=l.t==='chef'?`${w} ${p?'setzt die Fähigkeit ein':'setzt deinen Anführer ein'}: ${DR_VOLK[g.v[p]].chefs[g.chef[p]][2]}`:`${w}: ${x.n}.`;
     if(n('ruf'))t+=` ${n('ruf').c.length===1?'Eine weitere kommt':`${n('ruf').c.length} weitere kommen`} dazu.`;
@@ -343,6 +349,9 @@ function game(P){                                                               
     if(n('zieht')&&l.t!=='chef')t+=` ${p?'Zieht':'Du ziehst'} ${kr(n('zieht').c.length)}.`;
     if(n('brand'))t+=n('brand').c.length?` Verbrannt: ${[...new Set(n('brand').c.map(c=>art(c).n))].join(', ')}.`:' Es gab nichts zu verbrennen.';
     if(n('puppe'))t+=` ${art(n('puppe').z).n} geht zurück auf die Hand.`;
+    if(n('wandel'))t+=` Verwandelt: ${n('wandel').c.length>1?n('wandel').c.length+' × ':''}${art(n('wandel').c[0][1]).n}.`;
+    if(n('schluepft'))t+=` Dafür erscheint ${art(n('schluepft').c).n}!`;
+    if(l.t==='chef'&&n('zurueck'))t+=` Es ist: ${art(n('zurueck').c).n}.`;
     const e=ev.find(e=>e.t==='pass'&&e.leer);if(e)t+=e.p?' Danach sind keine Karten mehr übrig.':' Du hast jetzt keine Karten mehr.';
     return t;
   }
@@ -350,9 +359,10 @@ function game(P){                                                               
   function bewege(ev,old,p,zahl,asche){
     const F=main.querySelector('.dr-feld'), hin=main.querySelector(`.dr-ko${p} .dr-vor`), quelle=main.querySelector(`.dr-ko${p} .dr-stapel`);
     const ruf=ev.filter(e=>e.t==='ruf').flatMap(e=>e.c), geholt=ev.filter(e=>e.t==='holt').map(e=>e.c), gezogen=ev.filter(e=>e.t==='zieht'&&!e.p).flatMap(e=>e.c);
-    const b=hin&&kasten(hin), q=quelle&&kasten(quelle);
+    const b=hin&&kasten(hin), q=quelle&&kasten(quelle), vorher=new Map(ev.filter(e=>e.t==='wandel').flatMap(e=>e.c.map(([a,n])=>[n,a]))), neu=ev.filter(e=>e.t==='schluepft').map(e=>e.c);
     main.querySelectorAll('.pc[data-id]').forEach(e=>{
-      const c=e.dataset.id, o=old.get(c), i=ruf.indexOf(c);
+      const c=e.dataset.id, o=old.get(vorher.get(c)||c), i=ruf.indexOf(c);
+      if(neu.includes(c))return anim(e,[{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1.15)',offset:.7},{}],620,900);
       if(o)return flyFrom(e,o,{lift:o.el!==e&&e.closest('.dr-reihe')?34:0,delay:i>0?i*110:0});
       if(e.closest('.dr-hand'))return q&&flyFrom(e,{...q},{flip:true,ms:560,delay:260+gezogen.indexOf(c)*130});
       const aus=i>=0||geholt.includes(c)?q:b;if(aus)flyFrom(e,aus,{flip:!geholt.includes(c),ms:560,delay:i>=0?260+i*120:geholt.includes(c)?420:0});
@@ -370,6 +380,9 @@ function game(P){                                                               
         else zRing(F,k,430,1.25);
       }
       if(e.t==='horn'){const r=main.querySelector(`[data-reihe="${e.p}${e.r}"]`);if(r){zRing(F,r.querySelector('.dr-hp'),120,2.6);zGlanz(r.querySelectorAll('.dr-karten .pc'),260)}}
+      if(e.t==='mond'){const r=main.querySelector(`[data-reihe="${e.p}${e.r}"]`);if(r)zRing(F,r.querySelector('.dr-hp'),120,2.6)}
+      if(e.t==='wandel')e.c.forEach(([,c],i)=>{const k=el(c);if(k){zSchein(F,k,420+i*120);zFunken(F,k,12,480+i*120);anim(k.querySelector('img'),[{filter:'brightness(2.6)'},{filter:'none'}],700,420+i*120)}});
+      if(e.t==='schluepft'&&el(e.c)){zSchein(F,el(e.c),900);zFunken(F,el(e.c),16,1000)}
       if(e.t==='klar')zSchein(F,F,60);
       if(e.t==='brand'&&!calm.matches){
         const f=kasten(F);
@@ -391,14 +404,15 @@ function game(P){                                                               
   function weiter(){
     if(g.sieger!==null)return finish();
     const ev=[], old=spots(main);X.naechste(g,ev);nr++;note='';wahl=null;
-    const st=ev.filter(e=>e.t==='steht'), fl=ev.find(e=>e.t==='flut'&&!e.p), fg=ev.find(e=>e.t==='flut'&&e.p), ec=ev.find(e=>e.t==='echo'&&!e.p);
-    note=[...st.map(e=>`${art(e.c).n} steht ${e.p?'beim Gegner':'bei dir'} wieder auf.`),ec?`Das Echo bringt dir ${art(ec.c).n}.`:'',fl?`Die Flut bringt dir ${art(fl.c).n} zurück.`:'',fg?`Die Flut bringt ${er()} eine Karte zurück.`:''].filter(Boolean).join(' ')||(g.dran?'':'Wer gewonnen hat, fängt an.');
+    const art3=k=>ev.filter(e=>e.t===k), bl=art3('bleibt'), fl=art3('flut'), be=art3('beute'), sl=art3('schluepft'), meine=be.find(e=>!e.p), namen=l=>l.map(e=>art(e.c).n).join(' und ');
+    note=[...bl.map(e=>`${art(e.c).n} bleibt ${e.p?'beim Gegner':'bei dir'} liegen.`),...sl.map(e=>`Das Drachenei ist weg, dafür kommt ${e.p?'beim Gegner':'bei dir'} die Drachenmutter!`),...be.map(e=>e.p?`${er()} zieht als Beute eine Karte.`:`Deine Beute: ${art(e.c).n}.`),
+      ...[0,1].map(p=>{const l=fl.filter(e=>e.p===p);return l.length?`Die Flut bringt ${p?er():'dir'} ${namen(l)} zurück.`:''})].filter(Boolean).join(' ')||(g.dran?'':'Wer gewonnen hat, fängt an.');
     if(g.sieger!==null&&!aus)zaehlen();else save();
     draw();
     main.querySelectorAll('.dr-hand .pc').forEach(e=>{const o=old.get(e.dataset.id);if(o)flyFrom(e,o)});
-    st.forEach(e=>{const k=el(e.c), F=main.querySelector('.dr-feld');if(k){anim(k,[{opacity:0,transform:'translateY(30px) scale(.8)'},{}],700,500);zSchein(F,k,500)}});
-    if(ec&&el(ec.c))flyFrom(el(ec.c),{...kasten(main.querySelector('.dr-ko0 .dr-stapel'))},{flip:true,ms:560,delay:400});
-    if(fl&&el(fl.c))anim(el(fl.c),[{opacity:0,transform:'translateY(-60px)'},{}],700,400);
+    bl.forEach(e=>{const k=el(e.c), F=main.querySelector('.dr-feld');if(k)zSchein(F,k,300)});
+    [...sl,...fl].forEach((e,i)=>{const k=el(e.c), F=main.querySelector('.dr-feld');if(k){anim(k,[{opacity:0,transform:'translateY(30px) scale(.8)'},{}],700,500+i*160);zSchein(F,k,500+i*160)}});
+    if(meine&&el(meine.c))flyFrom(el(meine.c),{...kasten(main.querySelector('.dr-ko0 .dr-stapel'))},{flip:true,ms:560,delay:400});
     if(g.phase==='rundenende')return runde(ev);                                          // beide hatten nichts mehr: die Runde ist sofort vorbei
     zRuf(main.querySelector('.dr-feld'),`Runde ${g.runde}`,200,1300);step(900);
   }
@@ -464,8 +478,8 @@ function game(P){                                                               
   function chef(){
     if(!dran())return;
     const v=g.v[0], [n,a,t]=DR_VOLK[v].chefs[g.chef[0]], geht=X.chefGeht(g,0), bei=nr, ok=m=>{closeDlg();if(alive&&nr===bei&&dran())tu(m)};
-    if(geht&&a==='zurueck')return waehlen(n,`${t} Welche soll es sein?`,sortiert(X.holbar(g,0)),c=>ok({t:'chef',h:[c]}));
-    openDlg(`<div class="dr-gross"><span class="pc dr-k dr-held"><img src="${chefBild(v,g.chef[0])}" alt=""></span><div><h2>${n}</h2><p class="dr-art">Dein Anführer</p></div></div><p>${t}</p>${geht?a==='wetter'?R.filter(r=>!g.wetter[r]).map(r=>`<button type="button" class="btn wide" data-w="${r}">${{n:'Frost auf den Nahkampf',f:'Nebel auf den Fernkampf',b:'Regen auf die Belagerung'}[r]}</button>`).join(''):'<button type="button" class="btn wide" data-w="">Jetzt einsetzen</button>':`<p class="hint">${g.chefWeg[0]?'Schon benutzt. Das geht nur einmal pro Partie.':'Das bringt im Moment nichts.'}</p>`}<button type="button" class="btn ghost wide" data-close>Zurück</button>`);
+    if(geht&&(a==='zurueck'||a==='klaut'))return waehlen(n,`${t} Welche soll es sein?`,sortiert(X.holbar(g,a==='klaut'?1:0)),c=>ok({t:'chef',h:[c]}));
+    openDlg(`<div class="dr-gross"><span class="pc dr-k dr-held"><img src="${chefBild(v,g.chef[0])}" alt=""></span><div><h2>${n}</h2><p class="dr-art">Dein Anführer</p></div></div><p>${t}</p>${geht?a.startsWith('holt')?X.chefWahl(g,0).map(r=>`<button type="button" class="btn wide" data-w="${r}">${{n:'Frost auf den Nahkampf',f:'Nebel auf den Fernkampf',b:'Regen auf die Belagerung',k:'Klarer Himmel'}[r]}</button>`).join(''):'<button type="button" class="btn wide" data-w="">Jetzt einsetzen</button>':`<p class="hint">${X.gesperrt(g,0)?`${er()} sperrt deinen Anführer in dieser Partie.`:a==='halb'||a==='sperrt'?'Das wirkt von selbst, du musst nichts tun.':g.chefWeg[0]?'Schon benutzt. Das geht nur einmal pro Partie.':a.startsWith('holt')?'Im Stapel ist gerade keine passende Wetterkarte.':'Das bringt im Moment nichts.'}</p>`}<button type="button" class="btn ghost wide" data-close>Zurück</button>`);
     $('dlg').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>ok({t:'chef',w:b.dataset.w||undefined}));
   }
   function passen(){
@@ -492,7 +506,7 @@ function game(P){                                                               
     if(a==='weiter')return g.phase==='rundenende'&&weiter();
     if(a==='weg'){wahl=null;tip='';return draw()}
     if(g.phase==='tausch'){
-      if(a==='los')return los();
+      if(a?.startsWith('los'))return los(a[3]&&+a[3]);
       if(a==='tausch')return wahl&&tauschen();
       if(c){wahl=wahl===c?null:c;draw()}
       return;

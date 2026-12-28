@@ -58,7 +58,7 @@ function openDlg(html){
 function closeDlg(){
   const d=$('dlg');if(!d.open)return;
   if(calm.matches){d.close();return}
-  d.classList.add('out');setTimeout(()=>{d.close();d.classList.remove('out')},180);
+  d.classList.add('out');setTimeout(()=>{if(d.classList.contains('out')){d.close();d.classList.remove('out')}},180);   // ohne „out“ hat sich inzwischen ein neues Fenster geöffnet
 }
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg')||e.target.closest('[data-close]'))closeDlg()});
 $('dlg').addEventListener('cancel',e=>{e.preventDefault();closeDlg()});

@@ -22,12 +22,13 @@ const FILES = [
   // Drei Reihen: Programm und die gezeichneten Karten (Volk: Karten)
   'spiele/dreireihen.css', 'spiele/dreireihen-karten.js', 'spiele/dreireihen-regeln.js', 'spiele/dreireihen.js',
   ...Object.entries({
-    berg: 'adler alphorn back berggeist chef-gletscher chef-salzbaron holzknecht jaegerin kraeuterfrau krampus moosmann percht schmuggler steinbock steinschleuder wilderer wolpertinger',
+    berg: 'adler alphorn back berggeist chef-gletscher chef-salzbaron chef-zwerg holzknecht jaegerin kraeuterfrau krampus moosmann percht schmuggler steinbock steinschleuder wilderer wolpertinger',
     feld: 'holz pergament',
-    frei: 'drachentoeter fremder jungdrache spielmann sternleserin',
-    kron: 'adelind armbrust back chef-albrecht chef-mechthild feldscherin ilva katapult kundschafter landwehr narr ritter roderich schildwache turm zauberer zeugmeister',
-    nacht: 'ahnin back braut chef-fuerst chef-tod fledermaus grabriese graf hexe knochenwerfer moorkoenigin nachtmahr strigoi totengraeber wasserspeier werwolf wolf',
-    see: 'back chef-jarl chef-meerhexe drachenboot fangarme harpunier heilerin klabauter kraken leuchtturm raubfahrer ruderer sirene steuermann sturmauge taucher trommler',
+    frei: 'drachenei drachentoeter drachin fremder jungdrache spielmann sternleserin',
+    kron: 'adelind armbrust back chef-albrecht chef-gernot chef-mechthild feldscherin ilva katapult kundschafter landwehr narr ritter roderich schildwache turm zauberer zeugmeister',
+    nacht: 'ahnin back braut chef-fuerst chef-kraehe chef-tod fledermaus grabriese graf hexe knochenwerfer moorkoenigin nachtmahr strigoi totengraeber wasserspeier werwolf wolf',
+    see: 'back chef-jarl chef-meerhexe drachenboot fangarme harpunier heilerin jungbaer klabauter kraken leuchtturm mondtang raubfahrer ruderer schiffsjunge seebaer sirene steuermann sturmauge taucher trommler wildbaer',
+    uhr: 'back blechsoldat chef-linse chef-regula chef-zeiger kuckuck lampe luftschiff maus mechanikerin meisterin nussknacker oeler pendel schuetze stundenriese taenzerin walze',
     x: 'brand frost horn nebel puppe regen sonne',
   }).flatMap(([v, l]) => l.split(' ').map(n => `spiele/karten/dreireihen/${v}-${n}.png`)),
   // 32 Schafkopf-Karten: spiele/karten/eA.svg bis s7.svg
