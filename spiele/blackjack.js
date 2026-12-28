@@ -526,9 +526,7 @@ function game(P){                                     // P: siehe Kopf von lerne
 }
 
 const T=B.TISCH, stufe=(s,mehr)=>`Aus ${betrag(T[s].start)} Chips ${betrag(T[s].ziel)} machen. Einsatz ab ${T[s].min}. ${mehr}`;
-addGame({id:'blackjack',name:'Blackjack',text:'Kartenspiel gegen den Geber: Wer kommt näher an 21?',
-  icon:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="10.500" height="15.500" rx="2" fill="currentColor" opacity=".55" transform="rotate(-10 8 12)"/><path fill-rule="evenodd" d="M16 9a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13Zm0 2.600a3.900 3.900 0 1 0 0 7.800 3.900 3.900 0 0 0 0-7.800Z" fill="currentColor"/><circle cx="16" cy="15.500" r="2.300" fill="currentColor"/></svg>',
-  ...course({id:'blackjack',name:'Blackjack',D,lessons:LESSONS,get hero(){return card('S14')+card('H13')+chip(100,'bj-hero')},intro:'Das bekannteste Kartenspiel im Casino. Du lernst es Schritt für Schritt, nur mit Spiel-Chips und ohne echtes Geld.',
+addGame({id:'blackjack',...course({id:'blackjack',name:'Blackjack',D,lessons:LESSONS,get hero(){return card('S14')+card('H13')+chip(100,'bj-hero')},intro:'Das bekannteste Kartenspiel im Casino. Du lernst es Schritt für Schritt, nur mit Spiel-Chips und ohne echtes Geld.',
     score:()=>D.alle?`${Math.round(D.gut/D.alle*100)} % gute Entscheidungen`:'mit Karlos Tipps',rules,game,kinds,whyNot,zusatz:blattZeile,view:s=>!s.zug&&!s.zahl&&(s.g||s.h)?mini(s):'',
     begonnen:g=>!!g&&(g.runde>1||g.phase!=='setzen'),frage:'Ohne Tipps und ohne Karlo. Der Geber spielt immer gleich, aber das Ziel wird schwerer.',
     stufen:{leicht:stufe('leicht','Ohne Rundengrenze.'),mittel:stufe('mittel','Ohne Rundengrenze.'),schwer:stufe('schwer',`Du hast nur ${T.schwer.runden} Runden Zeit.`)},

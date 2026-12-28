@@ -26,7 +26,7 @@ function pruefen(datei){
   if(!istObj(datei)||datei.app!=='spielebeibringer'||!istObj(datei.data))return null;
   const passt=(neu,alt)=>Object.fromEntries(Object.entries(neu).filter(([k,v])=>alt[k]===undefined||alt[k]===null||v===null&&k==='game'||sorte(v)===sorte(alt[k])));
   const out={};
-  for(const id of Object.keys(games)){
+  for(const id of Object.keys(games)){                                        // vorher sind alle Spiele geladen (siLaden), sonst kennen wir ihre Werte nicht
     if(!istObj(datei.data[id]))continue;
     const n=out[id]=passt(sauber(datei.data[id]),store[id]||{});
     if(n.partie)n.partie=passt(n.partie,store[id]?.partie||{});
@@ -39,7 +39,7 @@ function pruefen(datei){
 // Kurz sagen, was in einem Stand steckt
 function standTxt(d){
   let l=0,p=0;
-  for(const id of Object.keys(games)){const x=d[id];if(!x)continue;l+=Object.keys(x.done||{}).length;p+=(+x.played||0)+Object.values(x.partie?.stats||{}).reduce((s,y)=>s+(+y?.n||0),0)}
+  for(const {id} of SPIELE_LISTE){const x=d[id];if(!x)continue;l+=Object.keys(x.done||{}).length;p+=(+x.played||0)+Object.values(x.partie?.stats||{}).reduce((s,y)=>s+(+y?.n||0),0)}
   const e=+d.schach?.partie?.elo?.r;
   return `${l===1?'1 Lektion':`${l} Lektionen`}, ${p===1?'1 Spiel':`${p} Spiele`}${e?`, Elo ${e}`:''}`;
 }
@@ -62,6 +62,7 @@ function sicherFenster(){
   $('siDatei').onchange=async()=>{
     const f=$('siDatei').files[0];$('siDatei').value='';if(!f)return;
     let roh=null;try{roh=JSON.parse(await f.text())}catch(e){}
+    try{await Promise.all(SPIELE_LISTE.map(s=>ladeSpiel(s.id)))}catch(e){return $('siInfo')&&info('Dafür müssen erst alle Spiele geladen werden. Bitte mit Internet nochmal versuchen.')}
     if(!$('siInfo'))return;
     const neu=pruefen(roh);
     if(!neu)return info('Das ist keine Sicherung aus der Spielesammlung. Es wurde nichts geändert.');

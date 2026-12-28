@@ -217,6 +217,7 @@ html{position:relative;min-height:calc(100% + env(safe-area-inset-top))}
 .field .pc{--w:46px}
 .field.voll{gap:6px}.field.voll .pc{--w:38px}.field.voll .pair{padding:0 10px 20px 0}.field.voll .on{left:10px;top:20px}   /* ab 4 Angriffen kleiner, damit alle 6 auf den Tisch passen */
 .empty{color:#fffb;font-size:14px}
+.laedt{margin-top:18vh;padding:28px 22px;text-align:center}.laedt p{color:var(--mute);margin:6px 0 0}.laedt .btn{margin-top:18px}
 /* feste Höhe, damit Knöpfe und Handkarten beim Spielen nicht hoch- und runterrutschen. Ein langer Text lässt sich in der Blase scrollen */
 .coach{height:158px}.coach .bubble{max-height:100%;overflow-y:auto;scrollbar-width:none}
 .coach p{font-size:15px;line-height:1.42}

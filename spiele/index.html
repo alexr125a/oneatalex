@@ -18,15 +18,6 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="themen.css">
-<link rel="stylesheet" href="casino.css">
-<link rel="stylesheet" href="blackjack.css">
-<link rel="stylesheet" href="poker.css">
-<link rel="stylesheet" href="durak.css">
-<link rel="stylesheet" href="schach.css">
-<link rel="stylesheet" href="schafkopf.css">
-<link rel="stylesheet" href="watten.css">
-<link rel="stylesheet" href="dame.css">
-<link rel="stylesheet" href="mancala.css">
 <link rel="stylesheet" href="../desktop.css">
 <link rel="stylesheet" href="../handy.css">
 </head>
@@ -64,32 +55,14 @@
 <!-- Fenster für Spickzettel und Abfragen -->
 <dialog class="sheet" id="dlg"></dialog>
 
+<script src="liste.js"></script>
 <script src="app.js"></script>
 <script src="avatare.js"></script>
 <script src="effekte.js"></script>
 <script src="zauber.js"></script>
 <script src="lernen.js"></script>
-<script src="zuzweit.js"></script>
 <script src="sichern.js"></script>
-<!-- Die Spiele: jeweils Regeln + Anzeige. Reihenfolge = Reihenfolge in der Auswahl -->
-<script src="durak-regeln.js"></script>
-<script src="durak.js"></script>
-<script src="schach-regeln.js"></script>
-<script src="schach-ueben.js"></script>
-<script src="schach.js"></script>
-<script src="schafkopf-regeln.js"></script>
-<script src="schafkopf.js"></script>
-<script src="watten-regeln.js"></script>
-<script src="watten.js"></script>
-<script src="dame-regeln.js"></script>
-<script src="dame.js"></script>
-<script src="mancala-regeln.js"></script>
-<script src="mancala.js"></script>
-<script src="casino.js"></script>
-<script src="poker-regeln.js"></script>
-<script src="poker.js"></script>
-<script src="blackjack-regeln.js"></script>
-<script src="blackjack.js"></script>
+<!-- Die Spiele selbst stehen in liste.js und werden erst beim Antippen geladen (ladeSpiel in app.js) -->
 <script>route()</script>
 </body>
 </html>

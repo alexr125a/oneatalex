@@ -21,16 +21,14 @@ function blattLaden(){
   blattBilder[d]??=[`karten/${d}/back.png`,...[...'SHDC'].flatMap(s=>Array.from({length:13},(_,i)=>kartenBild(s+(i+2),d)))].map(n=>{const b=new Image();b.src=n;return b});
 }
 // Das gewählte Design an der Seite eintragen (casino.css holt sich daraus Papier und Rückseite). Ruft route() in app.js auf
-function blattSetzen(an){
-  if(an){document.body.dataset.blatt=blatt();blattLaden()}else delete document.body.dataset.blatt;
-}
+function blattSetzen(){document.body.dataset.blatt=blatt();blattLaden()}
 // Auswahl: pro Design eine Kachel mit König, Dame und Rückseite. Steht in den Spiel-Einstellungen (⋯) und im Fenster aus der Übersicht
 const blattWahl=()=>`<div class="bl-wahl" role="group" aria-label="Kartendesign">${Object.entries(BLAETTER).map(([d,name])=>`<button type="button" class="bl" data-blatt="${d}" aria-pressed="${d===blatt()}">
   <span class="bl-karten" aria-hidden="true">${back()}${['H12','S13'].map(c=>card(c).replace(kartenBild(c),kartenBild(c,d))).join('')}</span><b>${name}</b></button>`).join('')}</div>`;
 const blattZeile=()=>`<button type="button" class="card el-link bl-zeile" data-blattfenster><span class="g-txt"><b>Kartendesign</b><span>${BLAETTER[blatt()]}</span></span><span class="go" aria-hidden="true">→</span></button>`;
 // Umschalten tauscht nur die Bilder der sichtbaren Karten aus, das laufende Spiel merkt davon nichts
 function blattWechsel(d){
-  store.blatt=d;save();blattSetzen(true);
+  store.blatt=d;save();blattSetzen();
   document.querySelectorAll('.pc.fr img').forEach(b=>{if(!b.closest('.bl'))b.src=kartenBild(b.getAttribute('src').match(/([SHDC]\d+)\.\w+$/)[1],d)});
   document.querySelectorAll('.bl').forEach(b=>b.setAttribute('aria-pressed',b.dataset.blatt===d));
   document.querySelectorAll('.bl-zeile .g-txt span').forEach(s=>{s.textContent=BLAETTER[d]});

@@ -374,9 +374,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   return ()=>{alive=false;clearTimeout(timer);main.onclick=null;removeEventListener('resize',messen)};
 }
 
-addGame({id:'durak',name:'Durak',text:'Russisches Kartenspiel: Wer zuletzt Karten hat, verliert.',
-  icon:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="10" height="15" rx="2" fill="currentColor" opacity=".55" transform="rotate(-12 8 12)"/><rect x="10" y="4.500" width="10" height="15" rx="2" fill="currentColor" transform="rotate(8 15 12)"/></svg>',
-  ...course({id:'durak',name:'Durak',D,lessons:LESSONS,get hero(){return card('S11')+card('H14')+card('D7')},intro:'Das beliebte russische Kartenspiel. Du lernst es Schritt für Schritt, in kurzen Lektionen.',
+addGame({id:'durak',...course({id:'durak',name:'Durak',D,lessons:LESSONS,get hero(){return card('S11')+card('H14')+card('D7')},intro:'Das beliebte russische Kartenspiel. Du lernst es Schritt für Schritt, in kurzen Lektionen.',
     score:()=>`${D.safe}-mal nicht der Durak`,rules,game,zusatz:()=>regelLink()+blattZeile(),seiten:{regeln:regelSeite},view:s=>s.kreis?kreis(s.kreis):'',begonnen:g=>g.table.length>0||g.out>0||g.deck.length<36-6*g.hands.length,
     stufen:{leicht:'Macht immer wieder Fehler. Gut für die ersten Partien.',mittel:'Spielt vernünftig und passt auf seine Trümpfe auf.',schwer:'Merkt sich jede Karte und rechnet voraus.'},fair:'Fair gespielt: Der Computer schaut nie in deine Karten.',whyNot:(c,s)=>whyNotBeat(c,s.attack,s.trump)})});
 }

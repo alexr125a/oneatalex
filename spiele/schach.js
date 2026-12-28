@@ -534,9 +534,7 @@ const zuzweit=zuZweit({id:'schach',D,farben:true,start:'Du fängst an. Tipp auf 
     }};
 }});
 
-addGame({id:'schach',name:'Schach',text:'Der Klassiker: Fang den gegnerischen König.',umfang:'14 kurze Lektionen, 6 Mini-Spiele und tägliche Kurzübung',
-  icon:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M14 39c0-8 4-11 7-15l-7 3q-5 0-4-5l7-9 1-8 6 4c10 1 15 11 12 30ZM10 41h28v4H10Z"/></svg>',
-  ...course({id:'schach',name:'Schach',D,lessons:LESSONS,hero:piece('N')+piece('K')+piece('q'),intro:'Wir lernen es Figur für Figur, mit kleinen Spielen dazwischen.',
+addGame({id:'schach',...course({id:'schach',name:'Schach',D,lessons:LESSONS,hero:piece('N')+piece('K')+piece('q'),intro:'Wir lernen es Figur für Figur, mit kleinen Spielen dazwischen.',
     etappen:ETAPPEN,spielName:'Jetzt kannst du spielen!',spielText:'Dein Übungsspiel mit Karlo. Er hilft dir bei jedem Zug.',vorPfad:U.karte,empfohlen:()=>Object.keys(D.partie.stats).length?'':'anfang',
     score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>rueckZeile()+zuzweit.zeile()+eloZeile(),beendet:merken,seiten:{elo:eloSeite,rueckblick,zuzweit:zuzweit.seite,heute:U.heute},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
     stufen:{anfang:'Zieht fast immer irgendetwas und übersieht das meiste. Gut für deine ersten Partien.',leicht:'Schlägt gern zu, übersieht aber vieles.',mittel:'Sieht einfache Drohungen, macht aber noch Fehler.',schwer:'Rechnet mehrere Züge voraus und verschenkt nichts.',

@@ -14,11 +14,22 @@ const FILES = [
   // Trainingstracker
   'training/', 'training/index.html', 'training/style.css', 'training/app.js', 'training/muscles.js', 'training/logo.svg',
   // Alex’ Spielesammlung
-  'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/app.js', 'spiele/effekte.js', 'spiele/lernen.js', 'spiele/zuzweit.js', 'spiele/sichern.js', 'spiele/denker.js',
+  'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/liste.js', 'spiele/app.js', 'spiele/effekte.js', 'spiele/lernen.js', 'spiele/zuzweit.js', 'spiele/sichern.js', 'spiele/denker.js',
   'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/themen.css', 'spiele/zauber.js', 'spiele/avatare.js', 'spiele/durak.css', 'spiele/schach.css', 'spiele/holz-schach.png', 'spiele/glassteine.png', 'spiele/schafkopf.css', 'spiele/watten.css', 'spiele/dame.css', 'spiele/mancala.css', 'spiele/schach-regeln.js', 'spiele/schach-ueben.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/dame-regeln.js', 'spiele/dame.js', 'spiele/mancala-regeln.js', 'spiele/mancala.js', 'spiele/watten-regeln.js', 'spiele/watten.js', 'spiele/logo.svg', 'spiele/korn.png',
   'spiele/casino.css', 'spiele/casino.js', 'spiele/poker.css', 'spiele/poker-regeln.js', 'spiele/poker.js', 'spiele/blackjack.css', 'spiele/blackjack-regeln.js', 'spiele/blackjack.js',
   // Drei gezeichnete Kartendesigns für Durak, Poker und Blackjack (Klassisch = fr, Dunkle Sage = sage, Dracula = dracula): je S2 bis C14 und die Rückseite; außer bei „fr“ sind Bube bis Ass (11 bis 14) PNG
   ...['fr', 'sage', 'dracula'].flatMap(d => [`spiele/karten/${d}/back.png`, ...[...'SHDC'].flatMap(s => Array.from({ length: 13 }, (_, i) => `spiele/karten/${d}/${s}${i + 2}.${d !== 'fr' && i > 8 ? 'png' : 'svg'}`))]),
+  // Drei Reihen: Programm und die gezeichneten Karten (Volk: Karten)
+  'spiele/dreireihen.css', 'spiele/dreireihen-karten.js', 'spiele/dreireihen-regeln.js', 'spiele/dreireihen.js',
+  ...Object.entries({
+    berg: 'adler alphorn back berggeist chef-gletscher chef-salzbaron holzknecht jaegerin kraeuterfrau krampus moosmann percht schmuggler steinbock steinschleuder wilderer wolpertinger',
+    feld: 'holz pergament',
+    frei: 'drachentoeter fremder jungdrache spielmann sternleserin',
+    kron: 'adelind armbrust back chef-albrecht chef-mechthild feldscherin ilva katapult kundschafter landwehr narr ritter roderich schildwache turm zauberer zeugmeister',
+    nacht: 'ahnin back braut chef-fuerst chef-tod fledermaus grabriese graf hexe knochenwerfer moorkoenigin nachtmahr strigoi totengraeber wasserspeier werwolf wolf',
+    see: 'back chef-jarl chef-meerhexe drachenboot fangarme harpunier heilerin klabauter kraken leuchtturm raubfahrer ruderer sirene steuermann sturmauge taucher trommler',
+    x: 'brand frost horn nebel puppe regen sonne',
+  }).flatMap(([v, l]) => l.split(' ').map(n => `spiele/karten/dreireihen/${v}-${n}.png`)),
   // 32 Schafkopf-Karten: spiele/karten/eA.svg bis s7.svg
   ...[...'eghs'].flatMap(s => [...'AZKOU987'].map(r => `spiele/karten/${s}${r}.svg`)),
 ];

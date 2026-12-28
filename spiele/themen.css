@@ -28,6 +28,9 @@
 /* Casino: Weinrot und Gold */
 :is([data-spiel=blackjack],[data-thema=blackjack]){--accent:#e9b949;--accent2:#d29f2f;--accent-ink:#f0c766;--t1:#a81f3a30;--t2:#ff6b0014;--fx1:#fff3cf;--fx2:#e9b949;--fx3:#ff8a2b;--mg:64px;--motiv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23e9b949' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' opacity='0.08'%3E%3Cpath d='M30 4 56 30 30 56 4 30ZM30 16 44 30 30 44 16 30Z'/%3E%3C/g%3E%3C/svg%3E")}
 [data-theme=light] :is([data-spiel=blackjack],[data-thema=blackjack]){--accent-ink:#7a5200}
+/* Altes Schlachtfeld: Pergament, Glut und Stahl */
+:is([data-spiel=dreireihen],[data-thema=dreireihen]){--accent:#e2a765;--accent2:#c17f3c;--accent-ink:#efbd84;--t1:#d8622c2b;--t2:#4b6f9a2b;--fx1:#fff0d0;--fx2:#f2b25c;--fx3:#e4562e;--mg:110px;--motiv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 110'%3E%3Cg fill='none' stroke='%23d9a877' stroke-width='1.4' stroke-linejoin='round' stroke-linecap='round' opacity='.16'%3E%3Cpath d='M28 10L42 16V29C42 39 36 45 28 49C20 45 14 39 14 29V16Z'/%3E%3Cpath d='M20 22H36M20 29H36M23 36H33'/%3E%3Cpath d='M70 70L94 94M94 70L70 94M68 90L74 96M96 90L90 96'/%3E%3C/g%3E%3C/svg%3E")}
+[data-theme=light] :is([data-spiel=dreireihen],[data-thema=dreireihen]){--accent-ink:#8a4a12}
 /* Hintergrund: Schimmer in der Spielfarbe, das Muster blendet nach unten aus */
 .sky{background:radial-gradient(420px 340px at 100% 0,var(--t1),#0000),radial-gradient(460px 420px at 0 100%,var(--t2),#0000),linear-gradient(#0000,var(--bg) 620px),var(--motiv) 50% 0/var(--mg)}
 /* Startseite: jede Kachel zeigt schon die Stimmung ihres Spiels */

@@ -383,9 +383,7 @@ const zuzweit=zuZweit({id:'dame',D,farben:true,start:'Du fängst an. Tipp auf ei
     }};
 }});
 
-addGame({id:'dame',name:'Dame',text:'Überspring deine Gegner und hol dir die Krone.',
-  icon:'<svg viewBox="0 0 48 48"><g fill="currentColor"><path d="M13 19 8 4l9.500 6L24 1l6.500 9L40 4l-5 15q-11 4-22 0Z"/><path d="M4 26c6 8 34 8 40 0v7c0 7-9 12-20 12S4 40 4 33Z"/></g></svg>',
-  ...course({id:'dame',name:'Dame',D,lessons:LESSONS,hero:piece('w')+piece('W')+piece('b'),intro:'Schnell gelernt und voller Fallen. In etwa 10 Minuten kennst du alle Regeln.',
+addGame({id:'dame',...course({id:'dame',name:'Dame',D,lessons:LESSONS,hero:piece('w')+piece('W')+piece('b'),intro:'Schnell gelernt und voller Fallen. In etwa 10 Minuten kennst du alle Regeln.',
     score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:zuzweit.zeile,seiten:{zuzweit:zuzweit.seite},begonnen:g=>g.moves.length>1,
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Fallen, macht aber noch Fehler.',schwer:'Rechnet viele Züge voraus und stellt selbst Fallen.'}})});
 }

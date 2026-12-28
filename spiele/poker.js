@@ -683,9 +683,7 @@ function game(P){                                     // P: siehe Kopf von lerne
 }
 
 // hero als toString: die Karten werden erst beim Anzeigen gezeichnet, dann gilt schon das gezeichnete Blatt
-addGame({id:'poker',name:'Poker',text:'Texas Hold’em mit Spiel-Chips: gute Karten, gutes Gespür.',
-  icon:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="4.970 4.970" opacity=".55"/><circle cx="12" cy="12" r="7.300" fill="none" stroke="currentColor" stroke-width="1.200"/><use href="#s-S" x="7.500" y="7.300" width="9" height="9" fill="currentColor"/></svg>',
-  ...course({id:'poker',name:'Poker',D,lessons:LESSONS,kinds:KINDS,view:bild,hero:{toString:()=>kurz(['S14','H13','C12'])},intro:'Texas Hold’em, das bekannteste Pokerspiel der Welt. Nur mit Spiel-Chips, Schritt für Schritt erklärt.',
+addGame({id:'poker',...course({id:'poker',name:'Poker',D,lessons:LESSONS,kinds:KINDS,view:bild,hero:{toString:()=>kurz(['S14','H13','C12'])},intro:'Texas Hold’em, das bekannteste Pokerspiel der Welt. Nur mit Spiel-Chips, Schritt für Schritt erklärt.',
     score:()=>`${D.won||0} Turniere gewonnen`,rules,game,zusatz,seiten:{tisch:tischSeite},begonnen:g=>!!g&&!g.frei&&(g.hand>1||!!g.log?.some(l=>!l.p&&l.act!=='sb'&&l.act!=='bb')),
     stufen:{leicht:'Macht typische Anfängerfehler: spielt zu viele Hände, geht zu oft mit und blufft nur selten.',mittel:'Wählt seine Starthände aus rechnet mit Gewinnchancen und blufft ab und zu.',schwer:'Schließt aus deinen Einsätzen auf deine Karten, setzt überlegt und blufft am häufigsten.'},
     fair:'Fair gespielt: Die Computer sehen deine Karten nie. Es geht nur um Spiel-Chips.',whyNot:()=>'Schau noch einmal genau hin.'})});

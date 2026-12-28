@@ -1,0 +1,32 @@
+/* Die Liste aller Spiele für die Startseite. Mehr braucht die Auswahl nicht: Die eigentlichen Dateien eines Spiels (dateien) holt
+   app.js erst beim Antippen. So startet die Sammlung immer gleich schnell, egal wie viele Spiele dazukommen.
+   Reihenfolge = Reihenfolge in der Auswahl. Bei dateien: erst CSS, dann Regeln, dann Anzeige. lektionen = Anzahl der Lektionen im Spiel */
+const SPIELE_LISTE=[
+ {id:'durak',name:'Durak',text:'Russisches Kartenspiel: Wer zuletzt Karten hat, verliert.',
+  icon:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="10" height="15" rx="2" fill="currentColor" opacity=".55" transform="rotate(-12 8 12)"/><rect x="10" y="4.500" width="10" height="15" rx="2" fill="currentColor" transform="rotate(8 15 12)"/></svg>',
+  lektionen:11,dateien:['casino.css','durak.css','casino.js','durak-regeln.js','durak.js']},
+ {id:'schach',name:'Schach',text:'Der Klassiker: Fang den gegnerischen König.',umfang:'14 kurze Lektionen, 6 Mini-Spiele und tägliche Kurzübung',
+  icon:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M14 39c0-8 4-11 7-15l-7 3q-5 0-4-5l7-9 1-8 6 4c10 1 15 11 12 30ZM10 41h28v4H10Z"/></svg>',
+  lektionen:20,dateien:['schach.css','zuzweit.js','schach-regeln.js','schach-ueben.js','schach.js']},
+ {id:'schafkopf',name:'Schafkopf',text:'Bayerns Kultspiel: zu viert, mit heimlichem Partner.',
+  icon:'<svg viewBox="0 0 24 24" fill="currentColor"><use href="#s-e"/></svg>',
+  lektionen:10,dateien:['schafkopf.css','schafkopf-regeln.js','schafkopf.js']},
+ {id:'watten',name:'Watten',text:'Zwei gegen zwei: schnell, frech und voller Überraschungen.',
+  icon:'<svg viewBox="0 0 24 24" fill="currentColor"><use href="#s-s"/></svg>',
+  lektionen:8,dateien:['schafkopf.css','watten.css','schafkopf-regeln.js','schafkopf.js','watten-regeln.js','watten.js']},
+ {id:'dame',name:'Dame',text:'Überspring deine Gegner und hol dir die Krone.',
+  icon:'<svg viewBox="0 0 48 48"><g fill="currentColor"><path d="M13 19 8 4l9.500 6L24 1l6.500 9L40 4l-5 15q-11 4-22 0Z"/><path d="M4 26c6 8 34 8 40 0v7c0 7-9 12-20 12S4 40 4 33Z"/></g></svg>',
+  lektionen:8,dateien:['dame.css','zuzweit.js','dame-regeln.js','dame.js']},
+ {id:'mancala',name:'Mancala',text:'Verteile Steine, fang Beute und füll deine Schatzkammer.',
+  icon:'<svg viewBox="0 0 48 48"><g fill="currentColor"><path fill-rule="evenodd" d="M12 11h24a13 13 0 0 1 0 26H12a13 13 0 0 1 0-26Zm-1 7a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0v-6a3 3 0 0 0-3-3Zm26 0a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0v-6a3 3 0 0 0-3-3ZM20 15a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.500 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM20 25a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.500 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></g></svg>',
+  lektionen:7,dateien:['mancala.css','zuzweit.js','mancala-regeln.js','mancala.js']},
+ {id:'poker',name:'Poker',text:'Texas Hold’em mit Spiel-Chips: gute Karten, gutes Gespür.',
+  icon:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="4.970 4.970" opacity=".55"/><circle cx="12" cy="12" r="7.300" fill="none" stroke="currentColor" stroke-width="1.200"/><use href="#s-S" x="7.500" y="7.300" width="9" height="9" fill="currentColor"/></svg>',
+  lektionen:12,dateien:['casino.css','poker.css','casino.js','poker-regeln.js','poker.js']},
+ {id:'blackjack',name:'Blackjack',text:'Kartenspiel gegen den Geber: Wer kommt näher an 21?',
+  icon:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="10.500" height="15.500" rx="2" fill="currentColor" opacity=".55" transform="rotate(-10 8 12)"/><path fill-rule="evenodd" d="M16 9a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13Zm0 2.600a3.900 3.900 0 1 0 0 7.800 3.900 3.900 0 0 0 0-7.800Z" fill="currentColor"/><circle cx="16" cy="15.500" r="2.300" fill="currentColor"/></svg>',
+  lektionen:8,dateien:['casino.css','blackjack.css','casino.js','blackjack-regeln.js','blackjack.js']},
+ {id:'dreireihen',name:'Drei Reihen',text:'Kartenschlacht über drei Runden: Wer im richtigen Moment passt, gewinnt.',
+  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.500L20 5.500V12c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V5.500Z"/><path d="M7.500 8.500h9M7.500 12h9M9 15.500h6"/></svg>',
+  lektionen:11,dateien:['dreireihen.css','dreireihen-karten.js','dreireihen-regeln.js','dreireihen.js']},
+];

@@ -359,9 +359,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   return ()=>{alive=false;clearTimeout(timer);main.onclick=null};
 }
 
-addGame({id:'watten',name:'Watten',text:'Zwei gegen zwei: schnell, frech und voller Überraschungen.',
-  icon:'<svg viewBox="0 0 24 24" fill="currentColor"><use href="#s-s"/></svg>',
-  ...course({id:'watten',name:'Watten',D,lessons:LESSONS,trump:K.isKrit,view:s=>s.sagt?ansage(s.sagt):'',hero:card('s7')+card('hK')+card('e7'),intro:'Das schnelle Spiel aus dem Wirtshaus. In etwa 10 Minuten kannst du mitspielen.',
+addGame({id:'watten',...course({id:'watten',name:'Watten',D,lessons:LESSONS,trump:K.isKrit,view:s=>s.sagt?ansage(s.sagt):'',hero:card('s7')+card('hK')+card('e7'),intro:'Das schnelle Spiel aus dem Wirtshaus. In etwa 10 Minuten kannst du mitspielen.',
     score:()=>`${D.won}-mal gewonnen`,rules,game,begonnen:g=>g.runde>1||g.gelegt.flat().length>0,
     stufen:{leicht:'Alle drei machen oft Fehler, auch deine Partnerin Resi.',mittel:'Alle drei spielen nach den üblichen Faustregeln.',schwer:'Alle drei merken sich jede Karte und rechnen voraus.'},fair:'Eine Partie geht bis 11 Punkte. Keiner schaut in fremde Karten, aber Glück gehört immer dazu.'})});
 }

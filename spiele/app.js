@@ -1,6 +1,6 @@
 /* Alex’ Spielesammlung – der Rahmen für alle Spiele:
    Speichern, Seitenwechsel, Karten zeichnen, Fenster. Jedes Spiel meldet sich mit addGame({...}) an.
-   Neues Spiel: Regeln-Datei und Anzeige-Datei anlegen (Vorbild: durak-regeln.js, durak.js) und in index.html einbinden. */
+   Neues Spiel: Regeln-Datei und Anzeige-Datei anlegen (Vorbild: durak-regeln.js, durak.js) und in liste.js eintragen. */
 const $=id=>document.getElementById(id), main=$('main');
 
 /* ---------- Speichern (nur auf diesem Gerät) ---------- */
@@ -65,32 +65,63 @@ $('dlg').addEventListener('cancel',e=>{e.preventDefault();closeDlg()});
 
 /* ---------- Spiele und Seitenwechsel ----------
    Adresse: #start = Auswahl, #durak = Übersicht eines Spiels, #durak/… = Lektion oder Partie */
-const games={};
-function addGame(g){games[g.id]=g}
+const games={};                                                                           // nur die Spiele, die schon geladen sind
+const eintrag=id=>SPIELE_LISTE.find(s=>s.id===id);                                        // Name, Symbol und Dateien stehen in liste.js
+function addGame(g){games[g.id]={...eintrag(g.id),...g};if(g.progress().all!==games[g.id].lektionen)console.warn(`liste.js: ${g.id} hat ${g.progress().all} Lektionen`)}
+/* Dateien eines Spiels holen, jede nur einmal. Erst wenn alle da sind, werden die Skripte der Reihe nach gestartet:
+   Bricht das Internet mittendrin ab, ist nichts halb geladen und „Nochmal versuchen“ klappt.
+   CSS kommt vor desktop.css, damit die gemeinsamen Regeln am Schluss gelten */
+const geholt=new Map(), gestartet=new Set();
+function hole(datei){
+  if(!geholt.has(datei))geholt.set(datei,(datei.endsWith('.css')?new Promise((ok,nein)=>{
+    const el=document.createElement('link');el.rel='stylesheet';el.href=datei;el.onload=ok;el.onerror=()=>{el.remove();nein(Error(datei))};
+    document.querySelector('link[href$="desktop.css"]').before(el);
+  }):fetch(datei).then(r=>{if(!r.ok)throw Error(datei);return r.text()})).catch(e=>{geholt.delete(datei);throw e}));
+  return geholt.get(datei);
+}
+async function ladeSpiel(id){
+  if(games[id])return;
+  const l=eintrag(id).dateien, inhalt=await Promise.all(l.map(hole));
+  l.forEach((datei,i)=>{
+    if(datei.endsWith('.css')||gestartet.has(datei))return;
+    gestartet.add(datei);const el=document.createElement('script');el.textContent=inhalt[i]+'\n//# sourceURL='+datei;document.body.append(el);
+  });
+}
 
 function renderStart(){
   main.innerHTML=`<div class="talk lead">${karlo('cheer')}<div class="bubble"><b>Hallo, ich bin Karlo!</b><p>Such dir ein Spiel aus. Du brauchst kein Vorwissen, wir fangen ganz von vorne an.</p></div></div>
-    <div class="g-list">${Object.values(games).map(g=>{
-      const p=g.progress();
+    <div class="g-list">${SPIELE_LISTE.map(g=>{
+      const all=g.lektionen, p={all,done:Math.min(all,Object.keys(store[g.id]?.done||{}).length)};
       return `<a class="card g-card" data-thema="${g.id}" href="#${g.id}"><span class="g-ico" aria-hidden="true">${g.icon}</span>
         <span class="g-txt"><b>${g.name}</b><span>${g.text}</span>
           <span class="bar" role="img" aria-label="${p.done} von ${p.all} Lektionen geschafft"><i style="transform:scaleX(${p.done/p.all})"></i></span>
           <small>${p.done?`${p.done} von ${p.all} Lektionen geschafft`:g.umfang||`${p.all} kurze Lektionen, Übungsspiel und 3 Stufen`}</small></span>
         <span class="go" aria-hidden="true">→</span></a>`}).join('')}
     </div>${sicherKarte()}`;
-  main.onclick=e=>{if(e.target.closest('[data-sichern]'))sicherFenster()};leave=()=>{main.onclick=null};
+  main.onclick=e=>{if(e.target.closest('[data-sichern]'))sicherFenster()};leave=()=>{main.onclick=main.onpointerdown=null};
+  main.onpointerdown=e=>{const k=e.target.closest('.g-card');if(k)ladeSpiel(k.dataset.thema).catch(()=>{})};   // schon beim Berühren anfangen zu laden
   rise(main.querySelectorAll('.lead,.g-card,.si-karte'));
   hop(main.querySelector('.karlo'));
 }
 
+let seite=0;      // zählt die Seitenwechsel: Hat man inzwischen woanders hingetippt, wird das fertig geladene Spiel nicht mehr gezeigt
 let leave=null;   // räumt die alte Ansicht auf (z. B. wartende Computer-Züge)
 // Kopfzeile: Startseite = One@Alex · Übersicht eines Spiels = ‹ Alle Spiele und One@Alex · alles darunter (Lektion, Partie, …) = nur ‹ Spiel.
 // So kann man mitten im Spiel nicht aus Versehen ganz zu One@Alex zurück (Aussehen: style.css unter „Kopf“)
-function route(){
-  if(leave){leave();leave=null}
-  document.querySelectorAll('.confetti').forEach(c=>c.remove());
-  const [id,...rest]=location.hash.slice(1).split('/'), g=games[id];
-  document.body.dataset.spiel=g?id:'';blattSetzen(BLATT_SPIELE.includes(id));   // Kartendesign, siehe casino.js
+async function route(){
+  const [id,...rest]=location.hash.slice(1).split('/'), nr=++seite, info=eintrag(id);
+  const raus=()=>{if(leave){leave();leave=null}document.querySelectorAll('.confetti').forEach(c=>c.remove())};
+  if(info&&!games[id]){                                                   // beim ersten Mal: Dateien des Spiels holen, solange bleibt die alte Seite stehen
+    const zeig=(t,knopf='')=>{raus();document.body.dataset.spiel=id;document.body.dataset.view='laden';leiste(false);const up=$('upLink');up.hidden=false;up.href='#start';up.textContent='‹ Alle Spiele';main.innerHTML=`<div class="card laedt"><h2>${info.name}</h2><p>${t}</p>${knopf}</div>`};
+    const uhr=setTimeout(()=>{if(nr===seite)zeig('Wird geladen …')},400);
+    try{await ladeSpiel(id)}catch(e){}
+    clearTimeout(uhr);
+    if(nr!==seite)return;
+    if(!games[id]){zeig('Das Spiel konnte nicht geladen werden. Hast du gerade Internet?','<button type="button" class="btn wide" id="nochmal">Nochmal versuchen</button>');$('nochmal').onclick=route;return}
+  }
+  raus();
+  const g=games[id];
+  document.body.dataset.spiel=g?id:'';if(BLATT_SPIELE.includes(id))blattSetzen();else delete document.body.dataset.blatt;   // Kartendesign, siehe casino.js
   document.body.dataset.view=g?(rest[0]||'uebersicht'):'start';
   const up=$('upLink');
   up.hidden=!g;leiste(false);                                             // das Spiel schaltet sie beim Zeichnen selbst ein
