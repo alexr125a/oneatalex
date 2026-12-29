@@ -14,7 +14,7 @@ const FILES = [
   // Trainingstracker
   'training/', 'training/index.html', 'training/style.css', 'training/app.js', 'training/muscles.js', 'training/logo.svg',
   // Alex’ Spielesammlung
-  'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/liste.js', 'spiele/app.js', 'spiele/effekte.js', 'spiele/lernen.js', 'spiele/zuzweit.js', 'spiele/online.js', 'spiele/sichern.js', 'spiele/denker.js',
+  'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/liste.js', 'spiele/app.js', 'spiele/effekte.js', 'spiele/lernen.js', 'spiele/zuzweit.js', 'spiele/online.js', 'spiele/online-runde.js', 'spiele/sichern.js', 'spiele/denker.js',
   'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/themen.css', 'spiele/zauber.js', 'spiele/avatare.js', 'spiele/durak.css', 'spiele/schach.css', 'spiele/holz-schach.png', 'spiele/glassteine.png', 'spiele/schafkopf.css', 'spiele/watten.css', 'spiele/dame.css', 'spiele/mancala.css', 'spiele/schach-regeln.js', 'spiele/schach-ueben.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/dame-regeln.js', 'spiele/dame.js', 'spiele/mancala-regeln.js', 'spiele/mancala.js', 'spiele/watten-regeln.js', 'spiele/watten.js', 'spiele/logo.svg', 'spiele/korn.png',
   'spiele/casino.css', 'spiele/casino.js', 'spiele/poker.css', 'spiele/poker-regeln.js', 'spiele/poker.js', 'spiele/blackjack.css', 'spiele/blackjack-regeln.js', 'spiele/blackjack.js',
   // Drei gezeichnete Kartendesigns für Durak, Poker und Blackjack (Klassisch = fr, Dunkle Sage = sage, Dracula = dracula): je S2 bis C14 und die Rückseite; außer bei „fr“ sind Bube bis Ass (11 bis 14) PNG

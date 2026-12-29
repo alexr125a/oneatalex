@@ -16,7 +16,7 @@ const pairHtml=(p,trump)=>`<span class="pair">${card(p[0],{trump})}${p[1]?card(p
 /* Zwei Arten zu spielen, beide mit derselben Funktion game(P):
      #spiel/spiel  = Übungsspiel mit Karlo   (P = D, der Speicher des Spiels)
      #spiel/partie = normales Spiel ohne Hilfe (P = D.partie, mit P.real = true). Die Stufe wählt man unter #spiel/stufen */
-const LEVELS=[['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']], LEVEL_NAME={anfang:'Sehr leicht',...Object.fromEntries(LEVELS),elo:'Mitwachsend'}, LEVEL_COLOR={anfang:'#6cb9e6',leicht:'#7ddc9a',mittel:'#ffc93c',schwer:'#ff6f59',elo:'#b79cff'};   // anfang und elo: Zusatz-Stufen, bisher nur bei Schach
+const LEVELS=[['leicht','Leicht'],['mittel','Mittel'],['schwer','Schwer']], LEVEL_NAME={anfang:'Sehr leicht',...Object.fromEntries(LEVELS),elo:'Mitwachsend',online:'Online'}, LEVEL_COLOR={anfang:'#6cb9e6',leicht:'#7ddc9a',mittel:'#ffc93c',schwer:'#ff6f59',elo:'#b79cff',online:'var(--accent)'};   // anfang und elo: Zusatz-Stufen, bisher nur bei Schach
 const roboCol=P=>P.real?LEVEL_COLOR[P.level]:undefined;                    // Plakette des Computers in der Farbe der Stufe
 const ROW=112;   // Höhe einer Station im Lernpfad (gleicher Wert in style.css)
 
@@ -184,6 +184,7 @@ function denken(spiel,was,...werte){
 /* ---------- Bausteine für beide Spielarten ---------- */
 // Ergebnis einer Partie zählen: 1 gewonnen, 0 unentschieden, -1 verloren
 function zaehle(P,erg){
+  if(P.netz)return;                                                      // Online-Runde: zählt dort selbst (online-runde.js)
   games[P.id]?.beendet?.(P.game,erg);                                   // beendet: Spiel darf sich die Partie merken, auch beim Aufgeben (Schach: Rückblick)
   P.game=null;
   if(P.real){const s=P.stats[P.level]=P.stats[P.level]||{n:0,w:0,u:0};s.n++;if(erg>0)s.w++;if(!erg)s.u++;games[P.id].gezaehlt?.(P,erg)}   // gezaehlt: Spiel darf mitrechnen (Schach: Elo)
@@ -192,6 +193,7 @@ function zaehle(P,erg){
 }
 // Einstellungen (⋯). levels: [[wert,name],…], extra: weitere Zeilen, redraw: neu zeichnen, start: neues Spiel
 function gameOpts({D,levels=LEVELS,levelHint,extra='',redraw,start,bind}){
+  if(D.netz)return D.netz.optionen(extra,bind);                            // Online-Runde: Fenster mit Raum, Mitspielern und Verlassen
   if(D.real){                                                                // normales Spiel: Stufe steht fest, nur Aufgeben geht
     const zaehlt=games[D.id].begonnen(D.game);
     openDlg(`<div class="sheet-head"><h2>Stufe ${LEVEL_NAME[D.level]}</h2><button type="button" class="btn ghost" data-close>Weiterspielen</button></div>${extra}

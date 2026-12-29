@@ -237,27 +237,29 @@ function kurve(l,start){
   return `<svg class="pk-kurve" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Verlauf deiner Chips: Start ${betrag(l[0])}, jetzt ${betrag(l[l.length-1])}"><path class="pk-null" d="M0 ${y(start)}H300"/><path d="M${l.map((v,i)=>`${(i/(l.length-1)*300).toFixed(1)} ${y(v).toFixed(1)}`).join('L')}"/></svg>`;
 }
 const TU={sb:'zahlt den Small Blind',bb:'zahlt den Big Blind',fold:'passt',check:'schiebt',call:'geht mit',bet:'setzt',raise:'erhöht auf'}, TUST={sb:'zahlst den Small Blind',bb:'zahlst den Big Blind',fold:'passt',check:'schiebst',call:'gehst mit',bet:'setzt',raise:'erhöhst auf'};
-const satz=(l,typ)=>`${NAME[typ[l.p]]} ${(l.p?TU:TUST)[l.act]}${l.act==='fold'||l.act==='check'?'':` ${betrag(l.act==='raise'?l.to:l.z)}`}${l.all?' (All-in)':''}`;
-// Eine fertige Hand nachlesen
-function verlauf(h,typ){
-  const n=h.board.length, st=[0,1,2,3].filter(s=>!s||n>=s+2);
+const satz=(l,nm)=>`${nm(l.p)} ${(l.p?TU:TUST)[l.act]}${l.act==='fold'||l.act==='check'?'':` ${betrag(l.act==='raise'?l.to:l.z)}`}${l.all?' (All-in)':''}`;
+// Eine fertige Hand nachlesen. nm(p) = Name von Platz p, zu = Karten, die verdeckt geblieben sind (nur online)
+function verlauf(h,nm){
+  const karten=h.hands.map((k,p)=>p&&h.zu?.[p]?null:k), n=h.board.length, st=[0,1,2,3].filter(s=>!s||n>=s+2);
   openDlg(`<div class="sheet-head"><h2>Hand ${h.hand}</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
-    <p class="hint">Blinds ${betrag(h.sb)} / ${betrag(h.bb)} · Geber: ${NAME[typ[h.btn]]}</p>
-    <h3>Deine Karten</h3><div class="mini">${h.hands[0]?.length?kurz(h.hands[0]):'Du warst nicht dabei.'}</div>
-    ${st.map(s=>{const l=h.log.filter(x=>x.s===s);return `<h3>${STRASSE[s]}</h3>${s?`<div class="mini">${kurz(s===1?h.board.slice(0,3):[h.board[s+1]])}</div>`:''}${l.length?`<p>${l.map(x=>satz(x,typ)).join(' · ')}</p>`:h.log.some(x=>x.s===s-1)?'<p>Keiner kann mehr setzen.</p>':''}`}).join('')}
-    <h3>Ergebnis</h3>${h.hands.map((k,p)=>k&&h.wert[p]?`<div class="pk-hv"><span class="pk-mini">${kurz(k)}</span><span><b>${NAME[typ[p]]}</b> ${handName(h.wert[p])}</span></div>`:'').join('')}
-    <p>${h.gewinn.flatMap((x,p)=>x?[`${NAME[typ[p]]} ${p?'bekommt':'bekommst'} ${betrag(x)}`]:[]).join(' · ')}.${h.zurueck?` ${betrag(h.zurueck.z)} ${h.zurueck.z===1?'ging':'gingen'} vorher an ${h.zurueck.p?NAME[typ[h.zurueck.p]]:'dich'} zurück, weil keiner mitgegangen ist.`:''}</p>`);
+    <p class="hint">Blinds ${betrag(h.sb)} / ${betrag(h.bb)} · Geber: ${nm(h.btn)}</p>
+    <h3>Deine Karten</h3><div class="mini">${karten[0]?.length?kurz(karten[0]):'Du warst nicht dabei.'}</div>
+    ${st.map(s=>{const l=h.log.filter(x=>x.s===s);return `<h3>${STRASSE[s]}</h3>${s?`<div class="mini">${kurz(s===1?h.board.slice(0,3):[h.board[s+1]])}</div>`:''}${l.length?`<p>${l.map(x=>satz(x,nm)).join(' · ')}</p>`:h.log.some(x=>x.s===s-1)?'<p>Keiner kann mehr setzen.</p>':''}`}).join('')}
+    <h3>Ergebnis</h3>${karten.map((k,p)=>k&&h.wert[p]?`<div class="pk-hv"><span class="pk-mini">${kurz(k)}</span><span><b>${nm(p)}</b> ${handName(h.wert[p])}</span></div>`:'').join('')}
+    <p>${h.gewinn.flatMap((x,p)=>x?[`${nm(p)} ${p?'bekommt':'bekommst'} ${betrag(x)}`]:[]).join(' · ')}.${h.zurueck?` ${betrag(h.zurueck.z)} ${h.zurueck.z===1?'ging':'gingen'} vorher an ${h.zurueck.p?nm(h.zurueck.p):'dich'} zurück, weil keiner mitgegangen ist.`:''}</p>`);
 }
 const TAG={sb:'Blind',bb:'Blind',fold:'Passt',check:'Schiebt',call:'Geht mit',bet:'Setzt',raise:'Erhöht'};
 
 /* ---------- Spielen (Übungsspiel, Turnier, freies Spiel) ---------- */
 function game(P){                                     // P: siehe Kopf von lernen.js
-  let g=Poker.pruef(P.game), timer=null, alive=true, fertig=false;
+  const K=P.netz;                                     // K = Online-Runde (online-runde.js), dann sitzen dort Freunde
+  let g=K?P.game:Poker.pruef(P.game), timer=null, alive=true, fertig=false;
   let zug=0;                                          // zählt jede Änderung: damit nach dem Rechnen klar ist, ob der Stand noch derselbe ist
   let regler=null, sicher=null, tip=null, note='', rat=null, verteilt=true, busy=false, seit=0, lastHead='', vor=null, laedt=false;
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
-  const f=()=>(TEMPO[T.tempo]||TEMPO.normal)[1];
-  const nm=p=>NAME[g.typ[p]], ende=()=>g.phase==='ende', dran=()=>g.phase==='setzen'&&g.turn===0&&!busy;
+  const f=()=>unterSich()?.25:(TEMPO[T.tempo]||TEMPO.normal)[1];
+  const unterSich=()=>K&&g.raus.every((r,p)=>r||!K.mensch(p));      // online: alle Menschen sind ausgeschieden, die Computer spielen den Rest zügig zu Ende
+  const nm=p=>K&&p?K.name(p):NAME[p&&g.typ[p]], ende=()=>g.phase==='ende', dran=()=>g.phase==='setzen'&&g.turn===0&&!busy;
   const offen=p=>!g.fold[p]&&(g.offen||ende()&&g.erg.auf);      // liegen seine Karten offen auf dem Tisch?
   const slot=p=>PLATZ[g.n-1][p];
 
@@ -275,7 +277,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(g.phase==='karten')return g.offen?['Alle Karten auf den Tisch','Keiner kann mehr setzen. Jetzt entscheiden die Karten.']:['Die Setzrunde ist vorbei',g.street<3?`Gleich kommt ${['der Flop','der Turn','der River'][g.street]}.`:'Jetzt wird aufgedeckt.'];
     const l=Poker.legal(g), p=g.turn;
     if(p){
-      const wo=g.fold[0]?g.raus[0]?'':'Du hast gepasst und schaust zu.':g.stacks[0]===0?'Du bist All-in und kannst dich zurücklehnen.':l.call?`${betrag(l.call)} kostet das Mitgehen.`:'Bisher hat keiner gesetzt.';
+      const wo=g.fold[0]?g.raus[0]?K?'Du bist ausgeschieden und schaust zu.':'':'Du hast gepasst und schaust zu.':g.stacks[0]===0?'Du bist All-in und kannst dich zurücklehnen.':l.call?`${betrag(l.call)} kostet das Mitgehen.`:'Bisher hat keiner gesetzt.';
       return [`${nm(p)} überlegt …`,wo];
     }
     if(!l.call)return ['Du bist dran',g.street?'Bisher hat keiner gesetzt. Schieben kostet nichts.':'Mitgehen ist schon bezahlt. Schieben kostet nichts.'];
@@ -286,8 +288,10 @@ function game(P){                                     // P: siehe Kopf von lerne
     const e=g.erg, si=[...new Set(e.toepfe.flatMap(t=>t.sieger))], haupt=e.toepfe[0].sieger, ich=e.gewinn[0];
     const kopf=e.toepfe.length===1&&haupt.length>1?`${haupt.includes(0)?'Ihr teilt':'Geteilt:'} ${haupt.includes(0)?'euch den Topf':haupt.map(nm).join(' und ')}`:ich&&si.length===1?`Du gewinnst ${betrag(ich)}`:si.length===1?`${nm(si[0])} gewinnt ${betrag(e.gewinn[si[0]])}`:si.map(p=>`${nm(p)} ${betrag(e.gewinn[p])}`).join(', ');
     let txt=!e.auf?(si[0]?`Alle anderen haben gepasst. ${nm(si[0])} muss nichts zeigen.`:'Alle anderen haben gepasst.'):e.toepfe.length>1?`Haupttopf ${betrag(e.toepfe[0].summe)} mit ${handName(e.wert[haupt[0]])}. ${e.toepfe.length>2?`${e.toepfe.length-1} Nebentöpfe`:'Nebentopf'}: ${e.toepfe.slice(1).map(t=>`${t.sieger.map(nm).join(' und ')} ${betrag(t.summe)}`).join(', ')}.`:`Beste Hand: ${handName(e.wert[haupt[0]])}.`;
-    if(fertig)txt+=Poker.stand(g)>0?' Das war der letzte Gegner!':' Du hast keine Chips mehr.';
+    if(fertig&&K&&(g.frei||!g.stacks[0]))txt+=g.frei?' Das war die letzte Hand.':` ${nm(g.stacks.findIndex(s=>s>0))} hat jetzt alle Chips.`;
+    else if(fertig)txt+=Poker.stand(g)>0?' Das war der letzte Gegner!':' Du hast keine Chips mehr.';
     else if(!P.real&&!ich&&e.auf&&!g.fold[0])txt+=` Du hattest: ${handName(e.wert[0])}.`;
+    else if(K&&!g.frei&&!g.raus[0]&&!g.stacks[0])txt+=' Du bist ausgeschieden.';
     return [kopf,txt];
   }
   // Was habe ich gerade? (rechts neben deinen Karten)
@@ -298,7 +302,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       const c=!g.fold[0]&&!ende()&&!g.offen&&rat&&rat.r?rat.r.e:null;
       return `<small>${g.fold[0]?'Du hattest':'Du hast'}</small><b>${n}</b>${c==null?'':`<small class="pk-chance">Chance <b>${pz(c)}</b></small>`}`;
     }
-    if(g.frei){const d=g.verlauf[g.verlauf.length-1]-g.start;return `<small>Bilanz</small><b>${d>0?'+':''}${betrag(d)}</b>`}
+    if(g.frei){const d=(ende()?g.stacks:g.vor)[0]-g.geladen[0];return `<small>Bilanz</small><b>${d>0?'+':''}${betrag(d)}</b>`}
     return `<small>Im Turnier</small><b>${g.stacks.filter((s,p)=>s>0||!g.fold[p]).length} von ${g.n}</b>`;
   }
   const startName=h=>{const [a,b]=[...h].sort((x,y)=>y.slice(1)-x.slice(1));return a.slice(1)===b.slice(1)?handName(bewerten(h)):`${rankName(a.slice(1))} und ${rankName(b.slice(1))}${a[0]===b[0]?', eine Farbe':''}`};
@@ -321,10 +325,10 @@ function game(P){                                     // P: siehe Kopf von lerne
   const licht=(h,c,ok=true)=>!h?'':ok&&h.has(c)?'pk-top':'off';
   function sitz(p,h){
     const t=g.typ[p], weg=g.fold[p], auf=offen(p), tag=schild(p), sieg=ende()&&g.erg.gewinn[p]>0, denkt=g.phase==='setzen'&&g.turn===p&&!busy;
-    return `<button type="button" class="pk-sitz pk-p${slot(p)} ${g.raus[p]?'pk-raus':weg?'pk-weg':''} ${sieg?'pk-sieg':''} ${denkt?'pk-dran':''} ${tag==='All-in'?'pk-allin':''}" data-sitz="${p}" aria-label="${NAME[t]}, ${betrag(chips(p))} Chips${tag?', '+tag:''}">
-      <span class="pk-figur">${robo(denkt,false,COLOR[t],NAME[t][0])}</span>
+    return `<button type="button" class="pk-sitz pk-p${slot(p)} ${g.raus[p]?'pk-raus':weg?'pk-weg':''} ${sieg?'pk-sieg':''} ${denkt?'pk-dran':''} ${tag==='All-in'?'pk-allin':''}" data-sitz="${p}" aria-label="${nm(p)}, ${betrag(chips(p))} Chips${tag?', '+tag:''}">
+      <span class="pk-figur">${robo(denkt,false,COLOR[t]||'#e0d58a',K?K.zeichen(p):NAME[t][0])}</span>
       <span class="pk-blatt ${auf?'pk-auf':''}">${weg?'':g.hands[p].map(c=>auf?card(c,{cls:licht(h,c)}):back()).join('')}</span>
-      <span class="pk-schild"><b>${NAME[t]}</b><small>${g.raus[p]?'raus':betrag(chips(p))}</small></span><span class="pk-tag ${tag?'':'pk-leer'} ${tag==='All-in'?'pk-heiss':tag==='Passt'||tag==='Schiebt'?'pk-still':''}">${tag}</span></button>`;
+      <span class="pk-schild"><b${nm(p).length>8?` class="pk-lang" style="--l:${nm(p).length}"`:''}>${nm(p)}</b><small>${g.raus[p]?'raus':betrag(chips(p))}</small></span><span class="pk-tag ${tag?'':'pk-leer'} ${tag==='All-in'?'pk-heiss':tag==='Passt'||tag==='Schiebt'?'pk-still':''}">${tag}</span></button>`;
   }
   function knoepfe(){
     const l=dran()?Poker.legal(g):null, tippK=P.real?'':`<button type="button" class="btn ghost pk-tipp" data-act="tip" aria-label="Tipp von Karlo" ${dran()&&!laedt?'':'disabled'}>💡</button>`;
@@ -332,6 +336,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       const leer=g.frei&&g.stacks[0]===0;
       return `<div class="pk-acts pk-zwei"><button type="button" class="btn ghost" data-act="verlauf">Verlauf</button><button type="button" class="btn" data-act="next">${fertig?'Ergebnis ansehen':leer?'Nachladen und weiter':'Nächste Hand'}</button></div>`;
     }
+    if(g.fold[0]&&K)return `<div class="pk-acts pk-eins"><button type="button" class="btn ghost" disabled>${g.raus[0]?'Du schaust zu':'Gepasst, du schaust zu'}</button></div>`;
     if(g.fold[0])return `<div class="pk-acts pk-eins"><button type="button" class="btn ghost" data-act="skip" ${busy?'disabled':''}>${busy?'Wird zu Ende gespielt …':'Runde überspringen'}</button></div>`;
     if(l&&regler!=null)return `<div class="pk-acts pk-zwei"><button type="button" class="btn ghost" data-act="zu">Zurück</button><button type="button" class="btn" data-act="raise">${raiseTxt(l)}</button></div>`;
     const allCall=l&&l.call&&l.call===g.stacks[0];
@@ -355,7 +360,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       Poker.topf(g)-g.bets.reduce((a,b)=>a+b,0);
     const html=`<div class="pk-spiel ${P.real?'pk-real':''}">
       <div class="pk-buehne"><div class="ca-tisch oval pk-oval"><i></i></div>
-        <div class="pk-info"><small>${g.frei?`Blinds, Hand ${g.hand}`:`Blinds, steigen in ${g.tempo-(g.hand-1)%g.tempo}`}</small><b>${betrag(g.sb)} / ${betrag(g.bb)}</b></div>
+        <div class="pk-info"><small>${g.frei?`Blinds, Hand ${g.hand}${K?'/'+g.max:''}`:`Blinds, steigen in ${g.tempo-(g.hand-1)%g.tempo}`}</small><b>${betrag(g.sb)} / ${betrag(g.bb)}</b></div>
         ${g.typ.map((t,p)=>p?sitz(p,h):'').join('')}
         ${g.typ.map((t,p)=>`<span class="pk-bet pk-b${slot(p)} ${g.bets[p]?'':'pk-leer'}" data-bet="${p}">${g.bets[p]?stapel(g.bets[p],5):''}<b>${g.bets[p]?betrag(g.bets[p]):''}</b></span>`).join('')}
         <div class="pk-mitte"><div class="pk-topf ${ende()&&verteilt?'pk-leer':''}">${summe?haufen(summe,g.bb):''}<b>Topf ${betrag(ende()?g.gesamt:Poker.topf(g))}</b></div>
@@ -375,7 +380,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
   // Am Computer rechts: was in dieser Hand bisher passiert ist (neueste unten)
   function logZeilen(){
-    let s=-1;return `<ol>${g.log.map(l=>{const k=l.s!==s?`<li class="pk-ls">${STRASSE[s=l.s]}</li>`:'';return `${k}<li>${satz(l,g.typ)}</li>`}).slice(-14).join('')}</ol>`;
+    let s=-1;return `<ol>${g.log.map(l=>{const k=l.s!==s?`<li class="pk-ls">${STRASSE[s=l.s]}</li>`:'';return `${k}<li>${satz(l,nm)}</li>`}).slice(-14).join('')}</ol>`;
   }
 
   /* ----- Bewegung und Effekte -----
@@ -511,7 +516,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(g.phase==='ende'&&vorher!=='ende')handZuEnde();
     save();draw();
     if(hand===g.hand&&bets.some(b=>b)&&!g.bets.some(b=>b)){
-      const t=ort('.pk-topf'), z=g.zurueck!==zur&&g.zurueck;
+      const t=ort('.pk-topf'), z=!zur&&g.zurueck;
       bets.forEach((b,p)=>{const r=z&&z.p===p?z.z:0;if(b-r>0)chipFlug(orte[p],t,b-r);if(r)chipFlug(orte[p],beiSpieler(p),r,120)});
       huepf(main.querySelector('.pk-haufen'),340);    // die Einsätze kommen an, der Haufen wächst
     }
@@ -520,6 +525,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     return true;
   }
   function handZuEnde(){
+    if(K){verteilt=false;fertig=Poker.vorbei(g);return}
     Z.haende++;Z.topf=Math.max(Z.topf,g.gesamt);
     if(!g.fold[0]&&g.board.length>2)Z.best=Math.max(Z.best,bewerten([...g.hands[0],...g.board]));
     verteilt=false;
@@ -528,22 +534,28 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
   function schritt(extra=0){
     if(ende()){
-      if(!verteilt)later(()=>{
+      const vonSelbst=()=>{if(K)later(next,unterSich()?1500:8000)};      // online wartet keiner auf den, der nicht weitertippt
+      if(verteilt)vonSelbst();
+      else later(()=>{
         verteilt=true;const von=ort('.pk-topf');draw();auszahlen(von);
         if(g.erg.gewinn[0]&&!P.real)hopSmall(main.querySelector('.pk-feld .karlo'),true);
+        vonSelbst();
       },(g.erg.auf?1500:750)*Math.max(.7,f()));
       return;
     }
-    if(g.phase==='karten')return later(()=>{wandel(()=>Poker.weiter(g));schritt(g.phase==='setzen'?500:0)},(g.offen?1300:700)*f()+extra);
+    if(g.phase==='karten')return later(()=>{wandel(()=>{if(K)g=K.weiter();else Poker.weiter(g)});schritt(g.phase==='setzen'?500:0)},(g.offen?1300:700)*f()+extra);
     const bei=zug;
     if(g.turn===0){seit=Date.now();if(!P.real)nachdenken();return}
-    const v=Poker.sicht(g), z=rechne('computer',v,P.level,bluffen());       // rechnet schon während der Pause
+    const v=Poker.sicht(g), z=K?K.zugVon():rechne('computer',v,P.level,bluffen());       // rechnet schon während der Pause
     later(async()=>{
       const m=await z;
       if(!alive||zug!==bei)return;
+      if(K){if(wandel(()=>setze(m)))schritt();return}
       wandel(()=>Poker.apply(g,m)||Poker.apply(g,{act:Poker.legal(g).call?'fold':'check'}));schritt();
     },(550+Math.random()*450+(v.legal.call>v.bb*4?350:0))*f()+extra);
   }
+  // Einen Zug ausführen, online über die Runde (sie verschickt deinen Zug und gibt den neuen Stand zurück)
+  const setze=m=>{if(!K)return Poker.apply(g,m);const neu=K.tu(m);if(!neu)return false;g=neu};
   // Karlo rechnet mit, solange du überlegst
   function nachdenken(){
     const bei=zug, v=Poker.sicht(g,0), x=rat={v,r:null};
@@ -554,7 +566,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     let sagt='';
     if(!P.real&&P.help&&r&&r.r)sagt=meint(r.v,r.r,m);
     note='';
-    if(!wandel(()=>{note=sagt;return Poker.apply(g,m)}))return;
+    if(!wandel(()=>{note=sagt;return setze(m)}))return;
     rat=r&&{v:r.v,r:r.r};                             // Gewinnchance bleibt stehen, bis du wieder dran bist
     schritt();
   }
@@ -598,12 +610,18 @@ function game(P){                                     // P: siehe Kopf von lerne
     clearTimeout(timer);
     if(fertig)return schluss();
     if(g.frei&&(g.wunsch||g.stacks[0]===0)){Poker.laden(g);g.wunsch=false}
-    const stufe=g.stufe;
+    const stufe=g.stufe, geladen=g.geladen[0];
     frisch();verteilt=true;
-    wandel(()=>{if(!Poker.naechste(g))return false;note=g.stufe>stufe?`Die Blinds steigen auf ${betrag(g.sb)} / ${betrag(g.bb)}.`:''});
+    wandel(()=>{if(K)g=K.weiter();else if(!Poker.naechste(g))return false;note=g.stufe>stufe?`Die Blinds steigen auf ${betrag(g.sb)} / ${betrag(g.bb)}.`:K&&g.geladen[0]>geladen?`Du hast wieder ${betrag(g.start)} Chips.`:''});
     schritt(g.raus.filter(r=>!r).length*150+250);
   }
   function schluss(){
+    if(K){
+      const l=Poker.rangliste(g), ich=l.find(x=>!x.p), erste=l.filter(x=>x.platz===1), win=ich.platz===1;
+      return K.ende({win,punkte:erste.map(x=>x.p),title:win?erste.length>1?'Geteilter Sieg!':g.frei?'Gewonnen!':'Turnier gewonnen!':`Platz ${ich.platz} von ${g.n}`,
+        pics:karlo(win?'cheer':'sad')+l.filter(x=>x.p).slice(0,win?0:1).map(x=>robo(false,false,COLOR[g.typ[x.p]]||'#e0d58a',K.zeichen(x.p))).join(''),
+        text:`Nach ${g.hand===1?'einer Hand':`${g.hand} Händen`}:<br>${l.map(x=>`${x.platz}. ${x.p?nm(x.p):'<b>Du</b>'}${g.frei?` ${x.d>0?'+':x.d<0?'−':''}${betrag(Math.abs(x.d))}`:''}`).join('<br>')}`});
+    }
     const s=Poker.stand(g), n=g.hand===1?'einer Hand':`${g.hand} Händen`;
     endScreen('poker',s>0?{pics:karlo('cheer'),title:'Turnier gewonnen!',text:`Nach ${n} liegen alle ${betrag(g.start*g.n)} Chips bei dir. Stark gespielt!`,win:true}
       :{pics:karlo('sad'),title:`Platz ${g.platz[0]} von ${g.n}`,text:`Nach ${n} waren deine Chips weg. ${g.platz[0]===2?'Knapp vorbei!':'Das gehört beim Poker dazu.'}`,hint:'Tipp: Passe vor dem Flop öfter. Wenige gute Hände bringen mehr als viele schwache.'},P);
@@ -619,26 +637,26 @@ function game(P){                                     // P: siehe Kopf von lerne
 
   /* ----- Fenster ----- */
   function opts(){
-    if(fertig)return;
-    const extra=`<p class="hint">${g.frei?'Freies Spiel':'Turnier'} mit ${g.n} Spielern.</p>${g.frei?kurve(g.verlauf,g.start):''}
+    if(fertig&&!K)return;
+    const extra=`<p class="hint">${g.frei?'Freies Spiel':'Turnier'} mit ${g.n} Spielern.</p>${g.frei&&!K?kurve(g.verlauf,g.start):''}
       <label class="set-row"><span>Tempo der Computer</span>${tempoWahl()}</label>
-      <label class="set-row"><span>Computer bluffen<small>gilt ab dem nächsten Zug</small></span>${bluffWahl()}</label>
+      ${K?'':`<label class="set-row"><span>Computer bluffen<small>gilt ab dem nächsten Zug</small></span>${bluffWahl()}</label>`}
       ${ende()||g.vorher?'<button type="button" class="btn ghost wide" id="pkLetzte">Letzte Hand ansehen</button>':''}
-      ${g.frei&&g.stacks[0]<g.start?`<button type="button" class="btn ghost wide" id="pkLaden">${g.wunsch?'Wird zur nächsten Hand nachgeladen':`Nachladen auf ${betrag(g.start)}`}</button>`:''}
+      ${g.frei&&!K&&g.stacks[0]<g.start?`<button type="button" class="btn ghost wide" id="pkLaden">${g.wunsch?'Wird zur nächsten Hand nachgeladen':`Nachladen auf ${betrag(g.start)}`}</button>`:''}
       ${P.real?'':'<a class="btn ghost wide" href="#poker/tisch">Tisch für neue Spiele einstellen</a>'}
       <h3>Kartendesign</h3>${blattWahl()}`;
     gameOpts({D:P,levelHint:'„Leicht“ macht Anfängerfehler',extra,start,redraw:()=>{if(!fertig&&!busy)draw()},bind(){
-      tempoBind();bluffBind();
-      if($('pkLetzte'))$('pkLetzte').onclick=()=>verlauf(ende()?Poker.rueckschau(g):g.vorher,g.typ);
+      tempoBind();if(!K)bluffBind();
+      if($('pkLetzte'))$('pkLetzte').onclick=()=>verlauf(ende()?Poker.rueckschau(g):g.vorher,nm);
       if($('pkLaden'))$('pkLaden').onclick=e=>{g.wunsch=true;save();e.target.textContent='Wird zur nächsten Hand nachgeladen';e.target.disabled=true};
-      if(P.real&&g.frei){$('oAuf').textContent='Aufhören';$('oAuf').onclick=()=>{closeDlg();if(alive&&!fertig)aufhoeren()}}
+      if(P.real&&g.frei&&!K){$('oAuf').textContent='Aufhören';$('oAuf').onclick=()=>{closeDlg();if(alive&&!fertig)aufhoeren()}}
     }});
   }
   // Gegner antippen: was man über ihn weiß
   function wer(p){
     const t=g.typ[p], s=g.st[p], q=s.h?Math.round(s.v/s.h*100):0;
-    openDlg(`<div class="sheet-head"><h2>${NAME[t]}</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>${P.real?'':`<p>${WESEN[t]}${bluffen()?'':' Bluffen ist gerade ausgeschaltet.'}</p>`}
-      <p class="hint">${s.h<5?'Du hast noch zu wenige Hände von ihm oder ihr gesehen.':`In ${s.h} Händen: spielt ${q} von 100 Händen, erhöht dabei ${s.v?Math.round(s.r/s.v*100):0} von 100 Mal. Nach dem Flop ${s.a}-mal gesetzt, ${s.c}-mal mitgegangen, ${s.f}-mal auf einen Einsatz gepasst.`}</p>`);
+    openDlg(`<div class="sheet-head"><h2>${nm(p)}</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>${P.real?'':`<p>${WESEN[t]}${bluffen()?'':' Bluffen ist gerade ausgeschaltet.'}</p>`}
+      <p class="hint">${s.h<5?`Du hast noch zu wenige Hände von ${K?nm(p):'ihm oder ihr'} gesehen.`:`In ${s.h} Händen: spielt ${q} von 100 Händen, erhöht dabei ${s.v?Math.round(s.r/s.v*100):0} von 100 Mal. Nach dem Flop ${s.a}-mal gesetzt, ${s.c}-mal mitgegangen, ${s.f}-mal auf einen Einsatz gepasst.`}</p>`);
   }
 
   /* ----- Bedienung ----- */
@@ -659,7 +677,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(!main.querySelector('.pk-spiel'))return;       // Schluss-Seite
     if(a==='opts')return opts();
     if(s)return wer(+s);
-    if(a==='verlauf'&&ende())return verlauf(Poker.rueckschau(g),g.typ);
+    if(a==='verlauf'&&ende())return verlauf(Poker.rueckschau(g),nm);
     if(a==='next')return next();
     if(a==='skip')return skip();
     if(!dran()||Date.now()-seit<300&&!w&&!['plus','minus','zu','auf','tip'].includes(a))return;      // Doppeltipp löst nichts zweimal aus
@@ -677,14 +695,32 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(a==='fold'&&l.call||a==='check'&&!l.call)return ziehe({act:a});
     if(a==='call'&&l.call&&(l.call<g.stacks[0]||frag('call')))ziehe({act:'call'});
   };
+  if(K){
+    if(fertig=Poker.vorbei(g))schluss();
+    else{draw(K.frisch?'neu':'laden');schritt(K.frisch?g.n*150+250:700)}
+    return ()=>{alive=false;clearTimeout(timer);main.onclick=main.oninput=null};
+  }
   if(g&&Poker.stand(g))g=null;                        // war schon entschieden
   if(g){P.game=g;verteilt=true;note=P.real?'':'Weiter geht’s, wo du aufgehört hast.';draw('laden');schritt(700)}else start();
   return ()=>{alive=false;clearTimeout(timer);main.onclick=main.oninput=null};
 }
 
+/* ---------- Online mit Freunden (online-runde.js) ----------
+   Turnier wie gewohnt, oder ein freies Spiel mit fester Anzahl Hände: Nachgeladen wird von selbst, am Ende zählt Gewinn oder Verlust */
+const runde=onlineRunde({id:'poker',D,plaetze:[2,3,4,5,6],game,figuren:[{name:'Fuchs',zeichen:'C'},...[1,2,3,4,5].map(p=>({name:NAME[p],zeichen:NAME[p][0]}))],
+  einst:[{k:'art',text:'Spielart',klein:'Frei: Keiner scheidet aus',werte:[['turnier','Turnier'],...[10,20,40].map(n=>['frei'+n,`Frei, ${n} Hände`])],std:'turnier'},
+    {k:'blinds',text:'Blinds steigen',klein:'Nur im Turnier',werte:[12,8,5].map(v=>[String(v),STUFEN_BLINDS[v]]),std:'8'},
+    {k:'bluff',text:'Computer bluffen',werte:Object.entries(BLUFF).map(([v,[n]])=>[v,n]),std:'normal'}],
+  neu:(e,n,w)=>Poker.create({netz:true,n,w,tempo:+e.blinds,frei:e.art!=='turnier',max:+e.art.slice(4)||0}),
+  dran:g=>g.phase==='setzen'?g.turn:-1,
+  auto:g=>g.phase==='karten'||g.phase==='ende'&&!Poker.vorbei(g),weiter:g=>g.phase==='karten'?Poker.weiter(g):Poker.naechste(g),
+  zug:(g,m)=>Poker.apply(g,m),
+  code:m=>m.act==='raise'?'raise '+m.to:m.act,lies:t=>{const [act,to]=t.split(' ');return to?{act,to:+to}:{act}},
+  bot:(g,p,e)=>rechne('computer',Poker.sicht(g,p),e.stufe,BLUFF[e.bluff][1]),drehen:Poker.drehen});
+
 // hero als toString: die Karten werden erst beim Anzeigen gezeichnet, dann gilt schon das gezeichnete Blatt
 addGame({id:'poker',...course({id:'poker',name:'Poker',D,lessons:LESSONS,kinds:KINDS,view:bild,hero:{toString:()=>kurz(['S14','H13','C12'])},intro:'Texas Hold’em, das bekannteste Pokerspiel der Welt. Nur mit Spiel-Chips, Schritt für Schritt erklärt.',
-    score:()=>`${D.won||0} Turniere gewonnen`,rules,game,zusatz,seiten:{tisch:tischSeite},begonnen:g=>!!g&&!g.frei&&(g.hand>1||!!g.log?.some(l=>!l.p&&l.act!=='sb'&&l.act!=='bb')),
+    score:()=>`${D.won||0} Turniere gewonnen`,rules,game,zusatz:()=>runde.zeile()+zusatz(),seiten:{tisch:tischSeite,online:runde.seite},begonnen:g=>!!g&&!g.frei&&(g.hand>1||!!g.log?.some(l=>!l.p&&l.act!=='sb'&&l.act!=='bb')),
     stufen:{leicht:'Macht typische Anfängerfehler: spielt zu viele Hände, geht zu oft mit und blufft nur selten.',mittel:'Wählt seine Starthände aus rechnet mit Gewinnchancen und blufft ab und zu.',schwer:'Schließt aus deinen Einsätzen auf deine Karten, setzt überlegt und blufft am häufigsten.'},
     fair:'Fair gespielt: Die Computer sehen deine Karten nie. Es geht nur um Spiel-Chips.',whyNot:()=>'Schau noch einmal genau hin.'})});
 }

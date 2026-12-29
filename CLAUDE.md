@@ -19,7 +19,7 @@ icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in 
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, muscles.js, logo.svg)
-spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, sichern.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
+spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, online-runde.js, sichern.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -50,7 +50,7 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
 5. Eigenen `localStorage`-Schlüssel wählen (z. B. `haushaltsbuch-v1`)
 
 ## Wichtig: Daten
-- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (einzige Ausnahme: Online-Partien in Dame, siehe Spielesammlung)
+- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (einzige Ausnahme: Online-Partien, siehe Spielesammlung)
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
   Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `spiele-letztes-backup`, `oneatalex-theme` (gemeinsam)
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
@@ -147,20 +147,26 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Zu zweit an einem Handy** (Schach, Dame, Mancala; `#<spiel>/zuzweit`): gemeinsamer Baustein `zuZweit({id,D,farben,start,steine,partie(k)})` in `zuzweit.js` → `{zeile,seite}`; jedes Spiel liefert nur seinen Teil (`partie`).
   Ohne Computer, ohne Internet, zählt nicht für Elo und Statistik. Zwei Ansichten: `drehen` (Handy weitergeben, Brett dreht sich nach jedem Zug) und `tisch` (Handy liegt dazwischen, Gegenüber steht auf dem Kopf).
   Seite 0 = fängt an/Weiß, 1 = die andere. Gespeichert unter `<spiel>.zuzweit:{namen,weiss,ansicht,st,game:{moves,w}}`. Namen sind eingetippter Text: nur über `esc()` anzeigen. CSS beginnt mit `zz-`
-- **Online mit einem Freund** (nur Dame, `#dame/online`, Link mit Code `#dame/online/<CODE>`): Baustein `onlineSpiel({id,D,start,steine,partie})` in `online.js`, benutzt dieselbe `partie(k)` wie `zuZweit`, dazu `fremd(zug)` und `nachspielen` mit Anzahl gültiger Züge.
-  Die Partie liegt in einer Firebase Realtime Database (kostenloser Tarif, Konto nur bei Alex), angesprochen ohne Bibliothek über `fetch` und `EventSource`. Adresse in `ONLINE_DB` (kein Geheimnis; leer = Online-Spiel ausgeblendet). Schutzregeln: `firebase-regeln.json`, nach jeder Änderung in der Firebase-Konsole neu einfügen (neues Spiel dort bei `spiel` und beim Muster der Züge erlauben).
-  Regel: nur dazuschreiben, nie ändern. Jeder Zug kommt erst in `D.online.offen` (gespeichert) und wird so lange gesendet, bis er angekommen ist. Alles vom anderen Handy läuft durch `pruefe()` und die Spielregeln, Namen nur über `esc()`.
-  Zählt nicht für die Statistik. Raum schließen löscht ihn in der Datenbank. CSS beginnt mit `on-`. Einzige Ausnahme von „keine Server“. Der frühere Versuch über PeerJS (direkte Verbindung) scheiterte am Mobilfunk
+- **Online mit Freunden** (`#<spiel>/online`, Link mit Code `#<spiel>/online/<CODE>`; nicht bei Drei Reihen und Blackjack). Zwei Bausteine, gemeinsame Teile in `Online` (`online.js`: Datenbank, Codes, `ausgang` = Verschicken, `zuhoeren`):
+  **`onlineSpiel`** (`online.js`) für Dame, Schach, Mancala: genau zwei Spieler, benutzt dieselbe `partie(k)` wie `zuZweit`, dazu `fremd(zug)` und `nachspielen` mit Anzahl gültiger Züge.
+  **`onlineRunde`** (`online-runde.js`, Kopf lesen) für Durak, Schafkopf, Watten, Poker, Liar’s Dice: 2 bis 6 Plätze, freie spielt der Computer. Benutzt dieselbe `game(P)` wie das Spiel gegen den Computer, `P.netz` = `k` (Namen, Züge, Schluss-Seite). `P.netz` heißt absichtlich nicht `online`, das ist der gespeicherte Teil in `D.online`.
+  Im Raum stehen nur Zufallszahl, Einstellungen und Zugliste; jedes Handy spielt sie mit festem Zufall nach. Deshalb: Alles Zufällige nur in `neu`/`weiter`/`zug`, nie abhängig von Uhrzeit oder Gerät, und **nach Änderungen an Regeln müssen alle dieselbe Version haben** (sonst `version` in `onlineRunde` erhöhen, dann kommt ein klarer Hinweis). Neue Felder mit Platznummern immer auch in `drehen` ergänzen.
+  Name an einem Platz = Mensch, kein Name = Computer (Züge rechnet das Handy des Wirts, ist es weg, springt ein anderes ein). Fremde Karten rechnet jedes Handy mit, sie dürfen nie in die Anzeige oder ins HTML (Vertrauen reicht, kein eigener Server).
+  Die Partien liegen in einer Firebase Realtime Database (kostenloser Tarif, Konto nur bei Alex), angesprochen ohne Bibliothek über `fetch` und `EventSource`. Adresse in `ONLINE_DB` (kein Geheimnis; leer = Online-Spiel ausgeblendet). Schutzregeln: `firebase-regeln.json`, gelten für alle Spiele; nur bei einer Änderung dort in der Firebase-Konsole neu einfügen (Alex macht das am Mac, am Handy lässt sich nicht alles markieren).
+  Regel: nur dazuschreiben, nie ändern. Jeder eigene Zug kommt erst in `D.online.offen` (gespeichert) und wird so lange gesendet, bis er angekommen ist. Alles vom anderen Handy läuft durch `pruefe()` und die Spielregeln, Namen nur über `esc()` bzw. bereinigt (`sauber`).
+  Zählt nicht für die Statistik. Wer als Letzter geht, löscht den Raum. CSS beginnt mit `on-`. Einzige Ausnahme von „keine Server“. Der frühere Versuch über PeerJS (direkte Verbindung) scheiterte am Mobilfunk
 - **Computer denkt im Hintergrund** (`denker.js`, Web Worker): Züge nie direkt berechnen, sondern über `denken('<Spiel>','computer',…)` in `lernen.js` (gibt ein Versprechen zurück) – sonst ruckelt die Anzeige bis zu 2 s.
   Nach dem `await` immer prüfen, ob Seite und Stellung noch dieselben sind (`alive && s===bei`). Neues Spiel: Regel-Datei auch in `denker.js` und `DENKER` eintragen. Regel-Dateien deshalb ohne `document`/`store`
 - Anschlüsse in `course({...})` für Eigenes: `zusatz()` (HTML unter Übersicht und Stufenwahl), `seiten:{name:fn}` (eigene Adresse `#<spiel>/name`), `gezaehlt(P,erg)` (nach jedem Ergebnis im normalen Spiel), `beendet(g,erg)` (Partie des normalen Spiels, kurz bevor sie gelöscht wird), `extra` in `endScreen`
 - **Schafkopf**: zu viert (Sepp, Resi, Vroni), lange Karte (32), Sauspiel mit Rufsau-Regeln (suchen, nicht abwerfen, davonlaufen ab 4), Wenz, Farbsolo. Vereinfacht: jeder sagt genau einmal an, sagen alle „Weiter“, wird neu gegeben; kein Ramsch, kein Geld. Computer sagen mutiger an (`bidAdvice(hand, true)`), als Karlo rät
+  Online: 4, 8 oder 16 Runden (Vielfache von 4, damit jeder gleich oft Geber ist), Punkte pro Runde (`punkte`): Sauspiel ±1, wer allein spielt ±3. Sagen alle „Weiter“, zählt die Runde nicht
 - **Schafkopf-Karten**: `spiele/karten/<karte>.svg` (32 eigene Zeichnungen im bayerischen Stil, z. B. `eO.svg`, `sA.svg`, `hZ.svg`), keine fremden Kartenbilder verwenden (Rechte). Umschaltbar unter „⋯“: `schafkopf.cards` = `bild` / `einfach`.
   Hand (`.hand.acht.gross`): eine Reihe, Karten überlappen sich (`--k` = Anzahl); Buchstabe, Farbe und Trumpf-Stern stehen deshalb am linken Rand.
   Legen in zwei Schritten: 1. Tipp zieht die Karte heraus (`pull()`, Klasse `raus`), 2. Tipp auf die Karte oder auf „Hier ablegen“ legt sie (`lay()`). Bei `einfach` liegen die Karten nebeneinander, ein Tipp genügt
 - **Watten**: bayerisch, zu viert (Resi ist Partnerin), 32 Karten, je 5, dieselben Kartenbilder und dieselbe Einstellung wie Schafkopf (`schafkopf.cards`). Kritische Maxi/Belli/Spitz, Vorhand nennt den Schlag, Geber den Trumpf, 3 Stiche = 2 Punkte, Partie bis 11 (zählt als EIN Ergebnis).
   Erhöhen immer um 1, abwechselnd; ab 9 Punkten „gespannt“ (Runde zählt 3, kein Erhöhen, Aussteigen für 2). „Trumpf oder Kritisch“ nur, wenn der Hauptschlag die erste Karte der Runde ist. Kein Deuten, kein Tauschen, keine „Schönere“.
   Abzeichen auf den Karten statt nur Stern: 1 Maxi, 2 Belli, 3 Spitz, 4 Hauptschlag, 5 Blinde, ★ Trumpf (`rang()`). CSS beginnt mit `wt-`, Tisch und Hand kommen vom Schafkopf
+  Online: Plätze 0 und 2 gegen 1 und 3, im Warteraum tauschbar. Auf Erhöhen antwortet der Nächste; ist das ein Computer und sein Partner ein Mensch, der Mensch (`an` im Zug, `antwort()`)
 - **Schafkopf** (Eichentisch) und **Watten** (Loden) haben eigene CSS-Dateien; Karten in der Tischmitte und die Effekte `skSetzen`/`skSammeln`/`skPlus` stehen in `schafkopf.css`/`schafkopf.js` und gelten auch für Watten. Tischhöhe = `--H`, die Platte ist eine eigene Ebene (`.sk-platte`).
   `.tisch` selbst darf kein `will-change`/`z-index` bekommen, sonst verschwinden fliegende Karten hinter der Sprechblase
 - **Dame**: 8x8, 12 Steine, Weiß beginnt. Schlagzwang mit freier Wahl, Steine schlagen nur vorwärts, Dame zieht beliebig weit und landet direkt hinter dem geschlagenen Stein; geschlagene Steine verschwinden erst am Zugende; Umwandlung beendet den Zug.
@@ -178,6 +184,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   `phase` = `setzen` / `karten` / `ende`; Züge nur über `Poker.apply`, Karten aufdecken mit `weiter`, neue Hand mit `naechste`, Nebentöpfe rechnet `toepfe`. Computer bekommen nur `Poker.sicht(g)` (ohne fremde Karten und Stapel) und spielen dann zufällig zu Ende (Schwer 3.000 Durchläufe).
   **Bluffen**: einstellbar (`poker.tisch.bluff` = nie/selten/normal/oft, Faktor in `BLUFF`, dritter Wert von `Poker.computer(v,stufe,bluff)`), gilt sofort. Bei „normal“ setzen sie mit schwacher Hand gemessen etwa 6 % (Leicht), 10 % (Mittel), 20 % (Schwer); auf Leicht und Mittel bluffen Xaver und Resi am häufigsten
   Geprüft mit allen 2.598.960 Fünf-Karten-Händen und 60.000 Zufallshänden; nach Änderungen an Bewertung oder Computer wiederholen. Lektions-Schritte zusätzlich `funf`, `paare`, `sitz`, `schaetz`; Lektionen nie `start` oder `uebersicht` nennen. Effekte in `poker.js` unter „Bewegung und Effekte“ (`allIn`, `finale`, `auszahlen`, `haufen`). CSS beginnt mit `pk-`
+  Online (`create({netz:true,…})`): Turnier oder freies Spiel mit 10/20/40 Händen, alle werden von selbst nachgeladen, Rangliste `rangliste`. Verdeckt gebliebene Karten stehen im „Verlauf“ als `zu` und werden nie gezeigt. Mischen läuft über `Math.random`, das der Baustein festlegt
 - **Blackjack**: 6 Kartenspiele, Geber steht ab 17 (auch weich), Blackjack 3:2, Verdoppeln auf zwei Karten (auch nach Teilen), Teilen bis 4 Hände, geteilte Asse je eine Karte, keine Versicherung.
   Hände merken sich die Platznummer im Schuh (`g.schuh[i]`), weil es jede Karte sechsmal gibt (`data-id` = `k<Nummer>`). `Blackjack.rat()` = beste Entscheidung mit Begründung, `ev()` = Erwartungswert. Hausvorteil simuliert 0,42 %.
   Die Stufen sind Tische (`TISCH`): Leicht 1000→1500, Mittel 1000→2000, Schwer 1000→2500 in 30 Runden (simuliert etwa 64 / 47 / 20 bis 38 % gewonnen); Werte nur nach neuer Simulation ändern.
@@ -196,6 +203,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   `phase` = `bieten` → `auf` (Becher oben) → `bieten` … → `ende`. Eine entschiedene Partie wird schon beim Ruf gezählt, nicht erst nach dem Aufdecken.
   Computer bekommen nur `sicht(g,p)`; Schwer schätzt fremde Hände aus den Geboten (`haende`) und spielt im Kopf zu Ende (`zuende`), Figuren-Werte in `FIG`. Zu zweit schlägt Mittel Leicht und Schwer Mittel jeweils etwa 3:1; Werte nur nach neuer Simulation ändern (auch, ob Pepe am seltensten ruft und keine Figur deutlich stärker ist).
   Lektions-Schritte zusätzlich `zaehl`, `gebote`, `urteil`, `schaetz`; Prozentzahlen in den Texten gegen `Liars.chance` prüfen. Eigene Ebenen (`will-change`) auf `.ld-gross`, `.ld-sitz`, `.ld-ich`, `.ld-feld`, `.ld-wahl` lassen, sonst malt das iPhone bei jedem Gebot den ganzen Tisch neu
+  Online: Platz 0 bekommt als Computer Juna (Figur 4, nur online), gespielt wird bis zum letzten Würfel (`weiter(g,rnd,true)`), wer raus ist, schaut zu
 - Computer schauen nie in fremde Karten
 - Daten (`spiele-v1`): pro Spiel `{done:{lektion:true}, help, level, played, …, game, partie:{level, me, game, stats:{leicht:{n,w,u},…}}}`; laufendes Spiel wird gespeichert (Durak/Schafkopf ganzer Stand, Schach nur die Zugliste)
 - CSS-Klassen gelten für alle Spiele gemeinsam: vor neuen Namen prüfen, ob es sie schon gibt (z. B. `ghost` = Knopf)

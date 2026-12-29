@@ -23,6 +23,8 @@ main.wrap:has(>.ld-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom)
 .ld-ablage{position:relative;display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:center;align-items:center;width:90px;height:58px;margin-top:4px;--dw:25px;--bw:48px}
 .ld-o .ld-figur{grid-area:1/1}.ld-o .ld-schild{grid-area:2/1}.ld-o .ld-ablage{grid-area:1/2/3/3;width:152px;height:66px;margin:0;--dw:27px;--bw:54px}
 .ld-raus .ld-figur,.ld-raus .ld-schild{opacity:.42;transition:opacity 1.1s}
+/* Online: lange Namen */
+.ld-on .ld-sitz:not(.ld-o){grid-template-columns:100%}.ld-on .ld-schild{width:max-content;max-width:104px}.ld-on .ld-schild b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld-schild .ld-lang{font-size:11.500px}.ld-hand small{align-self:center}
 /* Sprechblase mit dem letzten Gebot. ld-alt = schon überboten */
 .ld-ruft{position:absolute!important;z-index:3;left:50%;top:-15px;translate:-50% 0;padding:3px 9px;border-radius:12px;background:#f8f1de;color:#23170c;font:700 14px/1.3 var(--fun);white-space:nowrap;box-shadow:0 4px 10px -3px #000a;--dw:17px;transition:opacity .3s}
 .ld-o .ld-ruft{left:38px}
@@ -33,7 +35,7 @@ main.wrap:has(>.ld-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom)
 /* Mitte: das Gebot, um das es geht */
 .ld-mitte{position:absolute;left:104px;right:104px;top:47%;display:grid;justify-items:center;gap:2px;color:var(--ld-mute);text-align:center;pointer-events:none;translate:0 -50%;--dw:40px}
 .ld-n4 .ld-mitte{top:51%}.ld-n2 .ld-mitte{left:20px;right:20px;top:49%;--dw:52px}
-.ld-mitte small{font-size:12.500px;font-weight:600;text-shadow:0 1px 3px #000c}
+.ld-mitte small{font-size:12.500px;font-weight:600;text-shadow:0 1px 3px #000c}.ld-on .ld-mitte small{white-space:nowrap}.ld-on .ld-mitte small:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis}   /* lange Namen (online) */
 .ld-gross{display:flex;align-items:center;justify-content:center;gap:7px;min-height:52px;color:var(--ld-ink);font:800 30px/1 var(--fun);white-space:nowrap;text-shadow:0 2px 6px #000b}
 .ld-n2 .ld-gross{font-size:38px;min-height:62px}
 .ld-zahl{display:inline-block}.ld-still{font-size:18px!important;white-space:normal}
@@ -80,8 +82,9 @@ main.wrap:has(>.ld-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom)
 .ld-crew{display:flex;justify-content:space-around;margin:14px 0 4px}.ld-crew span{display:grid;justify-items:center;gap:2px;transition:opacity .3s}.ld-crew .robo{width:62px;height:62px}.ld-crew b{font-size:14px}.ld-fehlt{opacity:.25}
 .ld-wer{display:flex;align-items:center;gap:16px}.ld-wer .robo{flex:none;width:84px;height:84px}
 
-/* schmale und niedrige Handys */
-@media(max-width:374px){.ld-wahl:not(.ld-eins){grid-template-columns:100px 1fr}.ld-stell{grid-template-columns:32px 1fr 32px}.ld-stell .chip{width:32px}.ld-zahlen-w{--dw:30px;gap:2px}.ld-mitte{left:98px;right:98px;--dw:34px}.ld-gross{font-size:26px}.ld-sitz:not(.ld-o){width:92px}.ld-feld .talk.coach .karlo{width:48px}.ld-feld .bubble{padding:7px 11px}.ld-feld .coach p{font-size:13.500px}}
+/* schmale und niedrige Handys. Online ist der Text etwas kleiner, damit auch lange Namen in die feste Höhe passen */
+@media(max-width:999px),(max-height:599px){.ld-on .ld-feld .bubble{padding:6px 13px}.ld-on .ld-feld .bubble>b:first-child{font-size:15.500px}.ld-on .ld-feld .coach p{font-size:13.500px;line-height:1.280}}
+@media(max-width:374px){.ld-wahl:not(.ld-eins){grid-template-columns:100px 1fr}.ld-stell{grid-template-columns:32px 1fr 32px}.ld-stell .chip{width:32px}.ld-zahlen-w{--dw:30px;gap:2px}.ld-mitte{left:98px;right:98px;--dw:34px}.ld-gross{font-size:26px}.ld-sitz:not(.ld-o){width:92px}.ld-feld .talk.coach .karlo{width:48px}.ld-feld .bubble{padding:7px 11px}.ld-feld .coach p{font-size:13.500px}.ld-on .ld-feld .bubble{padding:6px 11px}.ld-on .ld-feld .coach p{font-size:12.500px}}
 @media(min-height:780px) and (max-width:999px){.ld-figur,.ld-figur .robo{width:60px;height:60px}.ld-ablage{width:98px;height:70px;--dw:29px;--bw:60px}.ld-o{width:258px;margin-left:-129px;top:28px}.ld-o .ld-ablage{width:170px;height:76px;--dw:30px;--bw:62px}
   .ld-mitte{--dw:50px}.ld-n2 .ld-mitte{--dw:62px}.ld-gross{font-size:38px;min-height:64px}.ld-n2 .ld-gross{font-size:46px;min-height:74px}.ld-mitte small,.ld-ich small{font-size:14px}.ld-hand{--dw:52px;height:52px}.ld-ich{bottom:20px;gap:8px}.ld-n3 :is(.ld-l,.ld-r){top:17%}}
 @media(max-height:660px) and (max-width:999px){.ld-n4 :is(.ld-l,.ld-r){top:35%}.ld-n4 .ld-mitte{top:54%}.ld-o{margin-left:-104px}.ld-hand{--dw:42px;height:42px}.ld-ich{bottom:13px;gap:3px}.ld-figur,.ld-figur .robo{width:44px;height:44px}.ld-ablage{height:54px}}
@@ -98,7 +101,7 @@ main.wrap:has(>.ld-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom)
   .ld-feld .coach p{font-size:15px;line-height:1.4}.ld-feld .talk.coach .karlo{width:70px}
   .ld-feld .coach.schmal{flex-direction:column;align-items:stretch;justify-content:center}.ld-feld .coach.schmal .bubble{flex:0 1 auto}.ld-feld .st-chip{align-self:flex-start}
   .ld-sitz{width:132px}.ld-l{left:22px;top:34%}.ld-r{right:22px;top:34%}.ld-n3 :is(.ld-l,.ld-r){top:20%}
-  .ld-figur,.ld-figur .robo{width:66px;height:66px}.ld-schild b{font-size:15px}.ld-leben i{width:10px;height:10px}.ld-leben{height:11px}
+  .ld-figur,.ld-figur .robo{width:66px;height:66px}.ld-schild b{font-size:15px}.ld-on .ld-schild{max-width:140px}.ld-schild .ld-lang{font-size:14px}.ld-leben i{width:10px;height:10px}.ld-leben{height:11px}
   .ld-ablage{width:124px;height:78px;--dw:34px;--bw:66px}
   .ld-o{width:310px;margin-left:-155px;top:28px;grid-template-columns:100px 1fr}.ld-o::before{left:50px}.ld-o .ld-ablage{width:200px;height:90px;--dw:34px;--bw:74px}.ld-o .ld-ruft{left:50px}
   .ld-ruft{font-size:17px;--dw:21px}

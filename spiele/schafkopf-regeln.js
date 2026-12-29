@@ -202,5 +202,29 @@ const Schafkopf=(()=>{
     if(level==='leicht'&&Math.random()<.5){const l=legal(g);return l[Math.floor(Math.random()*l.length)]}
     return advise(g).card;
   }
-  return {SUITS,DECK,PTS,RANG,val,isTrump,suitOf,power,beats,winner,create,callable,canBid,bestBid,bid,legal,whyNot,play,collect,trickPts,team,result,friend,rufsau,bidAdvice,advise,computer};
+
+  /* ---------- Online mit Freunden: mehrere Runden an einem Tisch (Anzeige: onlineRunde in schafkopf.js) ----------
+     g bekommt dazu: runden (so viele werden gespielt), runde (welche läuft, ab 1), konto (Punkte pro Platz, zusammen immer 0).
+     Sagen alle „Weiter“, gibt der Nächste, und die Runde zählt nicht */
+  const tisch=(runden,dealer,runde=1,konto=[0,0,0,0])=>({...create(dealer),runden,runde,konto});
+  const vorbei=g=>g.phase==='end'&&g.runde>=g.runden;                    // letzte Runde fertig
+  const wartet=g=>['trick','pass','end'].includes(g.phase)&&!vorbei(g);  // es geht weiter, ohne dass jemand etwas entscheidet
+  // Punkte der fertigen Runde: Sauspiel 1 für jeden, wer allein spielt 3 (von jedem Gegner 1)
+  function punkte(g){const r=result(g), s=r.win?1:-1;return [0,1,2,3].map(p=>r.players.includes(p)?s*(g.G.type==='sau'?1:3):-s)}
+  function weiter(g){
+    if(g.phase==='trick'){collect(g);if(g.phase==='end'){const n=punkte(g);g.konto=g.konto.map((x,p)=>x+n[p])}}
+    else if(wartet(g))Object.assign(g,tisch(g.runden,(g.dealer+1)%4,g.runde+(g.phase==='end'?1:0),g.konto));
+  }
+  // Zug: {c:Karte} oder {b:Ansage} (null = Weiter). Kommt vielleicht von einem anderen Handy, deshalb genau prüfen
+  const zug=(g,m)=>m.c?play(g,m.c):bid(g,m.b&&(m.b.type==='wenz'?{type:'wenz'}:[...SUITS].includes(m.b.suit)?m.b:{}));
+  // Nur das, was Platz p wissen darf: fremde Karten sind leer, der Partner steht erst fest, wenn die Rufsau liegt
+  const sicht=(g,p)=>({...g,hands:g.hands.map((h,q)=>q===p?h:h.map(()=>'')),partner:g.sauOut||g.partner===p?g.partner:null});
+  const ansage=(g,p)=>{const a=bidAdvice(g.hands[p],true);return a.type&&canBid(g,a.type)?{type:a.type,suit:a.suit}:null};
+  // Derselbe Stand aus Sicht von Platz k
+  function drehen(g,k){
+    const s=p=>p==null||p<0?p:(p-k+4)%4, l=a=>[...a.slice(k),...a.slice(0,k)], by=b=>b&&b.type?{...b,by:s(b.by)}:b;
+    return {...g,hands:l(g.hands),dealer:s(g.dealer),lead:s(g.lead),turn:s(g.turn),bids:l(g.bids).map(by),G:by(g.G),partner:s(g.partner),
+      trick:g.trick.map(x=>({...x,p:s(x.p)})),pts:l(g.pts),won:l(g.won),leer:l(g.leer),konto:l(g.konto)};
+  }
+  return {tisch,vorbei,wartet,punkte,weiter,zug,sicht,ansage,drehen,SUITS,DECK,PTS,RANG,val,isTrump,suitOf,power,beats,winner,create,callable,canBid,bestBid,bid,legal,whyNot,play,collect,trickPts,team,result,friend,rufsau,bidAdvice,advise,computer};
 })();

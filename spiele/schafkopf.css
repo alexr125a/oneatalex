@@ -71,6 +71,22 @@
 [data-spiel=schafkopf] .sk-waage div::after{content:"";position:absolute;left:calc(61% / 1.2);top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #0006}
 [data-spiel=schafkopf] .sk-waage>span{display:flex;justify-content:space-between}[data-spiel=schafkopf] .sk-waage b{color:var(--ink)}
 [data-spiel=schafkopf] .sk-stempel{position:relative;display:inline-block;margin:12px 0 0;padding:3px 16px 4px;border:2.5px solid var(--accent-ink);border-radius:9px;color:var(--accent-ink);font:800 21px/1.25 var(--fun);letter-spacing:.08em;text-transform:uppercase;rotate:-4deg;overflow:hidden}
+/* Online: Buchstabe auf dem Bierdeckel eines Freundes, Punktestand nach jeder Runde */
+[data-spiel=schafkopf] .robo text{fill:#f3ead6}
+[data-spiel=schafkopf] .s2 .nm{white-space:nowrap}
+/* lange Namen (--z = Buchstaben) werden kleiner, damit die Karten in der Mitte sie nicht verdecken. --frei = Platz zwischen Tischrand und Karte */
+@media(max-width:999px){
+  [data-spiel=schafkopf] :is(.s1,.s3) .lang{--frei:calc(min(50vw - 16px,294px) - var(--kw) * 1.72 - 3px);padding-inline:4px;white-space:nowrap;font-size:clamp(10px,calc((var(--frei) - 4px) / var(--z) / .54),13px);translate:calc(var(--frei) / 2 - 51px) 0}
+  [data-spiel=schafkopf] .s3 .lang{translate:calc(51px - var(--frei) / 2) 0}
+}
+[data-spiel=schafkopf] .sk-nach{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px;color:var(--mute)}
+@media(max-height:800px),(min-width:1000px){[data-spiel=schafkopf] .end:has(.sk-nach){padding-block:14px}[data-spiel=schafkopf] .end:has(.sk-nach) .big{display:none}}   /* alles auf einen Blick */
+[data-spiel=schafkopf] .sk-stand{display:grid;margin-top:4px}
+[data-spiel=schafkopf] .sk-stand>span{display:grid;grid-template-columns:1fr 40px 44px;align-items:baseline;padding:3px 10px;border-radius:9px;text-align:right;font-variant-numeric:tabular-nums}
+[data-spiel=schafkopf] .sk-stand>span>:first-child{text-align:left}
+[data-spiel=schafkopf] .sk-stand>span>b{grid-column:3}
+[data-spiel=schafkopf] .sk-stand small{color:var(--mute);font-size:13px}
+[data-spiel=schafkopf] .sk-stand .ich{background:var(--glas);font-weight:700}
 /* Lektionen: der Stich liegt auf Holz */
 [data-spiel=schafkopf] .l-card .l-row:not(.hand,.small){padding:12px 10px 18px;border-radius:14px;background:linear-gradient(#0000 60%,#1c0d0340),var(--holz) 0 0/360px 168px,#92602f;box-shadow:inset 0 0 0 1px #2a1406b3,inset 0 1px 0 1px #ffe2b04d,var(--fall)}
 [data-spiel=schafkopf] .l-card .l-row:not(.hand,.small) .cap{color:#fff;text-shadow:0 1px 3px #000c}

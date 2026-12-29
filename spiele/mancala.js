@@ -385,7 +385,7 @@ function game(P){                                     // P: siehe Kopf von lerne
 
 /* ---------- Zu zweit an einem Handy (Rahmen: zuzweit.js) ----------
    Das Brett wird immer so gezeichnet, dass die Seite unten ihre Mulden links hat (0–5). Sitzt Seite 1 unten, sind alle Nummern um 7 verschoben */
-const zuzweit=zuZweit({id:'mancala',D,farben:false,start:'Du fängst an. Tipp auf eine deiner Mulden, dann siehst du, wo die Steine landen.',steine:'.mc-st',partie(k){
+const freunde={id:'mancala',D,farben:false,start:'Du fängst an. Tipp auf eine deiner Mulden, dann siehst du, wo die Steine landen.',steine:'.mc-st',partie(k){
   let s, st, last=null, wahl=null, zieht=0;                                 // wahl: angetippte Mulde (Vorschau) · zieht: wer zuletzt gezogen hat
   const um=(i,seite)=>seite?(i+7)%14:i, dreh=(l,seite)=>l.map((_,i)=>l[um(i,seite)]);
   const aus=seite=>({b:dreh(s.b,seite),w:seite?1-s.w:s.w});                 // Stellung aus Sicht dieser Seite
@@ -395,7 +395,8 @@ const zuzweit=zuZweit({id:'mancala',D,farben:false,start:'Du fängst an. Tipp au
     k.gezogen(p,()=>wandern(main,alt,vor,um(p,u),rs,{wer:0,neutral:true,kopf:k.kopf(zieht)})+(r.again||r.cap?450:0));
   }
   return {warten:true,dran:()=>s.w,regeln:rules,
-    nachspielen(l){s=S.start(0);st=stapel(s);last=wahl=null;for(const p of l){const r=S.play(s,p);st=verteilen(st,p,r);s=r.s;last=p}},
+    nachspielen(l){s=S.start(0);st=stapel(s);last=wahl=null;let n=0;for(const x of l){const p=+x;if(S.over(s)||!S.legal(s).includes(p))break;const r=S.play(s,p);st=verteilen(st,p,r);s=r.s;last=p;n++}return n},   // n = so viele Züge waren gültig
+    fremd(x){const p=+x;if(S.over(s)||!S.legal(s).includes(p))return false;ziehe(p)},   // Zug, der vom anderen Handy kommt
     brett(){
       const u=k.unten(), v=aus(u), frei=!k.gesperrt()&&!S.over(s), w=wahl===null?undefined:um(wahl,u);
       return brett(dreh(st,u),{live:1,ich:k.name(u),wer:k.name(1-u),dran:um((frei?s.w:zieht)*7,u)/7,can:frei?S.legal(v):[],von:w,vor:w===undefined?undefined:S.play(v,w).path,last:frei&&last!==null?[um(last,u)]:[]});
@@ -417,7 +418,8 @@ const zuzweit=zuZweit({id:'mancala',D,farben:false,start:'Du fängst an. Tipp au
       if(wahl===i)return ziehe(i);                                          // 1. Tipp zeigt den Weg, 2. Tipp zieht
       wahl=i;k.neu();
     }};
-}});
+}};
+const zuzweit=zuZweit(freunde), online=onlineSpiel(freunde);
 
 /* ---------- Bilder für die Übersicht ---------- */
 // Glasstein: Grundfarbe, dunkler Rand, Lichtfleck. Dieselben Farben wie --c/--d in mancala.css
@@ -429,6 +431,6 @@ const schale=`<svg class="mc-bild" viewBox="0 0 48 48" aria-hidden="true"><ellip
   <path d="M3 20c3 6 39 6 42 0 0 14-7 23-21 23S3 34 3 20Z" fill="#7a4a2a" stroke="#321c0e" stroke-width="1.600" stroke-linejoin="round"/><path d="M5 27c2 8 8 13 15 14" fill="none" stroke="#b9794a" stroke-width="1.600" stroke-linecap="round" opacity=".8"/><path d="${zacken}" fill="none" stroke="#321c0e" stroke-width="2" stroke-linejoin="round"/><path d="${zacken}" transform="translate(0 1.100)" fill="none" stroke="#c98d5c" stroke-width=".7" stroke-linejoin="round"/></svg>`;
 
 addGame({id:'mancala',...course({id:'mancala',name:'Mancala',D,lessons:LESSONS,hero:stein(1,-8)+schale+stein(2,10),intro:'Uralt, schnell erklärt und richtig knifflig. In etwa 10 Minuten kennst du alle Regeln.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,zusatz:zuzweit.zeile,seiten:{zuzweit:zuzweit.seite},begonnen:g=>g.moves.some(p=>p<6),fair:'Ihr fangt abwechselnd an. Im ersten Spiel bist du zuerst dran.',
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,zusatz:()=>zuzweit.zeile()+online.zeile(),seiten:{zuzweit:zuzweit.seite,online:online.seite},begonnen:g=>g.moves.some(p=>p<6),fair:'Ihr fangt abwechselnd an. Im ersten Spiel bist du zuerst dran.',
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht Extrazüge und Fänge, macht aber noch Fehler.',schwer:'Rechnet viele Züge voraus und übersieht fast nichts.'}})});
 }

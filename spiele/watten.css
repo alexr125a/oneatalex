@@ -68,3 +68,9 @@
   [data-spiel=watten] .wt-tisch~.talk.coach{height:150px}
   [data-spiel=watten] .wt-tisch .s2{column-gap:0;grid-template-columns:36px auto}[data-spiel=watten] .s2 .robo{width:36px}[data-spiel=watten] .s2 .nm{padding:1px 6px 2px}
 }
+/* Online: lange Namen am Tisch */
+[data-spiel=watten] .seat .nm.lang{padding-inline:6px;font-size:11px;letter-spacing:-.02em;white-space:nowrap}
+@media(max-width:350px){   /* kleine Handys: langer Name über der Plakette, sonst liegt die gespielte Karte darauf */
+  [data-spiel=watten] :is(.s1,.s3) .nm.lang{order:-1;margin:-10px 0 -5px}
+  [data-spiel=watten] .s2 .nm.lang{padding-inline:4px;font-size:10px}
+}

@@ -6,12 +6,12 @@ const D=store.liarsdice=Object.assign({done:{},help:true,level:'leicht',played:0
 // Deine Mannschaft für neue Spiele: n = Spieler mit dir · joker = Einsen zählen als jede Zahl · tempo der Computer · bluff = wie oft sie bluffen
 const T=D.tisch=Object.assign({n:3,joker:false,tempo:'normal',bluff:'normal'},D.tisch);
 const Z=D.zahlen=Object.assign({rufe:0,treffer:0},D.zahlen);          // wie oft du „Lügner!“ gerufen hast und wie oft das stimmte
-const {NAME,wuerfel,becher,pirat}=LiarsBild;
+const {NAME,KURZ,wuerfel,becher,pirat}=LiarsBild;
 // Zeichnungen gleich holen, damit beim ersten Wurf schon alles da ist
 const BILDER=['wuerfel','becher','planken','windrose','rahmen'].map(n=>{const b=new Image();b.src=`karten/liarsdice/${n}.png`;return b});
-const WESEN=['','Brack ist ein alter Kapitän und vorsichtig. Was er bietet, hat er meistens auch.','Marisol schmuggelt seit Jahren und blufft gern. Glaub ihr nicht jedes Gebot.','Pepe ist der Schiffskoch und gutgläubig. Er ruft nur selten „Lügner!“.'];
+const WESEN=['','Brack ist ein alter Kapitän und vorsichtig. Was er bietet, hat er meistens auch.','Marisol schmuggelt seit Jahren und blufft gern. Glaub ihr nicht jedes Gebot.','Pepe ist der Schiffskoch und gutgläubig. Er ruft nur selten „Lügner!“.','Juna steht am Steuer und bleibt immer ruhig. Mal stimmt ihr Gebot, mal nicht, ansehen kann man es ihr nicht.'];
 const TEMPO={ruhig:['Gemütlich',1.6],normal:['Normal',1],schnell:['Schnell',.45]};
-const BLUFF={nie:['Nie',0],selten:['Selten',.4],normal:['Normal',1],oft:['Oft',2.5]}, bluffen=()=>(BLUFF[T.bluff]||BLUFF.normal)[1];
+const BLUFF={nie:['Nie',0],selten:['Selten',.4],normal:['Normal',1],oft:['Oft',2.5]}, bluffen=(b=T.bluff)=>(BLUFF[b]||BLUFF.normal)[1];
 const pz=x=>x>=1?'ganz sicher':x>.99?'fast sicher':x<.01?'fast nie':`etwa ${Math.round(x*20)*5||Math.round(x*100)} %`;
 const wen=(a,z)=>LiarsBild.text(a,z).replace(/^ein /,'einen ');            // „Biete einen Fünfer“
 const nZahl=()=>Math.min(4,Math.max(2,T.n|0)), CREW={2:[0,2],3:[0,1,2],4:[0,1,2,3]};
@@ -19,7 +19,7 @@ const PLATZ={2:['','o'],3:['','l','r'],4:['','l','o','r']};           // wo sitz
 
 /* ---------- Deine Mannschaft (#liarsdice/tisch) ---------- */
 const wahl=(id,l)=>`<select id="${id}">${Object.entries(l).map(([v,[n]])=>`<option value="${v}">${n}</option>`).join('')}</select>`;
-const waehle=()=>[['ldTempo','tempo',TEMPO],['ldBluff','bluff',BLUFF]].forEach(([id,k,l])=>{$(id).value=l[T[k]]?T[k]:'normal';$(id).onchange=e=>{T[k]=e.target.value;save()}});
+const waehle=()=>[['ldTempo','tempo',TEMPO],['ldBluff','bluff',BLUFF]].forEach(([id,k,l])=>{if(!$(id))return;$(id).value=l[T[k]]?T[k]:'normal';$(id).onchange=e=>{T[k]=e.target.value;save()}});
 const crewTxt=()=>`Gegen ${CREW[nZahl()].slice(1).map(w=>NAME[w]).join(', ').replace(/, ([^,]*)$/,' und $1')}${T.joker?', mit Joker':''}`;
 const zusatz=()=>`<a class="card el-link" href="#liarsdice/tisch"><span class="g-txt"><b>Deine Mannschaft</b><span>${crewTxt()}</span></span><span class="go" aria-hidden="true">→</span></a>
   ${Z.rufe?`<p class="hint ld-zahlen">${Z.treffer} von ${Z.rufe} Mal zu Recht „Lügner!“ gerufen</p>`:''}`;
@@ -43,12 +43,13 @@ function tischSeite(){
 
 /* ---------- Ein Spiel ---------- P: siehe Kopf von lernen.js */
 function game(P){
+  const K=P.netz;                                                     // K = Online-Runde (online-runde.js), dann sitzen dort Freunde
   let g=P.game, timer=null, alive=true, fertig=false, zug=0;           // zug zählt jede Änderung: nach dem Rechnen klar, ob der Stand noch derselbe ist
   let a=1, z=2, gewaehlt='';                                                       // was du gerade eingestellt hast: a Würfel mit der Zahl z
   let stufe=2, gez=0;                                                 // Aufdecken: 0 = „Lügner!“ wird gerufen, 1 = Becher sind oben und es wird gezählt (gez), 2 = Ergebnis
   let rat=null, tip=null, note='', lastHead='', vor=null, seit=0;
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms*(TEMPO[T.tempo]||TEMPO.normal)[1])};
-  const nm=p=>NAME[g.wer[p]], dran=()=>g.phase==='bieten'&&g.dran===0, auf=()=>g.phase==='auf';
+  const nm=p=>p?K?K.name(p):NAME[g.wer[p]]:'Du', bild=(p,denkt)=>pirat(g.wer[p],denkt,false,K?K.zeichen(p):undefined), dran=()=>g.phase==='bieten'&&g.dran===0, auf=()=>g.phase==='auf';
   const passt=(w,zahl)=>w===zahl||g.joker&&w===1;                      // zählt dieser Würfel für die Zahl?
   const kleinste=()=>g.joker?2:1;
 
@@ -80,7 +81,7 @@ function game(P){
     const e=g.erg, rufer=e.rufer?nm(e.rufer):'Du', wer=e.verliert?nm(e.verliert)+' verliert':'Du verlierst';
     if(stufe<2)return [`${rufer} ${e.rufer?'ruft':'rufst'}: Lügner!`,stufe?'Alle Becher hoch. Wir zählen nach.':`${e.bieter?nm(e.bieter)+' hat':'Du hast'} ${wen(e.a,e.z)} geboten.`];
     const raus=g.w[e.verliert].length===1;
-    return [e.wahr?'Das Gebot stimmt':'Gelogen!',`${e.ist?`Es ${e.ist===1?'liegt':'liegen'} ${LiarsBild.text(e.ist,e.z)}`:'Es liegt kein einziger'} da, geboten ${e.a===1?'war einer':`waren ${LiarsBild.text(e.a,e.z).split(' ')[0]}`}. ${wer} ${raus?`den letzten Würfel und ${e.verliert?'ist':'bist'} raus.`:'einen Würfel.'}`];
+    return [e.wahr?'Das Gebot stimmt':'Gelogen!',`${e.ist?`Es ${e.ist===1?'liegt':'liegen'} ${LiarsBild.text(e.ist,e.z)}`:'Es liegt kein einziger'} da, geboten ${e.a===1?'war einer':`waren ${LiarsBild.text(e.a,e.z).split(' ')[0]}`}. ${wer} ${raus?'den letzten Würfel.':'einen Würfel.'}`];
   }
   const hoeher=()=>[1,2,3,4,5,6].some(x=>x>=kleinste()&&Liars.mindest(g,x));
 
@@ -92,8 +93,8 @@ function game(P){
     const w=g.w[p], raus=!w.length&&g.raus.includes(p), denkt=g.phase==='bieten'&&g.dran===p, letztes=[...g.verlauf].reverse().find(v=>v.p===p), offen=auf()&&stufe>0;
     const ruf=auf()&&g.erg.rufer===p?'<b>Lügner!</b>':letztes&&!offen?LiarsBild.gebot(letztes.a,letztes.z):'', alt=letztes&&!(g.gebot&&g.gebot.von===p);
     return `<button type="button" class="ld-sitz ld-${PLATZ[g.n][p]} ${raus?'ld-raus':''} ${denkt?'ld-dran':''} ${auf()&&stufe>1&&g.erg.verliert===p?'ld-verliert':''}" data-sitz="${p}" aria-label="${nm(p)}, ${raus?'raus':w.length===1?'1 Würfel':w.length+' Würfel'}">
-      <span class="ld-figur">${pirat(g.wer[p],denkt)}</span>
-      <span class="ld-schild"><b>${nm(p)}</b><span class="ld-leben" aria-hidden="true">${raus?'<small>über Bord</small>':[0,1,2,3,4].map(i=>`<i class="${i<w.length?'':'ld-weg'}"></i>`).join('')}</span></span>
+      <span class="ld-figur">${bild(p,denkt)}</span>
+      <span class="ld-schild"><b class="${nm(p).length>9?'ld-lang':''}">${nm(p)}</b><span class="ld-leben" aria-hidden="true">${raus?'<small>über Bord</small>':[0,1,2,3,4].map(i=>`<i class="${i<w.length?'':'ld-weg'}"></i>`).join('')}</span></span>
       <span class="ld-ablage">${raus?'':offen?w.map((x,i)=>wuerfel(x,{cls:lichtKl(st[p][i])})).join(''):becher()}</span>
       <span class="ld-ruft ${ruf?'':'ld-leer'} ${auf()&&g.erg.rufer===p?'ld-luegner':alt?'ld-alt':''}">${ruf}</span></button>`;
   }
@@ -102,7 +103,7 @@ function game(P){
     if(auf()&&stufe>0)return `<small>${stufe>1?'Es liegen':'Gezählt'}</small><b class="ld-gross ${stufe>1?g.erg.wahr?'ld-gut':'ld-rot':''}"><span class="ld-zahl">${stufe>1?g.erg.ist:gez}</span> × ${wuerfel(g.erg.z)}</b><small>geboten: ${g.erg.a}</small>`;
     if(!b)return `<small>Runde ${g.runde}</small><b class="ld-gross ld-still">Noch kein Gebot</b><small>${n} Würfel im Spiel</small>`;
     const c=!P.real&&P.help&&b.von&&!auf()?`stimmt ${/fast|ganz/.test(pz(ch()))?pz(ch()):'zu '+pz(ch())}`:`von ${n} Würfeln`;
-    return `<small>${b.von?nm(b.von)+' bietet':'Du bietest'}</small><b class="ld-gross"><span class="ld-zahl">${b.a}</span> × ${wuerfel(b.z)}</b><small>${c}</small>`;
+    return `<small>${b.von?nm(b.von)+(nm(b.von).length>8?':':' bietet'):'Du bietest'}</small><b class="ld-gross"><span class="ld-zahl">${b.a}</span> × ${wuerfel(b.z)}</b><small>${c}</small>`;
   }
   const ch=()=>Liars.chance(Liars.sicht(g,0),g.gebot.a,g.gebot.z);
   function knoepfe(){
@@ -117,12 +118,12 @@ function game(P){
     leiste();
     if(dran()&&gewaehlt!==g.runde+'/'+g.verlauf.length){gewaehlt=g.runde+'/'+g.verlauf.length;vorwahl()}   // einmal pro Zug vorschlagen, danach gilt deine Einstellung
     const [head,txt]=coach(), st=stand(), b=g.gebot, zeig=auf()?stufe>0:b&&dran()&&P.help&&!P.real;
-    const html=`<div class="ld-spiel ${P.real?'ld-real':''} ld-n${g.n}">
+    const html=`<div class="ld-spiel ${P.real?'ld-real':''} ${K?'ld-on':''} ld-n${g.n}">
       <div class="ld-buehne"><div class="ld-platte"></div>
         ${g.wer.map((_,p)=>p?sitz(p,st):'').join('')}
         <div class="ld-mitte">${mitte()}</div>
-        <div class="ld-ich ${dran()?'ld-dran':''} ${auf()&&stufe>1&&!g.erg.verliert?'ld-verliert':''}"><small>${auf()&&!g.erg.rufer?'Du rufst: Lügner!':`Deine Würfel${g.joker?', Einsen sind Joker':''}`}</small>
-          <span class="ld-hand">${g.w[0].map((x,i)=>wuerfel(x,{cls:auf()?lichtKl(st[0][i]):zeig&&passt(x,b.z)?'ld-hell':''})).join('')}</span></div></div>
+        <div class="ld-ich ${dran()?'ld-dran':''} ${auf()&&stufe>1&&!g.erg.verliert?'ld-verliert':''}"><small>${!g.w[0].length?'Du bist über Bord':auf()&&!g.erg.rufer?'Du rufst: Lügner!':`Deine Würfel${g.joker?', Einsen sind Joker':''}`}</small>
+          <span class="ld-hand">${g.w[0].map((x,i)=>wuerfel(x,{cls:auf()?lichtKl(st[0][i]):zeig&&passt(x,b.z)?'ld-hell':''})).join('')||'<small>Du schaust jetzt zu</small>'}</span></div></div>
       <div class="ld-feld">${coachHtml({real:P.real&&P.level,mine:dran(),tip,note:auf()?'':note,head,txt:P.real&&note?'':txt,face:auf()&&stufe>1?(g.erg.verliert?'cheer':'oops'):undefined})}</div>
       ${knoepfe()}
       <div class="ld-log" aria-hidden="true"><h3>Runde ${g.runde}</h3><ol>${g.verlauf.slice(-9).map(v=>`<li><b>${nm(v.p)}</b> ${LiarsBild.gebot(v.a,v.z)}</li>`).join('')||'<li>Noch kein Gebot</li>'}${auf()?`<li class="ld-ls"><b>${nm(g.erg.rufer)}</b> Lügner!</li>`:''}</ol></div></div>`;
@@ -151,7 +152,7 @@ function game(P){
       const e=g.erg, s=sitzVon(e.verliert), m=q('.ld-gross');
       anim(m,[{transform:'scale(1.45)'},{transform:'none'}],480);shake(e.verliert?s.querySelector('.ld-figur'):s.querySelector('.ld-hand'));
       if(e.verliert&&(!e.rufer||!e.bieter)){zFunken(feld(),m,18);zSchein(feld(),m)}
-      if(e.verliert&&g.w[e.verliert].length===1)zRuf(feld(),'Über Bord!',250,1400);
+      if((e.verliert||K)&&g.w[e.verliert].length===1)zRuf(feld(),'Über Bord!',250,1400);
     }
   }
   // Der Würfel, der gerade mitgezählt wurde (gez), steht reihum ab dir
@@ -167,6 +168,7 @@ function game(P){
   function mischen(){
     const ruettel=[{transform:'none'},{transform:'translate(-5px,-7px) rotate(-9deg)'},{transform:'translate(5px,-3px) rotate(8deg)'},{transform:'translate(-4px,-6px) rotate(-7deg)'},{transform:'translate(4px,-2px) rotate(6deg)'},{transform:'none'}];
     main.querySelectorAll('.ld-ablage .ld-becher').forEach((e,i)=>anim(e,ruettel,620,i*90));
+    if(!g.w[0].length)return;
     const h=q('.ld-hand'), t=document.createElement('span');t.className='zug ld-mix';t.innerHTML=becher();h.append(t);
     t.animate([{opacity:0,transform:'translateY(-40px)'},{opacity:1,transform:'none',offset:.16},{transform:'translate(-9px,-8px) rotate(-10deg)',offset:.28},{transform:'translate(9px,-3px) rotate(9deg)',offset:.4},{transform:'translate(-7px,-6px) rotate(-7deg)',offset:.52},{opacity:1,transform:'none',offset:.66},{opacity:0,transform:'translateY(-58px) rotate(-16deg)'}],{duration:1050,easing:'ease-in-out',fill:'both'}).onfinish=()=>t.remove();
     h.querySelectorAll('.ld-w').forEach((e,i,l)=>anim(e,[{opacity:0,transform:`translateX(${((l.length-1)/2-i)*34}px) rotate(${i%2?-160:160}deg) scale(.6)`},{opacity:1,transform:'none'}],480,690+i*35));
@@ -181,37 +183,52 @@ function game(P){
     if(auf())return aufdecken();
     const bei=zug;
     if(dran()){seit=Date.now();if(!P.real)rat=denken('Liars','rat',Liars.sicht(g,0));return}
-    const m=denken('Liars','computer',Liars.sicht(g,g.dran),P.level,bluffen());      // rechnet schon während der Pause
+    const m=K?K.zugVon():denken('Liars','computer',Liars.sicht(g,g.dran),P.level,bluffen());      // rechnet schon während der Pause
     later(async()=>{
       const x=await m;
       if(!alive||zug!==bei)return;
       if(x.luegner)return ruft();
-      wandel(()=>{if(Liars.bieten(g,x.a,x.z)===false){const y=notgebot();return y?Liars.bieten(g,y.a,y.z):Liars.luegner(g)}});schritt();
+      wandel(()=>{if(setz(x)===false){if(K)return false;const y=notgebot();return y?Liars.bieten(g,y.a,y.z):Liars.luegner(g)}})&&schritt();
     },1000+Math.random()*600+extra);
   }
   const notgebot=()=>{const x=[2,3,4,5,6].map(z=>({z,a:Liars.mindest(g,z)})).filter(x=>x.a).sort((x,y)=>x.a-y.a);return x[0]};   // dürfte nie nötig sein
+  // Einen Zug nach den Regeln ausführen, online über die Runde (verschickt ihn, wenn er von dir ist)
+  function setz(m){
+    if(K){const neu=K.tu(m);if(!neu)return false;g=neu;return true}
+    return m.luegner?Liars.luegner(g):Liars.bieten(g,m.a,m.z);
+  }
+  // Ist die Partie mit diesem Aufdecken entschieden? Online erst, wenn nur noch einer Würfel hat
+  function vorbei(){
+    const v=g.erg.verliert, raus=g.w[v].length===1, uebrig=g.w.filter(w=>w.length).length-(raus?1:0);
+    return raus&&(!K&&!v||uebrig===1);
+  }
   function ruft(){
-    if(Liars.luegner(g)===false)return;
+    if(setz({luegner:true})===false)return;
     stufe=0;gez=0;note='';
     const e=g.erg;
-    if(!e.rufer){Z.rufe++;if(!e.wahr)Z.treffer++}
-    // Ist die Partie damit entschieden? Gleich zählen, dann ist es egal, ob man die Seite verlässt
-    const raus=g.w[e.verliert].length===1, uebrig=g.w.filter(w=>w.length).length-(raus?1:0);
-    if(raus&&(!e.verliert||uebrig===1)){fertig=true;zaehle(P,e.verliert?1:-1)}
+    if(!K&&!e.rufer){Z.rufe++;if(!e.wahr)Z.treffer++}
+    if(vorbei()){fertig=true;zaehle(P,e.verliert?1:-1)}                // gleich zählen, dann ist es egal, ob man die Seite verlässt
     wandel(()=>{});schritt();
   }
   // Schritt für Schritt: rufen → Becher hoch → jeden passenden Würfel zählen → Ergebnis
   function aufdecken(){
     if(stufe===0)return later(()=>{stufe=1;draw();aufdecken()},1150);
     if(stufe===1)return later(()=>{if(gez<g.erg.ist){gez++;draw()}else{stufe=2;draw()}aufdecken()},gez?gez<g.erg.ist?330:620:850);
+    if(K){clearTimeout(timer);timer=setTimeout(()=>{if(alive)next()},8000)}   // online geht es von selbst weiter, damit niemand alle aufhält
   }
   function next(){
     if(!auf()||stufe<2)return;
-    if(fertig)return schluss();
-    const raus=g.erg.verliert;frisch();
-    wandel(()=>Liars.weiter(g));schritt(900);
+    clearTimeout(timer);
+    if(fertig){if(K)g=K.weiter();return schluss()}
+    frisch();
+    wandel(()=>{if(K)g=K.weiter();else Liars.weiter(g)});schritt(900);
   }
   function schluss(){
+    if(K){
+      const s=g.sieger, n=g.w[s].length, rest=n===1?'einen Würfel':n+' Würfel';
+      return K.ende({win:!s,punkte:[s],pics:s?karlo('sad')+bild(s):karlo('cheer'),title:s?`${nm(s)} hat gewonnen`:'Du hast gewonnen!',
+        text:s?`${nm(s)} hat nach ${g.runde} Runden noch ${rest}.${g.n>2?` Du bist auf Platz ${g.n-g.raus.indexOf(0)} von ${g.n}.`:''}`:`Alle anderen sind über Bord, und du hast noch ${rest}. Stark gespielt nach ${g.runde} Runden!`});
+    }
     const sieg=g.erg.verliert!==0, uebrig=g.w[0].length, platz=g.w.filter(w=>w.length).length;
     endScreen('liarsdice',sieg?{pics:karlo('cheer'),title:'Du hast gewonnen!',text:`Alle anderen sind über Bord, und du hast noch ${uebrig===1?'einen Würfel':uebrig+' Würfel'}. Stark gespielt nach ${g.runde} Runden!`,win:true}
       :{pics:karlo('sad'),title:g.n===2?`${nm(1)} hat gewonnen`:`Platz ${platz} von ${g.n}`,text:`Nach ${g.runde} Runden war dein letzter Würfel weg. ${platz===2&&g.n>2?'Knapp vorbei!':'Beim nächsten Mal durchschaust du sie.'}`,hint:'Tipp: Biete am liebsten die Zahl, von der du selbst am meisten hast.'},P);
@@ -231,12 +248,12 @@ function game(P){
 
   /* ----- Fenster ----- */
   function opts(){
-    if(fertig)return;
+    if(fertig&&!K)return;
     gameOpts({D:P,levelHint:'„Leicht“ macht Anfängerfehler',start,redraw:()=>{if(!fertig)draw()},bind:waehle,
       extra:`<p class="hint">${g.n} Spieler${g.joker?', Einsen sind Joker':''}.</p><label class="set-row"><span>Tempo der Computer</span>${wahl('ldTempo',TEMPO)}</label>
-        <label class="set-row"><span>Computer bluffen<small>gilt ab dem nächsten Zug</small></span>${wahl('ldBluff',BLUFF)}</label>${P.real?'':'<a class="btn ghost wide" href="#liarsdice/tisch">Mannschaft und Joker für neue Spiele</a>'}`});
+        ${K?'':`<label class="set-row"><span>Computer bluffen<small>gilt ab dem nächsten Zug</small></span>${wahl('ldBluff',BLUFF)}</label>`}${P.real?'':'<a class="btn ghost wide" href="#liarsdice/tisch">Mannschaft und Joker für neue Spiele</a>'}`});
   }
-  const werIst=p=>openDlg(`<div class="sheet-head"><h2>${nm(p)}</h2><button type="button" class="btn ghost" data-close>Fertig</button></div><div class="ld-wer">${pirat(g.wer[p])}<p>${WESEN[g.wer[p]]}${bluffen()?'':' Bluffen ist gerade ausgeschaltet.'}</p></div>`);
+  const werIst=p=>openDlg(`<div class="sheet-head"><h2>${nm(p)}</h2><button type="button" class="btn ghost" data-close>Fertig</button></div><div class="ld-wer">${bild(p)}<p>${WESEN[g.wer[p]]}${bluffen(K?K.e.bluff:T.bluff)?'':' Bluffen ist gerade ausgeschaltet.'}</p></div>`);
 
   /* ----- Bedienung ----- */
   main.onclick=e=>{
@@ -246,8 +263,8 @@ function game(P){
     if(!main.querySelector('.ld-spiel'))return;                       // Schluss-Seite
     if(was==='opts')return opts();
     if(was==='next')return Date.now()-seit>250&&next();
-    if(auf()&&stufe<2&&(was==='flott'||e.target.closest('.ld-buehne'))&&Date.now()-seit>350){clearTimeout(timer);zLeer();gez=g.erg.ist;stufe=2;seit=Date.now();return draw()}
-    if(sitz)return werIst(+sitz.dataset.sitz);
+    if(auf()&&stufe<2&&(was==='flott'||e.target.closest('.ld-buehne'))&&Date.now()-seit>350){clearTimeout(timer);zLeer();gez=g.erg.ist;stufe=2;seit=Date.now();draw();return aufdecken()}
+    if(sitz)return K&&K.mensch(+sitz.dataset.sitz)?undefined:werIst(+sitz.dataset.sitz);
     if(!dran()||!t||t.disabled)return;
     const x=!was&&+t.dataset.z;
     if(x){z=x;a=Math.max(tip?1:a,Liars.mindest(g,z));tip=null;return draw()}
@@ -255,16 +272,32 @@ function game(P){
     if(was==='tip')return showTip();
     if(Date.now()-seit<300)return;                                    // Doppeltipp löst nichts zweimal aus
     if(was==='luegner'&&g.gebot)return ruft();
-    if(was==='bieten'){const m=!P.real&&P.help?meint():'';if(wandel(()=>{note=m;return Liars.bieten(g,a,z)}))schritt()}
+    if(was==='bieten'){const m=!P.real&&P.help?meint():'';if(wandel(()=>{note=m;return setz({a,z})}))schritt()}
   };
-  if(g&&g.phase==='ende')g=null;
-  if(g){note=P.real?'':'Weiter geht’s, wo du aufgehört hast.';draw('laden');schritt(500)}else start();
+  if(K&&g.phase==='ende')schluss();
+  else if(K){if(auf())fertig=vorbei();draw(K.frisch?'neu':'laden');schritt(K.frisch?1100:500)}
+  else if(g&&g.phase!=='ende'){note=P.real?'':'Weiter geht’s, wo du aufgehört hast.';draw('laden');schritt(500)}else start();
   return ()=>{alive=false;clearTimeout(timer);main.onclick=null};
 }
 
+/* ---------- Online mit Freunden (online-runde.js) ---------- Platz 0 am Tisch bekommt online Juna, falls dort der Computer spielt */
+const FIGUREN=[4,1,2,3];
+const runde=onlineRunde({id:'liarsdice',D,plaetze:[2,3,4],game,figuren:FIGUREN.map(w=>({name:NAME[w],zeichen:KURZ[w]})),
+  einst:[{k:'joker',text:'Einsen sind Joker',klein:'Auf Einsen bieten darf man dann nicht',werte:[['nein','Nein'],['ja','Ja']],std:'nein'},{k:'bluff',text:'Computer bluffen',werte:Object.entries(BLUFF).map(([k,[n]])=>[k,n]),std:'normal'}],
+  neu(e,n,w,rnd){const g=Liars.neu({n,joker:e.joker==='ja',wer:FIGUREN.slice(0,n)},rnd);g.dran=g.anf=w;return g},
+  dran:g=>g.phase==='bieten'?g.dran:-1,auto:g=>g.phase==='auf',weiter:(g,rnd)=>Liars.weiter(g,rnd,true),
+  zug:(g,m)=>m.luegner?Liars.luegner(g):Liars.bieten(g,m.a,m.z),
+  code:m=>m.luegner?'L':m.a+'-'+m.z,lies:t=>{const [a,z]=t.split('-');return t==='L'?{luegner:true}:{a:+a,z:+z}},
+  bot(g,p,e){const v=Liars.sicht(g,p);v.wer=v.wer.map((w,i)=>i===p?w:0);return denken('Liars','computer',v,e.stufe,bluffen(e.bluff))},   // wer = 0: der Computer weiß nicht, wer Mensch ist, und schätzt alle gleich ein
+  drehen(g,k,n){
+    const s=p=>onlineRunde.sitz(p,k,n), l=x=>onlineRunde.rolle(x,k), e=g.erg;
+    return {...g,wer:l(g.wer),w:l(g.w),dran:s(g.dran),anf:s(g.anf),gebot:g.gebot&&{...g.gebot,von:s(g.gebot.von)},verlauf:g.verlauf.map(v=>({...v,p:s(v.p)})),
+      erg:e&&{...e,rufer:s(e.rufer),bieter:s(e.bieter),verliert:s(e.verliert)},raus:g.raus.map(s),sieger:s(g.sieger)};
+  }});
+
 addGame({id:'liarsdice',...course({id:'liarsdice',name:'Liar’s Dice',D,lessons:LiarsLernen.LESSONS,kinds:LiarsLernen.kinds,view:LiarsLernen.view,hero:LiarsBild.held,
     intro:'Das alte Würfelspiel der Seeleute: würfeln, bluffen, Lügner entlarven. Schritt für Schritt erklärt.',
-    score:()=>`${D.won||0} gewonnen`,rules:LiarsLernen.regeln,game,zusatz,seiten:{tisch:tischSeite},begonnen:g=>!!g&&(g.runde>1||g.verlauf.some(v=>!v.p)||g.phase==='auf'),
+    score:()=>`${D.won||0} gewonnen`,rules:LiarsLernen.regeln,game,zusatz:()=>runde.zeile()+zusatz(),seiten:{tisch:tischSeite,online:runde.seite},begonnen:g=>!!g&&(g.runde>1||g.verlauf.some(v=>!v.p)||g.phase==='auf'),
     stufen:{leicht:'Schätzt nur grob und liegt oft daneben.',mittel:'Rechnet mit, wie wahrscheinlich ein Gebot ist, und blufft ab und zu.',schwer:'Liest aus deinen Geboten, was du wohl hast, und blufft geschickt.'},
     fair:'Fair gespielt: Die Computer schauen nie unter deinen Becher.',whyNot:()=>'Schau noch einmal genau hin.'})});
 }

@@ -503,7 +503,7 @@ function game(P){                                     // P: siehe Kopf von lerne
 }
 
 /* ---------- Zu zweit an einem Handy (Rahmen: zuzweit.js) ---------- */
-const zuzweit=zuZweit({id:'schach',D,farben:true,start:'Du fängst an. Tipp auf eine Figur.',steine:'.brett .fig',partie(k){
+const freunde={id:'schach',D,farben:true,start:'Du fängst an. Tipp auf eine Figur.',steine:'.brett .fig',partie(k){
   let s, seen, last, sel=null;
   const seite=()=>s.w>0?0:1;
   function ziehe(m){const v=s;s=S.make(s,m);seen.push(S.key(s));last=m;sel=null;k.gezogen(S.id(m),()=>{zeig(main,m,v,true);return 450})}
@@ -514,7 +514,8 @@ const zuzweit=zuZweit({id:'schach',D,farben:true,start:'Du fängst an. Tipp auf 
     if(k.kopf(seite())){d.classList.add('zz-kopf');d.addEventListener('close',()=>d.classList.remove('zz-kopf'),{once:true})}
   }
   return {dran:seite,regeln:rules,
-    nachspielen(l){s=S.parse(S.START);seen=[S.key(s)];last=sel=null;for(const id of l){last=S.find(s,id);s=S.make(s,last);seen.push(S.key(s))}},
+    nachspielen(l){s=S.parse(S.START);seen=[S.key(s)];last=sel=null;let n=0;for(const id of l){const m=S.find(s,id);if(!m)break;last=m;s=S.make(s,m);seen.push(S.key(s));n++}return n},   // n = so viele Züge waren gültig
+    fremd(id){const m=S.find(s,id);if(!m)return false;ziehe(m)},            // Zug, der vom anderen Handy kommt
     brett:()=>board(s,{live:1,flip:!!k.unten(),sel,dots:sel===null?[]:S.legal(s).filter(x=>x.f===sel).map(x=>x.t),last:last&&[last.f,last.t]}),
     bild:x=>piece(x?'k':'K'),beute:x=>`<span class="lost">${lost(s,x?1:-1)}</span>`,
     hinweis:()=>S.inCheck(s)?'<b>Schach!</b> Bring deinen König in Sicherheit.':'',
@@ -532,11 +533,12 @@ const zuzweit=zuZweit({id:'schach',D,farben:true,start:'Du fängst an. Tipp auf 
       if(l[0].pr)return bauer(sel,i);
       ziehe(l[0]);
     }};
-}});
+}};
+const zuzweit=zuZweit(freunde), online=onlineSpiel(freunde);
 
 addGame({id:'schach',...course({id:'schach',name:'Schach',D,lessons:LESSONS,hero:piece('N')+piece('K')+piece('q'),intro:'Wir lernen es Figur für Figur, mit kleinen Spielen dazwischen.',
     etappen:ETAPPEN,spielName:'Jetzt kannst du spielen!',spielText:'Dein Übungsspiel mit Karlo. Er hilft dir bei jedem Zug.',vorPfad:U.karte,empfohlen:()=>Object.keys(D.partie.stats).length?'':'anfang',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>rueckZeile()+zuzweit.zeile()+eloZeile(),beendet:merken,seiten:{elo:eloSeite,rueckblick,zuzweit:zuzweit.seite,heute:U.heute},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>rueckZeile()+zuzweit.zeile()+online.zeile()+eloZeile(),beendet:merken,seiten:{elo:eloSeite,rueckblick,zuzweit:zuzweit.seite,online:online.seite,heute:U.heute},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
     stufen:{anfang:'Zieht fast immer irgendetwas und übersieht das meiste. Gut für deine ersten Partien.',leicht:'Schlägt gern zu, übersieht aber vieles.',mittel:'Sieht einfache Drohungen, macht aber noch Fehler.',schwer:'Rechnet mehrere Züge voraus und verschenkt nichts.',
       elo:()=>`Immer so stark wie du, jetzt mit Elo ${botElo()}. Steigt deine Elo, wird er schwerer.`}})});
 }

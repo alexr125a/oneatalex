@@ -390,6 +390,11 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .zz-acts .on-stand{display:flex;align-items:center;justify-content:center;gap:12px;height:48px;color:var(--mute);font-size:14px;line-height:1.3;text-align:center}
 .zz-acts .on-stand .btn{flex:none;min-height:44px;padding:0 16px}
 
+/* Runde mit mehreren (online-runde.js): Plätze im Warteraum, Hinweis oben bei Problemen */
+.on-sitze li{align-items:center;min-height:54px}.on-sitze i{color:var(--mute);font-style:normal}.on-sitze small{display:block;color:var(--mute);font-size:13px}.on-sitze .btn{min-height:44px;padding:0 16px}
+.on-einst .set-row:first-of-type{border:0}.on-einst .set-row>b{font-weight:600}
+.on-pille{position:fixed;z-index:30;left:50%;top:calc(env(safe-area-inset-top) + 62px);translate:-50% 0;width:max-content;max-width:min(360px,calc(100vw - 32px));padding:9px 16px;border:1px solid var(--accent);border-radius:18px;background:var(--solid);color:var(--ink);font-size:14px;line-height:1.3;text-align:center;box-shadow:var(--fall);pointer-events:none}
+
 /* ---------- Zu zweit an einem Handy (zuzweit.js) ---------- */
 .set-row .zz-name{width:150px}
 .zz-p{display:flex;align-items:center;gap:10px;height:76px;padding:2px 12px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--mute)}

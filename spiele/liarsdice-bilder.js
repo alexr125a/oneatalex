@@ -2,7 +2,7 @@
    Würfel, Becher und Tisch sind fertige kleine Bilder (karten/liarsdice/*.png, Zeichnungen dazu in vorlage/), das Aussehen steht in liarsdice-bilder.css.
    Größe immer über CSS: --dw = Kante eines Würfels, --bw = Breite eines Bechers */
 const LiarsBild=(()=>{
-  const NAME=['Du','Brack','Marisol','Pepe'], FARBE=['','#86aec4','#e8604c','#f2b858'], KURZ=['','ldB','ldM','ldP'];
+  const NAME=['Du','Brack','Marisol','Pepe','Juna'], FARBE=['','#86aec4','#e8604c','#f2b858','#a99be0'], KURZ=['','ldB','ldM','ldP','ldJ'];   // Juna sitzt nur online mit am Tisch
   const ZAHL=['Verdeckt','Eins','Zwei','Drei','Vier','Fünf','Sechs'], MEHR=['Verdeckte','Einser','Zweier','Dreier','Vierer','Fünfer','Sechser'];
   const WORT=['null','ein','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn','zwanzig'];
 
@@ -33,7 +33,13 @@ const LiarsBild=(()=>{
       +p('M26 57q14 9 28 0l3 4q-8 6-14 6l4 8-7-3-7 3 4-8q-6 0-14-6Z','#c8402f')+l('M34 55.500q6 2.600 12 0','#d2916a',1.400)+e(28.500,46.500,4.200,3.100,'#e5876a')+e(51.500,46.500,4.200,3.100,'#e5876a')
       +augen('#2a2019',39,6.800)+l('M29.500 34.200q3.500-2.600 7-.4M43.500 33.800q3.500-2.200 7 .4','#4a2d1c',2)+e(40,44,3,2.300,'#dd9870')
       +p('M34 49.500q6 1.500 12 0-1 5-6 5t-6-5Z','#8c3230')+p('M36 50.100q4 .7 8 0-.3 1.700-4 1.700t-4-1.700Z','#fff')+p('M40 46.700c-2.500-1.800-7-1.300-9.500 1-1.500 1.200-3.500.8-4-.9-1.300 3.200 1.500 5 4.500 4.300 4-.2 7-1.500 9-3.200 2 1.700 5 3 9 3.200 3 .7 5.800-1.100 4.500-4.300-.5 1.700-2.500 2.100-4 .9-2.500-2.300-7-2.800-9.500-1Z','#4a2d1c')
-      +p('M23.500 27c-7-1-8-11 1-12 1-6 10-8 14-4.500C43 6 53 8 54.500 14.500c9 0 9.500 11 2 12.500Z','#faf6ec')+l('M31 24q-2-4-.5-8M40 23.500V15M49 24q2-4 .5-8','#d8cfbb',1.500)+p('M23 26q17-5 34 0v5.500q-17-5-34 0Z','#2f9088')+l('M23.500 30.800q16.500-4.800 33 0','#1c645e',1.200)
+      +p('M23.500 27c-7-1-8-11 1-12 1-6 10-8 14-4.500C43 6 53 8 54.500 14.500c9 0 9.500 11 2 12.500Z','#faf6ec')+l('M31 24q-2-4-.5-8M40 23.500V15M49 24q2-4 .5-8','#d8cfbb',1.500)+p('M23 26q17-5 34 0v5.500q-17-5-34 0Z','#2f9088')+l('M23.500 30.800q16.500-4.800 33 0','#1c645e',1.200),
+    // Juna: Steuerfrau mit Augenklappe, silbernem Haar und dickem Zopf über der Schulter
+    ldJ:grund('#3b3a66')+p('M22 36c-3-15 6-24 18-24s21 9 18 24l-2 14H24Z','#cfd3dc')+kopf('#96613f','#74462b','#2a4d7c')+p('M31 58l9 11 9-11 4.500 1.500L40 77 26.500 59.500Z','#efe6d2')+p('M33.500 57.500L40 65.500l6.500-8Z','#74462b')+l('M40 69v8','#d9a94e',1.500)
+      +p('M25 35c-1-13 6-19 15-19s16 6 15 19c-2.500-5-6-8-10-9.500C39 30 31 31.500 25 35Z','#e3e6ec')+l('M44.500 25.500C39 29.500 32 30.500 27 32.500M43 19.500c-6 .5-11 3-14 7','#b3b9c8',1.300)
+      +p('M53.500 42c4 1 5.500 4 5 8s-.500 6 .500 9-1 8-4 8-4.500-4-3.500-8 .500-6-.500-9-.500-7 2.500-8Z','#dfe2ea')+l('M52 46l3.200 3.300 2.800-3.300M51.800 52l3.400 3.300 3.300-3.300M52 58.200l3.300 3.300 3.200-3.300','#9aa1b4',1.300)+p('M52.300 65h6l-.800 3h-4.400Z','#d9a94e')+p('M53 68h4.600l-2.300 5Z','#dfe2ea')
+      +l('M25 42.500L30 39.500M37 36.500L55 27.500','#17141c',1.700)+p('M28.800 35.500q5.500-1.800 10 1.700.500 7-4.800 7.500-5.500-1-5.200-9.200Z','#17141c')+e(46.300,39.500,2,2.500,'#1d1210')+e(47,38.600,.700,.700,'#fff')+l('M43 34.800q3.500-2.400 7 0','#d3d7e0',2)+l('M40.500 41q-2 3.200.500 4','#663c22',1.500)
+      +p('M35 49.300q5.500 1.500 10.500-1.200-1 4.400-5 4.600-3.800 0-5.500-3.400Z','#8a3a36')+`<circle cx="24.300" cy="47.500" r="2.900" fill="none" stroke="#f0c261" stroke-width="1.600"/>`
   };
   Object.assign(AVATAR,PIRAT);
   document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${
@@ -44,13 +50,13 @@ const LiarsBild=(()=>{
   const wuerfel=(z,{cls='',btn=false,daten=''}={})=>{const t=btn?'button':'span';
     return `<${t}${btn?' type="button"':' role="img"'} class="ld-w ld-z${z} ${cls}" data-z="${z}" ${daten} aria-label="${ZAHL[z]}"></${t}>`};
   const becher=({cls=''}={})=>`<span class="ld-becher ${cls}" aria-hidden="true"></span>`;
-  // Plakette wie robo(): dran = Rand leuchtet, hat = Narrenkappe für den Verlierer
-  const pirat=(wer,dran=false,hat=false)=>robo(dran,hat,FARBE[wer],KURZ[wer]);
+  // Plakette wie robo(): dran = Rand leuchtet, hat = Narrenkappe für den Verlierer, zeichen = online (dort sitzt vielleicht ein Mensch)
+  const pirat=(wer,dran=false,hat=false,zeichen=KURZ[wer])=>robo(dran,hat,FARBE[wer],zeichen);
   const zahl=(z,mehrzahl)=>(mehrzahl?MEHR:ZAHL)[z];
   const text=(a,z)=>`${WORT[a]||a} ${MEHR[z]}`;   // „ein Fünfer“, „vier Fünfer“
   const gebot=(a,z)=>`<b class="ld-gebot" role="img" aria-label="${text(a,z)}">${a}<i>×</i>${wuerfel(z)}</b>`;
 
-  return {NAME,FARBE,wuerfel,becher,pirat,zahl,gebot,text,
+  return {NAME,FARBE,KURZ,wuerfel,becher,pirat,zahl,gebot,text,
     held:`<span class="ld-held">${wuerfel(5)}</span><span class="ld-held">${becher()}</span><span class="ld-held">${wuerfel(1)}</span>`,
     // Zeichen für die Kachel: Becher, davor ein Würfel mit drei Augen
     icon:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.300 2.200h8.400a1 1 0 0 1 1 .8l1.200 6.300H12a3.200 3.200 0 0 0-3.200 3.200v5.300H2.700a1 1 0 0 1-1-1.200L4.300 3a1 1 0 0 1 1-.8Z" opacity=".5"/><path fill-rule="evenodd" d="M12.500 11h7.300a2 2 0 0 1 2 2v7.300a2 2 0 0 1-2 2h-7.300a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2Zm6.300 1.700a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600Zm-2.650 2.650a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600ZM13.500 18a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600Z"/></svg>'};

@@ -153,6 +153,7 @@ function regelSeite(){
 
 /* ---------- Übungsspiel ---------- */
 function game(P){                                     // P: siehe Kopf von lernen.js
+  const K=P.netz, nm=p=>K?K.name(p):NAME[p], bildZu=p=>K?K.zeichen(p):NAME[p][0];   // K = Online-Runde (online-runde.js), dann sitzen dort Freunde
   let g=Durak.alt(P.game), timer=null, note='', tip=null, busy=false, alive=true;
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
   // Hand sortieren: nach Farbe und Wert, Trümpfe ganz rechts
@@ -162,25 +163,26 @@ function game(P){                                     // P: siehe Kopf von lerne
   const reihen=h=>h.length<13?[h]:[h.slice(0,Math.ceil(h.length/2)),h.slice(Math.ceil(h.length/2))];
 
   // Zu zweit heißt der Gegner „Der Computer“, sonst Sepp, Resi und Vroni
-  const viele=()=>g.R.n>2;
-  const wer=p=>p?viele()?NAME[p]:'Der Computer':'Du', wen=p=>p?viele()?NAME[p]:'den Computer':'dich';
+  const viele=()=>K||g.R.n>2;
+  const wer=p=>p?viele()?nm(p):'Der Computer':'Du', wen=p=>p?viele()?nm(p):'den Computer':'dich';
   const dran=()=>Durak.turn(g)===0&&!busy;
 
   function start(){
     clearTimeout(timer);
     g=Durak.create(R);P.game=g;save();tip=null;busy=false;
-    note=g.firstTrump?`${wer(g.attacker)} ${g.attacker?'hat':'hast'} den niedrigsten Trumpf, ${cardTxt(g.firstTrump)}, und ${g.attacker?'fängt':'fängst'} an.`:'Keiner hat einen Trumpf. Du fängst an.';
+    note=erster();
     draw(true);step(viele()?1400:1000);
   }
+  const erster=()=>g.firstTrump?`${wer(g.attacker)} ${g.attacker?'hat':'hast'} den niedrigsten Trumpf, ${cardTxt(g.firstTrump)}, und ${g.attacker?'fängt':'fängst'} an.`:g.attacker?`Keiner hat einen Trumpf. ${wer(g.attacker)} fängt an.`:'Keiner hat einen Trumpf. Du fängst an.';
 
   // Was sagt der Coach gerade?
   function coach(){
     const t=Durak.turn(g), l=t?[]:Durak.legal(g), d=g.def, a=g.attacker, offen=g.table.filter(x=>!x.d), o=offen[0];
     if(t<0)return [g.taking?`${wer(d)} ${d?'nimmt':'nimmst'} auf`:d?`${wer(d)} hat alles abgewehrt`:'Gut abgewehrt!','Die Runde ist vorbei.'];
-    if(t&&g.phase==='defend')return [`${wer(t)} überlegt …`,offen.length>1?`${offen.length} Karten muss ${viele()?NAME[t]:'er'} schlagen.`:viele()?`Klappt die Abwehr gegen ${cardTxt(o.a)}?`:'Schafft er es, deine Karte zu schlagen?'];
+    if(t&&g.phase==='defend')return [`${wer(t)} überlegt …`,offen.length>1?`${offen.length} Karten muss ${viele()?nm(t):'er'} schlagen.`:viele()?`Klappt die Abwehr gegen ${cardTxt(o.a)}?`:'Schafft er es, deine Karte zu schlagen?'];
     if(t){
       if(g.taking)return [`${wer(d)} ${d?'nimmt':'nimmst'} auf`,`${wer(t)} darf ${d?'':'dir '}noch passende Karten dazulegen.`];
-      if(g.table.length)return [d?`${NAME[d]} hat abgewehrt`:'Gut abgewehrt!',`${wer(t)} schaut, ob noch etwas zum Nachlegen da ist.`];
+      if(g.table.length)return [d?`${nm(d)} hat abgewehrt`:'Gut abgewehrt!',`${wer(t)} schaut, ob noch etwas zum Nachlegen da ist.`];
       return [`${wer(t)} greift ${viele()?wen(d)+' ':''}an`,d?Durak.raus(g,0)?'Du bist schon fertig und schaust zu.':Durak.werfer(g).includes(0)?'Danach darfst du passende Karten nachlegen.':'Du hast in dieser Runde Pause.':'Gleich siehst du die Karte.'];
     }
     if(g.phase==='defend'){
@@ -189,8 +191,8 @@ function game(P){                                     // P: siehe Kopf von lerne
       if(n>1)return [`Wehr ${n} Karten ab`,`${l.length?'Schlag eine nach der anderen. Oder nimm alle auf.':'Keine deiner Karten passt. Tipp auf „Aufnehmen“.'}`];
       return ['Du musst abwehren',l.length?`Schlag ${cardTxt(o.a)} mit ${suit(o.a)===g.trump?'einem höheren Trumpf':`einer höheren Karte in ${suitTxt(suit(o.a))} oder mit einem Trumpf`}. Oder nimm auf.`:`Keine deiner Karten schlägt ${cardTxt(o.a)}. Tipp auf „Aufnehmen“.`];
     }
-    if(!g.table.length)return [viele()?`Du greifst ${NAME[d]} an`:'Du greifst an','Leg eine beliebige Karte, am besten eine niedrige.'];
-    const r=listOr(Durak.tableRanks(g).map(rankName)), what=g.taking?`${wer(d)} nimmt auf`:viele()?`${NAME[d]} hat abgewehrt`:'Deine Karte wurde geschlagen';
+    if(!g.table.length)return [viele()?`Du greifst ${nm(d)} an`:'Du greifst an','Leg eine beliebige Karte, am besten eine niedrige.'];
+    const r=listOr(Durak.tableRanks(g).map(rankName)), what=g.taking?`${wer(d)} nimmt auf`:viele()?`${nm(d)} hat abgewehrt`:'Deine Karte wurde geschlagen';
     if(l.length)return [what,`Du darfst nachlegen: ${r}. Oder tipp auf „Fertig“.`];
     return [what,Durak.full(g)?'Mehr Angriffe sind in dieser Runde nicht erlaubt. Tipp auf „Fertig“.':`Zum Nachlegen bräuchtest du ${r}. Hast du nicht, also tipp auf „Fertig“.`];
   }
@@ -205,8 +207,8 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Ein Gegner am Tisch: Plakette, Schild mit Name und Rolle, davor seine verdeckten Karten (höchstens 6 gezeichnet, die Zahl stimmt immer)
   function gegner(p){
     const n=g.hands[p].length, ro=rolle(p), t=!busy&&Durak.turn(g)===p;
-    return `<div class="geg du-p${platz(g.R.n,p)} ${ro==='fertig'?'fort':ro==='Pause'?'pause':p===g.def?'def':p===g.attacker?'att':''}" data-p="${p}">${robo(t,false,viele()?COLOR[p]:roboCol(P),viele()?NAME[p][0]:undefined)}
-      <span class="du-schild"><b>${viele()?NAME[p]:'Computer'}</b><small>${ro}</small></span>
+    return `<div class="geg du-p${platz(g.R.n,p)} ${ro==='fertig'?'fort':ro==='Pause'?'pause':p===g.def?'def':p===g.attacker?'att':''}" data-p="${p}">${robo(t,false,viele()?COLOR[p]:roboCol(P),viele()?bildZu(p):undefined)}
+      <span class="du-schild"><b>${viele()?nm(p):'Computer'}</b><small>${ro}</small></span>
       <span class="du-blatt" style="--n:${Math.min(n,6)}">${g.hands[p].slice(0,6).map(()=>back()).join('')}</span><b class="cnt" aria-label="${n} Karten">${n}</b></div>`;
   }
   const ort=p=>kasten(main.querySelector(p?`.geg[data-p="${p}"] .robo`:'.du-ich'));
@@ -265,9 +267,9 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Einen Zug ausführen – egal ob von dir oder vom Computer
   function move(m){
     const p=Durak.turn(g);
-    if(!Durak.apply(g,m))return;
+    if(K){const neu=K.tu(m);if(!neu)return;g=neu}else if(!Durak.apply(g,m))return;
     tip=null;
-    note=m.act==='schieb'?`${wer(p)} ${p?'schiebt':'schiebst'} mit ${cardTxt(m.card)} weiter an ${wen(g.def)}.`:p&&m.card?`${viele()?NAME[p]:'Computer'}: ${cardTxt(m.card)}`:'';
+    note=m.act==='schieb'?`${wer(p)} ${p?'schiebt':'schiebst'} mit ${cardTxt(m.card)} weiter an ${wen(g.def)}.`:p&&m.card?`${viele()?nm(p):'Computer'}: ${cardTxt(m.card)}`:'';
     save();draw();step(m.act==='done'?-900:0);
     if(m.card)wirkung(m,p);
   }
@@ -290,7 +292,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(g.over)return;
     if(g.phase==='ende')return later(raeumen,Math.max(150,1050+extra));
     if(Durak.turn(g)<1)return;
-    const bei=g, zug=denken('Durak','computer',g,P.level);                   // rechnet schon während der Pause
+    const bei=g, zug=K?K.zugVon():denken('Durak','computer',g,P.level);                   // rechnet schon während der Pause
     later(async()=>{const m=await zug;if(alive&&g===bei&&!g.over)move(m)},Math.max(400,(viele()?1200:1400)+extra));
   }
   // Karten vom Tisch: nimmst DU auf, fliegen sie beim Neuzeichnen in deine Hand. Sonst zu dem, der aufnimmt, oder seitlich weg
@@ -304,11 +306,12 @@ function game(P){                                     // P: siehe Kopf von lerne
     later(()=>{
       if(g!==bei)return;
       const vorher=Durak.raus(g,0), alt={deck:g.deck.length,raus:g.hands.map((h,p)=>p).filter(p=>Durak.raus(g,p))}, wehrte=!nahm&&!d?g.table.length:0;
-      Durak.raeum(g);busy=false;
-      if(g.over||viele()&&Durak.raus(g,0))return finish(vorher||!g.over);
+      if(K)g=K.weiter();else Durak.raeum(g);
+      busy=false;
+      if(g.over||!K&&viele()&&Durak.raus(g,0))return finish(vorher||!g.over);   // online schaust du zu, bis der Durak feststeht
       const a=g.attacker, an=viele()?` ${wen(g.def)}`:'';
-      note=nahm?viele()?`${wer(d)} ${d?'nimmt':'nimmst'} auf und setzt aus. ${a?`${NAME[a]} greift`:'Du greifst'}${an} an.`:d?'Der Computer hat aufgenommen. Du greifst noch einmal an.':'Du hast aufgenommen. Der Computer greift noch einmal an.'
-        :`${d?`${wer(d)} hat alles abgewehrt.`:'Alles abgewehrt!'} Die Karten sind raus, jetzt ${a?`greift ${viele()?NAME[a]:'er'}`:'greifst du'}${an} an.`;
+      note=nahm?viele()?`${wer(d)} ${d?'nimmt':'nimmst'} auf und setzt aus. ${a?`${nm(a)} greift`:'Du greifst'}${an} an.`:d?'Der Computer hat aufgenommen. Du greifst noch einmal an.':'Du hast aufgenommen. Der Computer greift noch einmal an.'
+        :`${d?`${wer(d)} hat alles abgewehrt.`:'Alles abgewehrt!'} Die Karten sind raus, jetzt ${a?`greift ${viele()?nm(a):'er'}`:'greifst du'}${an} an.`;
       const zahl=g.zog.reduce((s,[,k])=>s+k,0);
       save();draw(false,g.zog);runde(alt,wehrte);step(Math.max(0,zahl*takt()-500));            // Computer wartet, bis alle Karten gezogen sind
     },calm.matches||ich?60:560);
@@ -319,20 +322,21 @@ function game(P){                                     // P: siehe Kopf von lerne
     for(let i=0;i<3000&&!g.over;i++)Durak.apply(g,Durak.advise(g));
     const l=g.loser, erg=l===0?-1:l===null&&!sicher?0:1;
     if(!P.real&&erg>=0)D.safe++;
+    const seite=K?x=>K.ende({...x,hint:undefined,punkte:l===null?[]:[l]}):x=>endScreen('durak',x,P);
     zaehle(P,erg);
     lastHead='';
-    const plak=(p,hut)=>viele()?robo(false,hut,COLOR[p],NAME[p][0]):robo(false,hut,roboCol(P));
-    endScreen('durak',!erg?{pics:karlo('happy')+plak(1),title:'Unentschieden!',text:viele()?'Die Letzten haben gleichzeitig ihre letzten Karten gelegt. Es gibt keinen Durak.':'Ihr habt gleichzeitig eure letzten Karten gelegt.'}
+    const plak=(p,hut)=>viele()?robo(false,hut,COLOR[p],bildZu(p)):robo(false,hut,roboCol(P));
+    seite(!erg?{pics:karlo('happy')+plak(1),title:'Unentschieden!',text:viele()?'Die Letzten haben gleichzeitig ihre letzten Karten gelegt. Es gibt keinen Durak.':'Ihr habt gleichzeitig eure letzten Karten gelegt.'}
       :erg>0?{pics:karlo('cheer')+plak(l??1,l!==null),title:l===null?'Du bist fertig!':`${wer(l)} ist der Durak!`,text:'Du bist alle Karten losgeworden. Stark gespielt!',win:true}
-      :{pics:karlo('sad',true)+(viele()?g.hands.map((h,p)=>p?plak(p):'').join(''):plak(1)),title:'Diesmal bist du der Durak',text:`Dir ${g.hands[0].length===1?'ist 1 Karte':`sind ${g.hands[0].length} Karten`} übrig geblieben. Das passiert jedem, nochmal!`,hint:'Tipp: Heb dir Trümpfe für das Ende auf, wenn der Stapel leer ist.'},P);
+      :{pics:karlo('sad',true)+(viele()?g.hands.map((h,p)=>p?plak(p):'').join(''):plak(1)),title:'Diesmal bist du der Durak',text:`Dir ${g.hands[0].length===1?'ist 1 Karte':`sind ${g.hands[0].length} Karten`} übrig geblieben. Das passiert jedem, nochmal!`,hint:'Tipp: Heb dir Trümpfe für das Ende auf, wenn der Stapel leer ist.'});
   }
 
   const WHY={none:'Du kannst nicht abwehren. Nimm auf.',saveTrump:'Dafür müsstest du einen starken Trumpf opfern. So früh im Spiel ist Aufnehmen oft besser.',full:'Es geht keine Karte mehr. Tipp auf „Fertig“.',nothing:'Du hast nichts zum Nachlegen. Tipp auf „Fertig“.',keep:'Deine passenden Karten sind zu wertvoll. Heb sie auf und tipp auf „Fertig“.'};
   function showTip(){
     const m=Durak.advise(g), c=m.card&&cardTxt(m.card);
     const txt=!c?WHY[m.why]:{mustTrump:`Nimm ${c}. Das ist die kleinste Karte, die reicht. Ohne Trumpf geht es nicht.`,cheapest:`Nimm ${c}. Das ist die kleinste Karte, die reicht.`,onlyTrump:`Du hast nur Trümpfe. Nimm den kleinsten: ${c}.`,
-      schieb:`Schieb mit ${c} weiter. Dann muss sich ${viele()?NAME[Durak.nach(g,0)]:'der Computer'} darum kümmern.`,
-      lowest:`Greif mit ${c} an. Das ist deine schwächste Karte.`,giveMore:`Leg ${c} dazu. So wirst du eine Karte los und ${viele()?NAME[g.def]:'der Computer'} bekommt eine mehr.`,pressure:`Leg ${c} nach. Du wirst eine Karte los und machst Druck.`}[m.why];
+      schieb:`Schieb mit ${c} weiter. Dann muss sich ${viele()?nm(Durak.nach(g,0)):'der Computer'} darum kümmern.`,
+      lowest:`Greif mit ${c} an. Das ist deine schwächste Karte.`,giveMore:`Leg ${c} dazu. So wirst du eine Karte los und ${viele()?nm(g.def):'der Computer'} bekommt eine mehr.`,pressure:`Leg ${c} nach. Du wirst eine Karte los und machst Druck.`}[m.why];
     tip={txt,card:m.card};draw();
   }
   // Tipp auf eine Karte, die nicht geht: erklären, warum
@@ -369,12 +373,27 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(a==='tip')showTip();
     else if(a==='take'&&g.phase==='defend'||a==='done'&&Durak.canDone(g))move({act:a});
   };
-  if(g){note='Weiter geht’s, wo du aufgehört hast.';draw(true);step(1000)}else start();
+  if(K?.frisch){note=erster();draw(true);step(1400)}
+  else if(g){note='Weiter geht’s, wo du aufgehört hast.';draw(true);step(1000)}else start();
   addEventListener('resize',messen);
   return ()=>{alive=false;clearTimeout(timer);main.onclick=null;removeEventListener('resize',messen)};
 }
 
+/* ---------- Online mit Freunden (online-runde.js) ---------- */
+const JN=[['nein','Nein'],['ja','Ja']];
+const runde=onlineRunde({id:'durak',D,plaetze:[2,3,4],zaehlt:'So oft Durak',game,figuren:[{name:'Leni',zeichen:'L'},...[1,2,3].map(p=>({name:NAME[p],zeichen:NAME[p][0]}))],
+  einst:[{k:'wer',text:'Wer darf nachlegen?',werte:[['alle','Alle'],['nachbarn','Nur Nachbarn']],std:'alle'},{k:'schieben',text:'Schieben erlaubt',werte:JN,std:'nein'},{k:'erst5',text:'Erste Runde nur 5 Angriffe',werte:JN,std:'nein'}],
+  neu:(e,n)=>Durak.create({n,wer:e.wer,schieben:e.schieben==='ja',erst5:e.erst5==='ja'}),
+  dran:Durak.turn,auto:g=>!g.over&&g.phase==='ende',weiter:Durak.raeum,
+  zug:(g,m)=>['play','schieb','take','done'].includes(m.act)&&Durak.apply(g,m),
+  code:m=>m.card?m.act+' '+m.card:m.act,lies:t=>{const [act,card]=t.split(' ');return {act,card}},
+  bot:(g,p,e)=>denken('Durak','computer',g,e.stufe),
+  drehen(g,k,n){
+    const s=p=>onlineRunde.sitz(p,k,n);
+    return {...g,hands:onlineRunde.rolle(g.hands,k),known:onlineRunde.rolle(g.known,k),attacker:s(g.attacker),def:s(g.def),dran:s(g.dran),loser:s(g.loser),fertig:g.fertig.map(s),table:g.table.map(t=>({...t,ap:s(t.ap)})),zog:g.zog?.map(([p,x])=>[s(p),x])};
+  }});
+
 addGame({id:'durak',...course({id:'durak',name:'Durak',D,lessons:LESSONS,get hero(){return card('S11')+card('H14')+card('D7')},intro:'Das beliebte russische Kartenspiel. Du lernst es Schritt für Schritt, in kurzen Lektionen.',
-    score:()=>`${D.safe}-mal nicht der Durak`,rules,game,zusatz:()=>regelLink()+blattZeile(),seiten:{regeln:regelSeite},view:s=>s.kreis?kreis(s.kreis):'',begonnen:g=>g.table.length>0||g.out>0||g.deck.length<36-6*g.hands.length,
+    score:()=>`${D.safe}-mal nicht der Durak`,rules,game,zusatz:()=>runde.zeile()+regelLink()+blattZeile(),seiten:{regeln:regelSeite,online:runde.seite},view:s=>s.kreis?kreis(s.kreis):'',begonnen:g=>g.table.length>0||g.out>0||g.deck.length<36-6*g.hands.length,
     stufen:{leicht:'Macht immer wieder Fehler. Gut für die ersten Partien.',mittel:'Spielt vernünftig und passt auf seine Trümpfe auf.',schwer:'Merkt sich jede Karte und rechnet voraus.'},fair:'Fair gespielt: Der Computer schaut nie in deine Karten.',whyNot:(c,s)=>whyNotBeat(c,s.attack,s.trump)})});
 }

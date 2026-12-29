@@ -4,7 +4,7 @@
    Ein Gebot „a, z“ heißt: Unter allen Bechern zusammen zeigen mindestens a Würfel die Zahl z.
    Platz 0 = du. Der Computer bekommt nie g, sondern nur sicht(g,p): ohne die Würfel der anderen. */
 const Liars=(()=>{
-const WUERFEL=5, WER={2:[0,2],3:[0,1,2],4:[0,1,2,3]};                        // Figuren: 0 Du, 1 Brack, 2 Marisol, 3 Pepe
+const WUERFEL=5, WER={2:[0,2],3:[0,1,2],4:[0,1,2,3]};                        // Figuren: 0 Du, 1 Brack, 2 Marisol, 3 Pepe, 4 Juna (nur online)
 let zufall=Math.random;
 const saat=s=>{zufall=s==null?Math.random:folge(s)};                         // fester Zufall für Tests
 const folge=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
@@ -54,7 +54,7 @@ function luegner(g){
   return true;
 }
 /* Verlierer gibt einen Würfel ab, danach wird neu gewürfelt. Bist du (Platz 0) raus, ist sofort Schluss:
-   sieger bleibt dann null, wenn noch mehrere andere übrig sind. „durch“ = trotzdem zu Ende spielen (nur für Tests) */
+   sieger bleibt dann null, wenn noch mehrere andere übrig sind. „durch“ = trotzdem zu Ende spielen (online und für Tests) */
 function weiter(g,r=Math.random,durch=false){
   if(g.phase!=='auf')return false;
   const p=g.erg.verliert;g.w[p].pop();
@@ -93,7 +93,8 @@ const FIG=[
   {bluff:1,ruf:0,hoch:.1,echt:.75},                                         // Du
   {bluff:.35,ruf:.03,hoch:0,echt:.8},                                       // Brack: vorsichtig, sagt meist die Wahrheit
   {bluff:2,ruf:.01,hoch:.35,echt:.65},                                      // Marisol: blufft gern, treibt hoch
-  {bluff:.8,ruf:-.08,hoch:.1,echt:.75}];                                    // Pepe: glaubt den anderen, ruft selten
+  {bluff:.8,ruf:-.08,hoch:.1,echt:.75},                                     // Pepe: glaubt den anderen, ruft selten
+  {bluff:1,ruf:0,hoch:.1,echt:.75}];                                        // Juna: ausgeglichen, genau wie „Du“
 const JA=z=>z*z*z;
 /* Zieht K mögliche Hände für Platz q und gewichtet sie: Passt die Hand zu dem, was q in dieser Runde geboten hat?
    Rückgabe: Liste von Händen (je 7 Zahlen, [z] = so viele Würfel passen auf z), gute Hände kommen öfter vor */

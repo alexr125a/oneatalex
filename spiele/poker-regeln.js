@@ -6,8 +6,8 @@
 const Poker=(()=>{
 const EINHEIT=5;                                                            // kleinster Chip: alle Beträge sind durch 5 teilbar
 const BLINDS=[10,15,25,50,75,100,150,200,300,500,750,1000,1500,2500,4000,6000,10000];   // Small Blind je Stufe, Big Blind = doppelt
-let zufall=Math.random;
-const saat=s=>{zufall=s==null?Math.random:()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}};   // fester Zufall für Tests
+let zufall=()=>Math.random();                                               // jedes Mal frisch nachsehen: online ist Math.random beim Mischen auf allen Handys gleich
+const saat=s=>{zufall=s==null?()=>Math.random():()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}};   // fester Zufall für Tests
 const klemm=(x,a,b)=>x<a?a:x>b?b:x;
 
 /* ---------- Karten als Bits ----------
@@ -74,11 +74,13 @@ function handName(s){
 
 /* ---------- Ablauf ---------- */
 // o: {n: Spieler mit dir (2 bis 6), frei: freies Spiel, tempo: Hände bis zur nächsten Blind-Stufe, start: Chips}
+// Nur online: netz: true, w = erster Geber, max = so viele Hände dauert ein freies Spiel. Dann sitzt auf jedem Platz immer dieselbe Figur (typ 0 = der Fuchs, spielt ausgeglichen)
 function create(o){
   const n=klemm(o.n|0,2,6), start=o.start||(o.frei?2000:1000);
   const typen=[1,2,3,4,5].map(t=>[zufall(),t]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]).slice(0,n-1);
   const g={v:1,n,frei:!!o.frei,tempo:o.tempo||8,start,typ:[0,...typen],stacks:Array(n).fill(start),geladen:Array(n).fill(start),raus:Array(n).fill(false),platz:Array(n).fill(0),
     btn:Math.floor(zufall()*n),bbP:-1,hand:0,stufe:0,st:Array.from({length:n},()=>({h:0,v:0,r:0,a:0,c:0,f:0})),verlauf:[start],vorher:null,phase:'ende',erg:null};
+  if(o.netz)Object.assign(g,{netz:true,max:o.max||0,typ:[0,1,2,3,4,5].slice(0,n),btn:(o.w+n-1)%n,verlauf:null});
   naechste(g);
   return g;
 }
@@ -88,7 +90,7 @@ const kleinerBlind=g=>BLINDS[Math.min(g.stufe,BLINDS.length-1)];
 // Neue Hand austeilen
 function naechste(g){
   if(g.phase!=='ende')return false;
-  if(g.frei)for(let p=1;p<g.n;p++)if(g.stacks[p]<g.start/10){g.geladen[p]+=g.start-g.stacks[p];g.stacks[p]=g.start}      // Computer laden selbst nach
+  if(g.frei)for(let p=g.netz?0:1;p<g.n;p++)if(g.stacks[p]<g.start/10){g.geladen[p]+=g.start-g.stacks[p];g.stacks[p]=g.start}      // Computer laden selbst nach (online alle)
   const da=[];for(let p=0;p<g.n;p++){g.raus[p]=g.stacks[p]<=0;if(!g.raus[p])da.push(p)}
   if(da.length<2)return false;
   if(g.hand)g.vorher=rueckschau(g);
@@ -198,15 +200,31 @@ function abrechnen(g){
   // Ausgeschieden: Wer mit mehr Chips in die Hand ging, bekommt den besseren Platz
   const tot=g.stacks.flatMap((s,p)=>!g.raus[p]&&s<=0?[p]:[]), noch=g.stacks.filter(s=>s>0).length;
   tot.forEach(p=>g.platz[p]=noch+1+tot.filter(q=>g.vor[q]>g.vor[p]).length);
-  g.verlauf.push(g.stacks[0]-g.geladen[0]+g.start);if(g.verlauf.length>240)g.verlauf=g.verlauf.filter((x,i,a)=>i%2===0||i===a.length-1);
+  if(!g.netz)g.verlauf.push(g.stacks[0]-g.geladen[0]+g.start);if(g.verlauf?.length>240)g.verlauf=g.verlauf.filter((x,i,a)=>i%2===0||i===a.length-1);
   g.turn=-1;g.phase='ende';
 }
 // Turnier entschieden? 1 = gewonnen, -1 = verloren, 0 = geht weiter
 const stand=g=>g.frei||g.phase!=='ende'?0:g.stacks[0]<=0?-1:g.stacks.every((s,p)=>!p||s<=0)?1:0;
 // Nachladen im freien Spiel (nur zwischen zwei Händen)
 function laden(g){if(!g.frei||g.phase!=='ende'||g.stacks[0]>=g.start)return false;g.geladen[0]+=g.start-g.stacks[0];g.stacks[0]=g.start;return true}
-// Eine fertige Hand zum Nachlesen: nur, was am Tisch wirklich zu sehen war (und deine eigenen Karten)
-const rueckschau=g=>({hand:g.hand,btn:g.btn,sb:g.sb,bb:g.bb,board:g.board.slice(),log:g.log.map(({p,s,act,z,to,all})=>({p,s,act,z,to,all})),hands:g.hands.map((h,p)=>!p||g.erg.auf&&!g.fold[p]?h.slice():null),gewinn:g.erg.gewinn.slice(),wert:g.erg.wert.slice(),gesamt:g.gesamt,zurueck:g.zurueck});
+// Eine fertige Hand zum Nachlesen: nur, was am Tisch wirklich zu sehen war (und deine eigenen Karten). Online stehen alle Karten da, zu = verdeckt geblieben, nie zeigen
+const rueckschau=g=>({hand:g.hand,btn:g.btn,sb:g.sb,bb:g.bb,board:g.board.slice(),log:g.log.map(({p,s,act,z,to,all})=>({p,s,act,z,to,all})),hands:g.hands.map((h,p)=>!p||g.netz||g.erg.auf&&!g.fold[p]?h.slice():null),...(g.netz&&{zu:g.fold.map(f=>f||!g.erg.auf)}),gewinn:g.erg.gewinn.slice(),wert:g.erg.wert.slice(),gesamt:g.gesamt,zurueck:g.zurueck});
+/* ---------- Online mit Freunden (online-runde.js) ---------- */
+// Ist die ganze Partie entschieden? Turnier: nur einer hat noch Chips. Freies Spiel: alle Hände sind gespielt
+const vorbei=g=>g.phase==='ende'&&(g.frei?g.hand>=g.max:g.stacks.filter(s=>s>0).length<2);
+// Rangliste am Ende: [{p, platz, d: Gewinn oder Verlust}, …]
+function rangliste(g){
+  const d=g.stacks.map((s,p)=>s-g.geladen[p]);
+  return d.map((x,p)=>({p,platz:g.frei?1+d.filter(y=>y>x).length:g.platz[p]||1,d:x})).sort((a,b)=>a.platz-b.platz||a.p-b.p);
+}
+// Derselbe Stand aus Sicht von Platz k (k wird 0). Alles mit Platznummern muss hier mitgedreht werden
+function drehen(g,k,n){
+  const r=l=>[...l.slice(k),...l.slice(0,k)], s=p=>p<0?p:(p-k+n)%n, viele=l=>l.map(s).sort((a,b)=>a-b), wer=x=>x&&{...x,p:s(x.p)}, dreh=(x,listen,plaetze)=>{const y={...x};for(const f of listen)y[f]=r(x[f]);for(const f of plaetze)y[f]=s(x[f]);return y};
+  const h=x=>({...dreh(x,[],['btn']),log:x.log.map(wer),zurueck:wer(x.zurueck)});
+  return {...h(dreh(g,['typ','stacks','geladen','raus','platz','st','vor','hands','bets','total','fold','sah'],['bbP','sbP','turn'])),
+    erg:g.erg&&{...dreh(g.erg,['gewinn','wert'],[]),toepfe:g.erg.toepfe.map(t=>({...t,wer:viele(t.wer),sieger:viele(t.sieger)}))},
+    vorher:g.vorher&&h(dreh(g.vorher,['hands','zu','gewinn','wert'],[]))};
+}
 // Gespeicherter Stand (auch aus einer Datei): passt alles zusammen? Sonst lieber neu anfangen
 function pruef(g){
   try{
@@ -514,5 +532,5 @@ function zuEnde(g,stufe,bluff){
   }
   return g;
 }
-return {computer,rat,meinung,chance,zuEnde,rang,RANG,ZEICHEN,EINHEIT,BLINDS,ARTEN,EINZ,MEHR,create,naechste,apply,weiter,legal,topf,toepfe,stand,laden,pruef,sicht,rueckschau,wert,bits,bewerten,beste5,artVon,handName,nr,karte,saat};
+return {computer,rat,meinung,chance,zuEnde,rang,RANG,ZEICHEN,EINHEIT,BLINDS,ARTEN,EINZ,MEHR,create,naechste,apply,weiter,legal,topf,toepfe,stand,laden,vorbei,rangliste,drehen,pruef,sicht,rueckschau,wert,bits,bewerten,beste5,artVon,handName,nr,karte,saat};
 })();

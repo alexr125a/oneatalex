@@ -2,7 +2,8 @@
    Karten wie beim Schafkopf: Farbe (e Eichel · g Gras · h Herz · s Schellen) + Wert (A Sau · K König · O Ober · U Unter · Z Zehn · 9 8 7).
    Spieler 0 = du, danach im Uhrzeigersinn 1 (links), 2 (gegenüber, dein Partner), 3 (rechts).
    Mannschaften: 0 = Spieler 0 und 2, 1 = Spieler 1 und 3.
-   Eine Partie geht bis 11 Punkte und besteht aus vielen kurzen Runden mit je 5 Karten. */
+   Eine Partie geht bis 11 Punkte und besteht aus vielen kurzen Runden mit je 5 Karten.
+   Online (g.online ist nur dort gesetzt) heißt 0 am gemeinsamen Tisch nicht „du“, siehe drehen und das Ende von watten.js. */
 const Watten=(()=>{
   const SUITS='eghs', RANKS='AKOUZ987', ZIEL=11, STARK='789ZUOKA';          // STARK: von schwach nach stark. Achtung: Die Zehn steht hier unter dem Unter
   const DECK=[...SUITS].flatMap(s=>[...RANKS].map(r=>s+r));
@@ -40,21 +41,23 @@ const Watten=(()=>{
   const tight=(g,t)=>g.score[t]>=ZIEL-2;                                     // „gespannt“: eine normale Runde reicht schon zum Sieg
   const tense=g=>tight(g,0)!==tight(g,1)?(tight(g,0)?0:1):null;               // genau eine Mannschaft gespannt? Welche?
   function sayRank(g,r){if(g.phase!=='schlag'||!RANKS.includes(r))return false;g.schlag=r;g.turn=g.dealer;g.phase='trumpf';return true}
-  function saySuit(g,s){
+  // Online steht im Zug, wer antworten soll: an = so viele Plätze weiter. Gegen den Computer reicht {}, siehe answerer. null = nicht erlaubt
+  const wem=(g,t,an)=>{const p=(g.turn+an)%4;return !g.online?{}:team(p)===t?{p}:null};
+  function saySuit(g,s,an){
     if(g.phase!=='trumpf'||!SUITS.includes(s))return false;
+    const t=tense(g), wer=t===null?{}:wem(g,t,an);if(!wer)return false;
     g.trumpf=s;g.turn=g.lead;g.phase='play';
-    const t=tense(g);
     // Eine Seite gespannt: Die Runde zählt automatisch 3. Die gespannte Seite darf jetzt noch für 2 Punkte aussteigen
-    if(t!==null){g.stake=3;g.phase='gespannt';g.ask={team:t,to:3,lose:2}}
+    if(t!==null){g.stake=3;g.phase='gespannt';g.ask={team:t,to:3,lose:2,...wer}}
     return true;
   }
 
   /* ---------- Erhöhen, halten, aufgeben ---------- */
   // Erhöhen darf man, wenn man dran ist. Nie zweimal hintereinander dieselbe Mannschaft, und nie, wenn jemand gespannt ist
   const canRaise=(g,p=g.turn)=>g.phase==='play'&&p===g.turn&&g.raised!==team(p)&&!tight(g,0)&&!tight(g,1);
-  function raise(g){
-    if(!canRaise(g))return false;
-    g.ask={team:other(team(g.turn)),by:g.turn,to:g.stake+1,lose:g.stake};g.phase='ask';return true;
+  function raise(g,an){
+    const t=other(team(g.turn)), wer=canRaise(g)&&wem(g,t,an);if(!wer)return false;
+    g.ask={team:t,by:g.turn,to:g.stake+1,lose:g.stake,...wer};g.phase='ask';return true;
   }
   function answer(g,hold){
     if(g.phase!=='ask'&&g.phase!=='gespannt')return false;
@@ -64,7 +67,7 @@ const Watten=(()=>{
     g.phase='play';return true;
   }
   // Wer antwortet auf eine Erhöhung? Bei deiner Mannschaft immer du, sonst der Nächste nach dem, der erhöht hat
-  const answerer=g=>g.ask.team===0?0:g.phase==='ask'?(g.ask.by+1)%4:team(g.lead)===1?g.lead:g.dealer;
+  const answerer=g=>'p' in g.ask?g.ask.p:g.ask.team===0?0:g.phase==='ask'?(g.ask.by+1)%4:team(g.lead)===1?g.lead:g.dealer;
   function score(g,t,n,fold){
     g.score[t]+=n;g.res={t,n,fold};g.verlauf.push([t,n]);g.phase=g.score[t]>=ZIEL?'end':'rund';
   }
@@ -253,8 +256,17 @@ const Watten=(()=>{
     const r=think(g,p,l,ms,rounds);                                         // im Kopf läuft es immer etwas zu gut, deshalb die Chance vor dem Erhöhen dämpfen (hoch 1,5)
     return wantRaise(g,p,r.p**1.5,.66)?{raise:true}:{card:r.best};
   }
-  // Einen Computer-Zug ausführen
-  const act=(g,a)=>a.rank?sayRank(g,a.rank):a.suit?saySuit(g,a.suit):'hold' in a?answer(g,a.hold):a.raise?raise(g):play(g,a.card);
+  // Einen Zug ausführen
+  const act=(g,a)=>a.rank?sayRank(g,a.rank):a.suit?saySuit(g,a.suit,a.an):'hold' in a?answer(g,a.hold):a.raise?raise(g,a.an):play(g,a.card);
+
+  /* ---------- Online: derselbe Stand, aber du auf Platz 0 ----------
+     k = Platz, der nach vorne soll. Dreht sich der Tisch um eine ungerade Zahl, tauschen auch die Mannschaften 0 und 1 */
+  function drehen(g,k){
+    const s=p=>p==null?p:(p-k+4)%4, t=x=>x==null?x:(x+k)%2, rolle=l=>[...l.slice(k),...l.slice(0,k)], paar=l=>[l[t(0)],l[t(1)]];
+    return {...g,dealer:s(g.dealer),lead:s(g.lead),turn:s(g.turn),hands:rolle(g.hands),gelegt:rolle(g.gelegt),leer:rolle(g.leer),
+      trick:g.trick.map(x=>({...x,p:s(x.p)})),score:paar(g.score),won:paar(g.won),raised:t(g.raised),verlauf:g.verlauf.map(([x,n])=>[t(x),n]),
+      ask:g.ask&&{...g.ask,team:t(g.ask.team),...'by' in g.ask&&{by:s(g.ask.by)},...'p' in g.ask&&{p:s(g.ask.p)}},res:g.res&&{...g.res,t:t(g.res.t)}};
+  }
   return {SUITS,RANKS,ZIEL,DECK,KRIT,isKrit,team,power,strong,beats,winner,haupt,blinde,create,nextRound,tight,tense,sayRank,saySuit,canRaise,raise,answer,answerer,forced,legal,play,collect,
-    pickSchlag,pickTrumpf,advise,chance,features,risk,V,wantRaise,wantHold,think,computer,act};
+    pickSchlag,pickTrumpf,advise,chance,features,risk,V,wantRaise,wantHold,think,computer,act,drehen};
 })();

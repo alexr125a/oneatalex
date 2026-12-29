@@ -114,15 +114,17 @@ function rules(){
 // Alle Kartenbilder einmal vorladen, damit beim Austeilen nichts nachlädt
 const bilder=[];
 const ladeBilder=()=>{if(!einfach()&&!bilder.length)for(const c of K.DECK){const i=new Image();i.src=`karten/${c}.svg`;bilder.push(i)}};
+// Wer muss gerade etwas entscheiden? (−1 = niemand, der Stich oder die Runde ist fertig)
+const amZug=g=>g.phase==='ask'||g.phase==='gespannt'?K.answerer(g):g.phase==='trick'||g.phase==='rund'||g.phase==='end'?-1:g.turn;
 function game(P){                                     // P: siehe Kopf von lernen.js
   ladeBilder();
+  const N=P.netz, nm=p=>N?N.name(p):NAME[p], bildZu=p=>N?N.zeichen(p):NAME[p][0];   // N = Online-Runde (online-runde.js), dann sitzen dort Freunde
   let g=P.game, timer=null, alive=true, tip=null, note='', busy=false, lastHead='';
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
-  // Wer muss gerade etwas entscheiden? (−1 = niemand, der Stich oder die Runde ist fertig)
-  const actor=()=>g.phase==='ask'||g.phase==='gespannt'?K.answerer(g):g.phase==='trick'||g.phase==='rund'||g.phase==='end'?-1:g.turn;
+  const actor=()=>amZug(g);
   const mine=()=>!busy&&actor()===0;
   const sorted=h=>[...h].sort((a,b)=>K.power(g,b)-K.power(g,a)||K.SUITS.indexOf(a[0])-K.SUITS.indexOf(b[0]));
-  const wer=p=>p?NAME[p]:'Du', sagtName=(p,a,b)=>p?`${NAME[p]} ${a}`:`Du ${b}`;
+  const sagtName=(p,a,b)=>p?`${nm(p)} ${a}`:`Du ${b}`;
 
   function start(){
     clearTimeout(timer);
@@ -131,7 +133,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   }
   function neu(){
     tip=null;busy=false;lastHead='';
-    note=`${sagtName(g.dealer,'hat','hast')} gegeben, ${g.lead?`${NAME[g.lead]} ist`:'du bist'} Vorhand.`;
+    note=`${sagtName(g.dealer,'hat','hast')} gegeben, ${g.lead?`${nm(g.lead)} ist`:'du bist'} Vorhand.`;
     draw(true);step(900);
   }
 
@@ -153,38 +155,40 @@ function game(P){                                     // P: siehe Kopf von lerne
     const p=g.turn, hilfe=P.help?rat:()=>({txt:''});
     if(g.phase==='rund'){
       const r=g.res, wir=r.t===0;
-      return [wir?`Runde gewonnen! +${r.n}`:`Runde verloren. +${r.n} für die Gegner`,`${r.fold?`${wir?'Die Gegner haben':'Ihr habt'} aufgegeben.`:`${wir?'Ihr habt':'Die Gegner haben'} 3 Stiche geholt.`} Es steht ${g.score[0]} zu ${g.score[1]}.`];
+      return [!wir?'Runde verloren':N?'Runde gewonnen!':`Runde gewonnen! +${r.n}`,`${r.fold?`${wir?'Die Gegner haben':'Ihr habt'} aufgegeben.`:`${wir?'Ihr habt':'Die Gegner haben'} 3 Stiche geholt.`} Es steht ${g.score[0]} zu ${g.score[1]}.`];
     }
-    if(g.phase==='schlag')return p?[`${NAME[p]} überlegt …`,'Die Vorhand nennt den Schlag, also einen Wert.']:['Dein Schlag?',hilfe().txt];
-    if(g.phase==='trumpf')return p?[`${NAME[p]} überlegt …`,'Der Geber nennt jetzt den Trumpf, also eine Farbe.']:['Dein Trumpf?',hilfe().txt];
+    if(g.phase==='schlag')return p?[`${nm(p)} überlegt …`,'Die Vorhand nennt den Schlag, also einen Wert.']:['Dein Schlag?',hilfe().txt];
+    if(g.phase==='trumpf')return p?[`${nm(p)} überlegt …`,'Der Geber nennt jetzt den Trumpf, also eine Farbe.']:['Dein Trumpf?',hilfe().txt];
+    const q=g.ask?K.answerer(g):0;                                      // online kann auch dein Partner für euch antworten
     if(g.phase==='gespannt'){
       if(g.ask.team)return ['Die Gegner sind gespannt',`Sie überlegen, ob sie für 2 Punkte aussteigen. Sonst zählt die Runde 3.`];
+      if(q)return ['Ihr seid gespannt!',`${nm(q)} entscheidet: um 3 Punkte mitspielen oder für 2 aussteigen.`];
       return ['Ihr seid gespannt!',`Die Runde zählt 3. Steigst du jetzt aus, bekommen die Gegner nur 2. ${hilfe().txt}`];
     }
     if(g.phase==='ask'){
-      if(g.ask.team)return [`${NAME[K.answerer(g)]} überlegt …`,`Halten die Gegner, zählt die Runde ${g.ask.to}. Geben sie auf, bekommt ihr ${punkte(g.ask.lose)}.`];
-      return [`${NAME[g.ask.by]} erhöht auf ${g.ask.to}!`,`Gibst du auf, bekommen die Gegner ${punkte(g.ask.lose)}. ${hilfe().txt}`];
+      if(g.ask.team)return [`${nm(q)} überlegt …`,N?`Halten: Die Runde zählt ${g.ask.to}. Aufgeben: ${punkte(g.ask.lose)} für euch.`:`Halten die Gegner, zählt die Runde ${g.ask.to}. Geben sie auf, bekommt ihr ${punkte(g.ask.lose)}.`];
+      return [`${nm(g.ask.by)} erhöht auf ${g.ask.to}!`,q?`${nm(q)} entscheidet für euch. Aufgeben kostet ${punkte(g.ask.lose)}.`:`Gibst du auf, bekommen die Gegner ${punkte(g.ask.lose)}. ${hilfe().txt}`];
     }
     if(g.phase==='trick'){
       const w=K.winner(g,g.trick), r=rang(g,w.c), gleich=r&&r[0]===5&&g.trick.filter(x=>x.c!==w.c&&rang(g,x.c)?.[0]===5).length;
       const why=!r?'die höchste Karte der ersten Farbe':r[0]==='★'?'der höchste Trumpf':gleich?'der erste Blinde gewinnt':r[0]===5?'ein Blinder':`der ${r[1]}`;
-      return [w.p?`${NAME[w.p]} gewinnt den Stich`:'Dein Stich!',`${cardTxt(w.c)}: ${why}.${w.p===2?' Der zählt auch für dich!':''}`];
+      return [w.p?`${nm(w.p)} gewinnt den Stich`:'Dein Stich!',`${cardTxt(w.c)}: ${why}.${w.p===2?N?' Zählt für euch!':' Der zählt auch für dich!':''}`];
     }
-    if(p)return [`${NAME[p]} ist dran`,g.trick.length?'Schau, was dazugelegt wird.':`${NAME[p]} spielt aus.`];
+    if(p)return [`${nm(p)} ist dran`,g.trick.length?'Schau, was dazugelegt wird.':`${nm(p)} spielt aus.`];
     if(K.forced(g)){
       const l=K.legal(g), muss=l.every(c=>c[0]===g.trumpf||K.isKrit(c));
       return ['Trumpf oder Kritisch!',muss?`Der Hauptschlag liegt. Du musst ${suitTxt(g.trumpf)} oder einen Kritischen legen.`:'Der Hauptschlag liegt. Du hast weder Trumpf noch einen Kritischen, also leg irgendetwas.'];
     }
     if(!g.trick.length)return ['Du spielst aus',g.tricks===0&&g.hands[0].includes(K.haupt(g))?'Du hast den Hauptschlag. Spielst du ihn gleich aus, müssen alle Trumpf zugeben!':'Du darfst jede Karte legen.'];
     const w=K.winner(g,g.trick), r=rang(g,w.c);
-    return ['Du bist dran',`${w.p===2?'Dein Partner':NAME[w.p]} liegt mit ${cardTxt(w.c)}${r?` (${r[1]})`:''} vorne.`];
+    return ['Du bist dran',`${w.p===2&&!N?'Dein Partner':nm(w.p)} liegt mit ${cardTxt(w.c)}${r?` (${r[1]})`:''} vorne.`];
   }
 
   /* ---------- Zeichnen ---------- */
   function seat(p){
     const on=actor()===p, a=g.ask;
     const says=g.phase==='trumpf'&&g.lead===p?`${WERT[g.schlag]}!`:g.phase==='ask'&&a.by===p?`Ich erhöhe: ${a.to}!`:'';
-    return `<div class="seat s${p} ${on?'on':''}">${robo(on&&!busy,false,COLOR[p],NAME[p][0])}<span class="nm">${NAME[p]}</span>${p===2?'<b class="role">Partner</b>':''}${says?`<b class="says">${says}</b>`:''}</div>`;
+    return `<div class="seat s${p} ${on?'on':''}">${robo(on&&!busy,false,COLOR[p],bildZu(p))}<span class="nm ${nm(p).length>8?'lang':''}">${nm(p)}</span>${p===2?'<b class="role">Partner</b>':''}${says?`<b class="says">${says}</b>`:''}</div>`;
   }
   const dots=(t,name)=>`<div class="wt-st ${t?'r':'l'}" role="img" aria-label="${name}: ${g.won[t]} von 3 Stichen"><small>${name}</small><span>${[0,1,2].map(i=>`<i class="${i<g.won[t]?'an':''}"></i>`).join('')}</span></div>`;
   function acts(my){
@@ -234,12 +238,13 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Einen Zug ausführen, egal ob von dir oder vom Computer: {rank} · {suit} · {hold} · {raise} · {card}
   function zug(a){
     const p=actor(), phase=g.phase;
-    if(p<0||!K.act(g,a))return;
+    if(p<0)return;
+    if(N){const neu=N.tu(p?a:antwort(g,0,a,N.mensch));if(!neu)return;g=neu}else if(!K.act(g,a))return;
     tip=null;note='';
     if(a.rank)note=`${sagtName(p,'nennt','nennst')} den Schlag: <b>${WERT[a.rank]}</b>.`;
     else if(a.suit)note=`${sagtName(p,'nennt','nennst')} den Trumpf: ${suitTxt(a.suit)}.`;
     else if(a.hold)note=phase==='ask'?`${sagtName(p,'hält','hältst')}. Die Runde zählt jetzt ${g.stake}.`:`${sagtName(p,'spielt','spielst')} mit. Die Runde zählt 3.`;
-    else if(a.card&&p)note=`${NAME[p]}: ${cardTxt(a.card)}`;
+    else if(a.card&&p)note=`${nm(p)}: ${cardTxt(a.card)}`;
     if(a.card&&g.trick.length===1&&K.forced(g))note=`${sagtName(p,'ruft','rufst')}: <b>Trumpf oder Kritisch!</b>`;
     if(g.phase==='end')return finish();
     save();draw();
@@ -274,7 +279,8 @@ function game(P){                                     // P: siehe Kopf von lerne
     const w=K.winner(g,g.trick).p;
     skSammeln(tisch(),platz(w));
     later(()=>{
-      K.collect(g);busy=false;note=`${sagtName(w,'hat','hast')} den Stich geholt.`;
+      if(N)g=N.weiter();else K.collect(g);
+      busy=false;note=`${sagtName(w,'hat','hast')} den Stich geholt.`;
       if(g.phase==='end')return finish();
       if(g.phase==='rund')note='';
       save();draw();
@@ -286,19 +292,26 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Wer ist dran? Computer warten kurz, damit man mitkommt
   function step(extra=0){
     if(actor()>0){
-      const bei=g, z=denken('Watten','computer',g,P.level);                  // rechnet schon während der Pause
+      const bei=g, z=N?N.zugVon():denken('Watten','computer',g,P.level);                  // rechnet schon während der Pause
       later(async()=>{const m=await z;if(alive&&g===bei)zug(m)},1150+extra);
     }
     else if(g.phase==='trick'&&!P.help)later(next,2200);              // ohne Coach geht es von allein weiter
+    else if(N&&g.phase==='rund')later(naechsteRunde,8000);              // online tippt jeder für sich weiter, damit hält niemand die anderen auf
+  }
+
+  function naechsteRunde(){
+    if(N)g=N.weiter();else if(!K.nextRound(g))return;
+    save();neu();
   }
 
   function finish(){
     const [a,b]=g.score, won=a>b, r=g.res;
     zaehle(P,won?1:-1);lastHead='';
-    endScreen('watten',{win:won,pics:karlo(won?'cheer':'sad')+robo(false,false,COLOR[won?2:1],NAME[won?2:1][0]),
+    const seite=N?x=>N.ende({...x,punkte:won?[0,2]:[1,3]}):x=>endScreen('watten',x,P);
+    seite({win:won,pics:karlo(won?'cheer':'sad')+robo(false,false,COLOR[won?2:1],bildZu(won?2:1)),
       title:won?'Gewonnen!':'Diesmal leider nicht',
-      text:`${won?'Du und Resi gewinnt':'Sepp und Vroni gewinnen'}<br><b>${Math.max(a,b)} zu ${Math.min(a,b)}</b> nach ${g.runde} Runden.${r.fold?`<br>In der letzten Runde ${r.t?'habt ihr':'haben die Gegner'} aufgegeben.`:''}`,extra:tafel(g.score,`Runden <b>${g.runde}</b>`),
-      hint:won?'':'Watten hat viel mit Glück zu tun. Nenne einen Schlag, den du doppelt hast, und spar dir starke Karten, wenn Resi schon vorne liegt.'},P);
+      text:`${won?`Du und ${nm(2)} gewinnt`:`${nm(1)} und ${nm(3)} gewinnen`}<br><b>${Math.max(a,b)} zu ${Math.min(a,b)}</b> nach ${g.runde} Runden.${r.fold?`<br>In der letzten Runde ${r.t?'habt ihr':'haben die Gegner'} aufgegeben.`:''}`,extra:tafel(g.score,`Runden <b>${g.runde}</b>`),
+      hint:won?'':'Watten hat viel mit Glück zu tun. Nenne einen Schlag, den du doppelt hast, und spar dir starke Karten, wenn Resi schon vorne liegt.'});
   }
 
   const WHY={only:c=>`Du hast keine Wahl: Nur ${c} ist erlaubt.`,last:c=>`Das ist deine letzte Karte: ${c}.`,haupt:c=>`Spiel ${c}, deinen Hauptschlag! Alle müssen Trumpf oder einen Kritischen zugeben.`,
@@ -334,7 +347,7 @@ function game(P){                                     // P: siehe Kopf von lerne
         bind(){$('oCards').value=einfach()?'einfach':'bild';$('oCards').onchange=e=>{setBild(e.target.value);ladeBilder();redraw()}}});
     }
     if(a==='next')return next();
-    if(a==='runde'){if(K.nextRound(g)){save();neu()}return}
+    if(a==='runde')return naechsteRunde();
     if(a==='lay'){const el=main.querySelector('.hand .raus');if(el&&darf(el.dataset.card))zug({card:el.dataset.card});return}
     if(c){
       const my=mine()&&g.phase==='play', ok=darf(c.dataset.card);
@@ -355,11 +368,37 @@ function game(P){                                     // P: siehe Kopf von lerne
       tip={card:m.card,txt:WHY[m.why](cardTxt(m.card))+(mut?' Eure Chancen stehen gut: Du könntest vorher <b>erhöhen</b>.':'')};draw();
     }
   };
-  if(g){note='Weiter geht’s, wo du aufgehört hast.';draw(true);step(900)}else start();
+  if(N&&g.phase==='end')finish();
+  else if(N?.frisch)neu();
+  else if(g){note='Weiter geht’s, wo du aufgehört hast.';draw(true);step(900)}else start();
   return ()=>{alive=false;clearTimeout(timer);main.onclick=null};
 }
 
+/* ---------- Online mit Freunden (online-runde.js) ---------- */
+// Wer antwortet auf Erhöhen und bei „Gespannt“? Normal der Nächste. Ist das ein Computer und sein Partner ein Mensch, entscheidet der Mensch. an = so viele Plätze weiter
+function antwort(g,p,m,mensch){
+  const t=m.raise?1-K.team(p):m.suit?K.tense(g):null;if(t===null)return m;
+  const q=m.raise?(p+1)%4:K.team(g.lead)===t?g.lead:g.dealer, partner=(q+2)%4;
+  return {...m,an:((!mensch(q)&&mensch(partner)?partner:q)-p+4)%4};
+}
+const runde=onlineRunde({id:'watten',D,plaetze:[4],game,figuren:[{name:'Leni',zeichen:'L'},...[1,2,3].map(p=>({name:NAME[p],zeichen:NAME[p][0]}))],
+  platzText:i=>`Mannschaft ${K.team(i)+1}`,
+  neu:(e,n,w)=>Object.assign(K.create(w),{online:true}),
+  dran:amZug,auto:g=>g.phase==='trick'||g.phase==='rund',weiter:g=>g.phase==='trick'?K.collect(g):K.nextRound(g),
+  zug:K.act,
+  code:m=>m.rank?'r '+m.rank:m.suit?'s '+m.suit+(m.an===undefined?'':' '+m.an):m.raise?'e '+m.an:m.card?'k '+m.card:'h '+ +m.hold,
+  lies(t){                                                              // kommt vom anderen Handy: nur genau diese Formen gelten
+    if(!/^(r [AKOUZ987]|s [eghs]( [0-3])?|e [0-3]|h [01]|k [eghs][AKOUZ987])$/.test(t))return {};
+    const [a,x,y]=t.split(' ');
+    return a==='r'?{rank:x}:a==='s'?{suit:x,an:y&&+y}:a==='e'?{raise:true,an:+x}:a==='h'?{hold:x==='1'}:{card:x};
+  },
+  bot:(g,p,e)=>{
+    const da=q=>typeof D.online.raum?.n?.[q]==='string';
+    return denken('Watten','computer',{...g,hands:g.hands.map((h,q)=>q===p?h:h.map(()=>null))},e.stufe).then(m=>antwort(g,p,m,da));   // fremde Karten bekommt er nicht
+  },
+  drehen:K.drehen});
+
 addGame({id:'watten',...course({id:'watten',name:'Watten',D,lessons:LESSONS,trump:K.isKrit,view:s=>s.sagt?ansage(s.sagt):'',hero:card('s7')+card('hK')+card('e7'),intro:'Das schnelle Spiel aus dem Wirtshaus. In etwa 10 Minuten kannst du mitspielen.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,begonnen:g=>g.runde>1||g.gelegt.flat().length>0,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,zusatz:runde.zeile,seiten:{online:runde.seite},begonnen:g=>g.runde>1||g.gelegt.flat().length>0,
     stufen:{leicht:'Alle drei machen oft Fehler, auch deine Partnerin Resi.',mittel:'Alle drei spielen nach den üblichen Faustregeln.',schwer:'Alle drei merken sich jede Karte und rechnen voraus.'},fair:'Eine Partie geht bis 11 Punkte. Keiner schaut in fremde Karten, aber Glück gehört immer dazu.'})});
 }

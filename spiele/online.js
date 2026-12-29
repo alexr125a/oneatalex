@@ -6,17 +6,15 @@
         und niemand muss gleichzeitig online sein: Man kann die App schließen und später weiterspielen.
    Ein Raum sieht so aus (n = Namen, p = Partien 1, 2, …):
      {v:1, spiel:'dame', zeit, n:[Name 0, Name 1], p:{1:{w: Spieler mit Weiß, z:['c3-d4', …], e:{art:'auf'|'remis', von}, r:{von, bei}, m:[true, true]}}}
-     z = Züge · e = Ende durch Aufgeben oder Einigung · r = Unentschieden angeboten (gilt bis zum nächsten Zug) · m = möchte Revanche
+     z = Züge · e = Ende durch Aufgeben oder Einigung · r = Unentschieden angeboten, bei = nach wie vielen Zügen (gilt bis zum nächsten Zug; abgelehnt = -1 - bei) · m = möchte Revanche
    Was man schreiben darf, prüft Firebase mit firebase-regeln.json. Es gilt: Dazuschreiben ja, Ändern nein.
    Spieler 0 = hat den Raum geöffnet, 1 = ist beigetreten. „Seite“ heißt wie in zuzweit.js: 0 = Weiß, 1 = Schwarz. */
 
 // Adresse der Datenbank. Sie ist kein Geheimnis, geschützt wird über die Regeln. Leer = Online-Spiel ist ausgeblendet
 const ONLINE_DB='https://onemultiplayer-937e8-default-rtdb.europe-west1.firebasedatabase.app';
 
-/* onlineSpiel({id, D, start, steine, partie}) → {zeile, seite}. partie(k) ist dieselbe Funktion wie in zuzweit.js, dazu braucht sie
-     fremd(zug)         Zug des Freundes ausführen und zeigen (ruft k.gezogen), false = nicht erlaubt
-     nachspielen(züge)  gibt zurück, wie viele Züge gültig waren */
-const onlineSpiel=(()=>{
+/* ---------- Gemeinsames für beide Online-Bausteine (hier und online-runde.js) ---------- */
+const Online=(()=>{
   const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', LANG=6;                     // ohne I, O, 0 und 1, die verwechselt man leicht
   const neuerCode=()=>[...crypto.getRandomValues(new Uint8Array(LANG))].map(x=>ABC[x%ABC.length]).join('');
   const lesen=t=>[...String(t||'').toUpperCase()].filter(c=>ABC.includes(c)).join('').slice(0,LANG);
@@ -90,14 +88,9 @@ const onlineSpiel=(()=>{
       zu(){zu=true;clearInterval(uhr);leitung?.close();document.removeEventListener('visibilitychange',wecken);removeEventListener('online',wecken);removeEventListener('pageshow',wecken)}};
   }
 
-  /* ---------- Ein Spiel online spielbar machen ---------- */
-  return o=>{
-    /* Gespeichert in D.online: {name, code, ich: 0 | 1, raum: letzter bekannter Stand, offen: [[pfad, wert], …] noch nicht gesendet,
-       gez: bis zu welcher Partie der Spielstand zählt, st: [ich, Freund, unentschieden]} */
-    const F=o.D.online=Object.assign({name:'',code:null,ich:0,raum:null,offen:[],gez:0,st:[0,0,0]},o.D.online);
-    let anzeige=null;                                                       // Funktionen der offenen Seite: {raum, neu, stand}
-
-    // Ausgang: schickt alles aus F.offen der Reihe nach ab, bis es geklappt hat. Läuft weiter, auch wenn man die Seite schon verlassen hat
+  /* Ausgang: schickt alles aus F.offen ([[pfad, wert], …]) der Reihe nach ab, bis es geklappt hat. Läuft weiter, auch wenn man die Seite schon
+     verlassen hat. wer() → {raum, stand()} der offenen Seite oder null. Gibt senden() zurück */
+  function ausgang(F,wer){
     let sendet=false, wecker=null, fehl=0;
     async function senden(){
       clearTimeout(wecker);
@@ -109,14 +102,49 @@ const onlineSpiel=(()=>{
       if(F.code!==code)return senden();                                     // Raum wurde inzwischen gewechselt
       if(ok===null)wecker=setTimeout(senden,Math.min(1000*2**fehl,10000));
       else{
-        if(ok){F.raum=setze(F.raum,pfad,wert);anzeige?.raum?.setze(pfad,wert)}                              // sonst stand dort schon etwas (z. B. kam nur die Antwort nicht an): Es gilt, was in der Datenbank steht
-        F.offen.shift();save();if(!ok)anzeige?.raum?.nachfragen();
+        if(ok){F.raum=setze(F.raum,pfad,wert);wer()?.raum?.setze(pfad,wert)} // sonst stand dort schon etwas (z. B. kam nur die Antwort nicht an): Es gilt, was in der Datenbank steht
+        F.offen.shift();save();if(!ok)wer()?.raum?.nachfragen();
         senden();
       }
-      anzeige?.stand();
+      wer()?.stand();
     }
     addEventListener('online',()=>{fehl=0;senden()});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden){fehl=0;senden()}});
+    return senden;
+  }
+  // Einladung mit Code und Link verschicken (Teilen-Menü oder Zwischenablage)
+  async function teilen(id,code){
+    const url=`${location.origin}${location.pathname}#${id}/online/${code}`, text=`Spiel ${games[id].name} mit mir! Raum-Code: ${code}`;
+    try{
+      if(navigator.share)await navigator.share({text,url});
+      else{await navigator.clipboard.writeText(`${text}\n${url}`);const b=main.querySelector('[data-act=teilen]');if(b)b.textContent='Kopiert!'}
+    }catch(e){}                                                             // Teilen abgebrochen: nichts tun
+  }
+  const zeichen=code=>`<div class="on-zeichen" role="img" aria-label="Code ${[...code].join(' ')}">${[...code].map(c=>`<b>${c}</b>`).join('')}</div>`;
+  // Bildschirm anlassen, solange man im Raum ist. Gibt eine Funktion zum Beenden zurück
+  function wachbleiben(noetig){
+    let w=null, zu=false;
+    const an=async()=>{if(!navigator.wakeLock||document.hidden||zu||!noetig()||w&&!w.released)return;try{const x=await navigator.wakeLock.request('screen');if(zu)x.release();else w=x}catch(e){}};
+    document.addEventListener('visibilitychange',an);an();
+    return {an,zu(){zu=true;document.removeEventListener('visibilitychange',an);w?.release().catch(()=>{})}};
+  }
+  return {LANG,neuerCode,lesen,esc,kurz,hole,schreib,schreibSicher,setze,zuhoeren,ausgang,teilen,zeichen,wachbleiben,NETZ:'Keine Verbindung. Hast du Internet? Probier es bitte gleich noch einmal.'};
+})();
+
+/* Für Dame, Schach und Mancala (genau zwei Spieler). Runden mit mehreren und mit Karten: online-runde.js
+   onlineSpiel({id, D, farben, start, steine, partie}) → {zeile, seite}. partie(k) ist dieselbe Funktion wie in zuzweit.js, dazu braucht sie
+     fremd(zug)         Zug des Freundes ausführen und zeigen (ruft k.gezogen), false = nicht erlaubt
+     nachspielen(züge)  gibt zurück, wie viele Züge gültig waren */
+const onlineSpiel=(()=>{
+  const {LANG,neuerCode,lesen,esc,kurz,hole,schreib,schreibSicher,setze,zuhoeren,NETZ}=Online;
+  /* ---------- Ein Spiel online spielbar machen ---------- */
+  return o=>{
+    /* Gespeichert in D.online: {name, code, ich: 0 | 1, raum: letzter bekannter Stand, offen: [[pfad, wert], …] noch nicht gesendet,
+       gez: bis zu welcher Partie der Spielstand zählt, st: [ich, Freund, unentschieden]} */
+    const F=o.D.online=Object.assign({name:'',code:null,ich:0,raum:null,offen:[],gez:0,st:[0,0,0]},o.D.online);
+    let anzeige=null;                                                       // Funktionen der offenen Seite: {raum, neu, stand}
+
+    const senden=Online.ausgang(F,()=>anzeige);                              // verschickt, was in F.offen steht
 
     /* Raum prüfen und übersichtlich machen. Alles hier kann vom anderen Handy kommen, deshalb nichts ungeprüft übernehmen */
     function pruefe(r){
@@ -125,7 +153,7 @@ const onlineSpiel=(()=>{
       let nr=1;while(r.p?.[nr+1])nr++;
       const p=r.p?.[nr], z=[];if(!p||!wer(p.w)||!n[0])return null;
       while(typeof p.z?.[z.length]==='string')z.push(p.z[z.length]);
-      return {n,nr,w:p.w,z,e:p.e&&wer(p.e.von)&&['auf','remis'].includes(p.e.art)?p.e:null,r:p.r&&wer(p.r.von)&&p.r.bei===z.length?p.r:null,m:[0,1].map(i=>p.m?.[i]===true)};
+      return {n,nr,w:p.w,z,e:p.e&&wer(p.e.von)&&['auf','remis'].includes(p.e.art)?p.e:null,r:p.r&&wer(p.r.von)&&[z.length,-1-z.length].includes(p.r.bei)?{von:p.r.von,nein:p.r.bei<0}:null,m:[0,1].map(i=>p.m?.[i]===true)};
     }
     // Stand aus der Datenbank, dazu alles, was noch nicht gesendet ist
     const jetzt=()=>pruefe(F.offen.reduce((b,[pfad,wert])=>setze(b,pfad,wert),F.raum&&JSON.parse(JSON.stringify(F.raum))));
@@ -139,12 +167,12 @@ const onlineSpiel=(()=>{
 
     function seite(){
       const link=lesen(location.hash.split('/')[2]);
-      let alive=true, timer=null, wach=null, netz=null, r=null, ansicht='', nr=0, liste=[], p=null, txt='', kommt=false, aus=false;
-      const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
+      let alive=true, timer=null, netz=null, r=null, ansicht='', nr=0, liste=[], p=null, txt='', kommt=false, aus=false, sperre=null;   // sperre: Uhr, solange ein Zug noch gezeigt wird
+      const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)}, wach=Online.wachbleiben(()=>!!F.code);
       const wer=s=>s?1-r.w:r.w, meine=()=>r.w===F.ich?0:1;                   // Seite → Spieler · meine Seite
       const freund=()=>esc(r.n[1-F.ich]);
       const dran=()=>!aus&&p.dran()===meine();
-      const k={unten:meine,kopf:()=>false,name:s=>esc(r.n[wer(s)]),gesperrt:()=>!dran(),neu(t=''){txt=t;zeichnen()},nein(t){txt=t;zeichnen();shake(main.querySelector('.zz-p.dran'))},gezogen};
+      const k={unten:meine,kopf:()=>false,name:s=>esc(r.n[wer(s)]),gesperrt:()=>!dran()||!!sperre,neu(t=''){txt=t;zeichnen()},nein(t){txt=t;zeichnen();shake(main.querySelector('.zz-p.dran'))},gezogen};
 
       /* ---------- Raum öffnen oder beitreten ---------- */
       function start(fehler='',code=link){
@@ -152,7 +180,7 @@ const onlineSpiel=(()=>{
         main.innerHTML=`<div class="hero-d"><h2>Online spielen</h2><p>Jeder am eigenen Handy, egal wo. Einer öffnet einen Raum, der andere gibt den Code ein.</p></div>
           <p class="on-fehler" role="alert" ${fehler?'':'hidden'}>${fehler}</p>
           <div class="card el-card"><label class="set-row on-name"><span>Dein Name<small>Ein Spitzname genügt</small></span><input class="el-in zz-name" id="oName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" value="${esc(F.name)}"></label></div>
-          <div class="card el-card"><h3>Raum öffnen</h3><label class="set-row on-name"><span>Deine Farbe</span><select id="oFarbe"><option value="z">Zufall</option><option value="w">Weiß</option><option value="b">Schwarz</option></select></label>
+          <div class="card el-card"><h3>Raum öffnen</h3><label class="set-row on-name"><span>${o.farben?'Deine Farbe':'Es beginnt'}</span><select id="oFarbe"><option value="z">Zufall</option><option value="w">${o.farben?'Weiß':'Du'}</option><option value="b">${o.farben?'Schwarz':'Dein Freund'}</option></select></label>
             <button type="button" class="btn wide ${code?'ghost':''}" data-act="oeffnen">Raum öffnen</button></div>
           <form class="card el-card" id="oForm"><h3><label for="oCode">Raum beitreten</label></h3>
             <input class="on-code" id="oCode" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" value="${code}">
@@ -162,7 +190,6 @@ const onlineSpiel=(()=>{
         rise(main.children);
       }
       const fehler=t=>{const f=main.querySelector('.on-fehler');if(!f)return start(t);f.hidden=!t;f.textContent=t;if(t){shake(f);f.scrollIntoView({block:'nearest'})}};
-      const NETZ='Keine Verbindung. Hast du Internet? Probier es bitte gleich noch einmal.';
       // Während gefragt wird, sind die Knöpfe gesperrt (sonst entstehen bei Doppeltipps zwei Räume)
       async function beschaeftigt(fn){
         const b=[...main.querySelectorAll('button')];b.forEach(x=>x.disabled=true);fehler('');
@@ -202,10 +229,10 @@ const onlineSpiel=(()=>{
         anzeige?.raum?.zu();netz=null;
         const raum=zuhoeren(F.code,{netz(x){if(x!==netz){netz=x;zeigStand()}},neu(b){F.raum=b;save();neu()}});
         raum.start(F.raum&&JSON.parse(JSON.stringify(F.raum)));
-        anzeige={raum,neu,stand(){neu();zeigStand()}};senden();bildschirm();
+        anzeige={raum,neu,stand(){neu();zeigStand()}};senden();wach.an();
       }
       function raus(t=''){
-        clearTimeout(timer);anzeige?.raum?.zu();anzeige=null;closeDlg();vergiss();r=null;nr=0;liste=[];aus=false;start(t,'');scrollTo(0,0);
+        clearTimeout(timer);clearTimeout(sperre);sperre=null;anzeige?.raum?.zu();anzeige=null;closeDlg();vergiss();r=null;nr=0;liste=[];aus=false;start(t,'');scrollTo(0,0);
       }
       // Raum schließen löscht ihn in der Datenbank, die Partie ist dann bei beiden weg
       async function schliessen(){
@@ -224,7 +251,7 @@ const onlineSpiel=(()=>{
         if(r.n[1]===null){if(ansicht!=='warte')warteraum();return}
         if(r.nr!==nr){                                                      // erste oder nächste Partie
           const live=ansicht==='warte'||ansicht==='ende';
-          clearTimeout(timer);closeDlg();nr=r.nr;p=o.partie(k);aus=false;liste=[];ansicht='spiel';
+          clearTimeout(timer);clearTimeout(sperre);sperre=null;closeDlg();nr=r.nr;p=o.partie(k);aus=false;liste=[];ansicht='spiel';
           if(!nachspielen())return;
           txt=liste.length?'':dran()?o.start:'';zeichnen();scrollTo(0,0);
           if(live&&!liste.length)main.querySelectorAll(o.steine).forEach((el,i)=>anim(el,[{transform:'translateY(-60px) scale(.6)',opacity:0},{transform:'translateY(0) scale(1.15,.85)',opacity:1,offset:.7},{}],460,i*14));
@@ -232,7 +259,8 @@ const onlineSpiel=(()=>{
         }
         const gleich=liste.every((zug,i)=>zug===r.z[i]);
         if(r.z.length<liste.length&&r.z.every((zug,i)=>zug===liste[i]))return;   // kurz veraltete Antwort: Der neuere Stand kommt gleich
-        if(gleich&&r.z.length===liste.length+1&&!dran()&&!aus){                  // ein Zug vom Freund
+        if(sperre&&gleich&&r.z.length>liste.length)return;                       // erst den letzten Zug zu Ende zeigen, danach kommt der nächste
+        if(gleich&&r.z.length>liste.length&&r.z.length<liste.length+(p.warten?8:2)&&!aus){   // ein Zug vom Freund (Mancala: durch Extrazüge auch mehrere)
           txt='';kommt=true;const ok=p.fremd(r.z[liste.length]);kommt=false;
           return ok===false?kaputt():undefined;
         }
@@ -255,18 +283,11 @@ const onlineSpiel=(()=>{
       function warteraum(){
         ansicht='warte';leiste(false);
         main.innerHTML=`<div class="hero-d"><h2>Dein Raum</h2><p>Schick deinem Freund diesen Code:</p></div>
-          <div class="on-zeichen" role="img" aria-label="Code ${[...F.code].join(' ')}">${[...F.code].map(c=>`<b>${c}</b>`).join('')}</div>
+          ${Online.zeichen(F.code)}
           <button type="button" class="btn wide" data-act="teilen">Einladung verschicken</button>
-          <div class="card el-card"><p aria-live="polite" class="on-stand"></p><p class="hint">Der Link öffnet das Spiel im Browser. Hat dein Freund die App auf dem Home-Bildschirm, tippt er den Code besser dort ein: Dame, „Online mit einem Freund“.</p></div>
+          <div class="card el-card"><p aria-live="polite" class="on-stand"></p><p class="hint">Der Link öffnet das Spiel im Browser. Hat dein Freund die App auf dem Home-Bildschirm, tippt er den Code besser dort ein: ${games[o.id].name}, „Online mit einem Freund“.</p></div>
           <button type="button" class="btn ghost wide" data-act="zu">Raum schließen</button>`;
         zeigStand();rise(main.children);
-      }
-      async function teilen(){
-        const url=`${location.origin}${location.pathname}#${o.id}/online/${F.code}`, text=`Spiel ${games[o.id].name} mit mir! Raum-Code: ${F.code}`;
-        try{
-          if(navigator.share)await navigator.share({text,url});
-          else{await navigator.clipboard.writeText(`${text}\n${url}`);const b=main.querySelector('[data-act=teilen]');if(b)b.textContent='Kopiert!'}
-        }catch(e){}                                                         // Teilen abgebrochen: nichts tun
       }
 
       /* ---------- Partie ---------- */
@@ -285,17 +306,19 @@ const onlineSpiel=(()=>{
         const zug=F.offen.some(([pfad])=>pfad.includes('/z/')), angebot=ansicht==='spiel'&&!aus&&r.r;
         const t=netz===false?zug?'Kein Internet. Dein Zug wird gesendet, sobald es wieder geht.':'Kein Internet, ich versuche es weiter …':netz===null?'Verbinde …'
           :ansicht==='warte'?'Sobald dein Freund den Code eingibt, geht es los.':ansicht!=='spiel'||aus?''
+          :angebot?.nein?angebot.von===F.ich?'Du hast abgelehnt. Es geht weiter.':`${freund()} möchte kein Unentschieden. Es geht weiter.`
           :angebot?angebot.von===F.ich?`Du hast ${freund()} ein Unentschieden angeboten.`:`${freund()} bietet ein Unentschieden an.`
-          :zug?'Zug wird gesendet …':dran()?'Verbunden':liste.length?`Warte auf ${freund()}. Du kannst die App auch schließen und später weiterspielen.`:`${freund()} hat Weiß und fängt an.`;
-        const html=`<span class="${netz?'da':''}">${t}</span>${angebot&&angebot.von!==F.ich&&netz?'<button type="button" class="btn ghost" data-act="ja">Annehmen</button>':''}`;
+          :zug?'Zug wird gesendet …':dran()?'Verbunden':liste.length?`Warte auf ${freund()}. Du kannst die App auch schließen und später weiterspielen.`:`${freund()} ${o.farben?'hat Weiß und fängt an':'fängt an'}.`;
+        const html=`<span class="${netz?'da':''}">${t}</span>${angebot&&!angebot.nein&&angebot.von!==F.ich&&netz?'<button type="button" class="btn ghost" data-act="nein" aria-label="Unentschieden ablehnen">Nein</button><button type="button" class="btn ghost" data-act="ja" aria-label="Unentschieden annehmen">Ja</button>':''}`;
         if(el.innerHTML!==html)el.innerHTML=html;
       }
       function gezogen(zug,zeigen){
-        liste.push(zug);txt='';
+        zug=String(zug);liste.push(zug);txt='';
         if(!kommt){F.offen.push([`/p/${nr}/z/${liste.length-1}`,zug]);save();senden();r=jetzt()}
         aus=!!p.ende();zeichnen();
         const ms=calm.matches?0:zeigen()||0;
-        if(aus)schluss(ms+1250);
+        if(aus)return schluss(ms+1250);
+        if(p.warten)sperre=setTimeout(()=>{sperre=null;if(alive&&ansicht==='spiel'&&!aus){zeichnen();neu()}},ms+60);
       }
       const melden=(pfad,wert)=>{F.offen.push([`/p/${nr}/${pfad}`,wert]);save();senden();neu()};
 
@@ -318,30 +341,28 @@ const onlineSpiel=(()=>{
         const b=main.querySelector('[data-act=again]');if(!b)return;
         const ich=r.m[F.ich];
         b.disabled=ich;b.textContent=ich?`Warte auf ${r.n[1-F.ich]} …`:'Revanche';
-        $('oHint').textContent=r.m[1-F.ich]?`${r.n[1-F.ich]} möchte eine Revanche!`:'Bei einer Revanche tauscht ihr die Farben.';
+        $('oHint').textContent=r.m[1-F.ich]?`${r.n[1-F.ich]} möchte eine Revanche!`:o.farben?'Bei einer Revanche tauscht ihr die Farben.':'Bei einer Revanche fängt der andere an.';
         zeigStand();
       }
       function optionen(){
+        const nein=r.r?.nein&&r.r.von!==F.ich;                                // erst nach dem nächsten Zug darf man wieder fragen
         openDlg(`<div class="sheet-head"><h2>Raum ${F.code}</h2><button type="button" class="btn ghost" data-close>Weiterspielen</button></div>
-          <button type="button" class="btn ghost wide" id="oAuf">Aufgeben</button><button type="button" class="btn ghost wide" id="oRemis">Unentschieden anbieten</button>
+          <button type="button" class="btn ghost wide" id="oAuf">Aufgeben</button><button type="button" class="btn ghost wide" id="oRemis" ${nein?'disabled':''}>${nein?'Unentschieden wurde abgelehnt':'Unentschieden anbieten'}</button>
           <button type="button" class="btn ghost wide" id="oZu">Raum schließen</button><p class="hint" id="oSure" role="status">Mit dem Code ${F.code} kannst du auch auf einem anderen Gerät weiterspielen.</p>`);
         let sicher='';
         const zweimal=(id,t,fn)=>$(id).onclick=()=>{if(aus||!F.code)return closeDlg();if(sicher!==id){sicher=id;$('oSure').textContent=t+' Zum Bestätigen noch einmal tippen.';return}closeDlg();fn()};
         zweimal('oAuf',`${r.n[1-F.ich]} gewinnt dann.`,()=>melden('e',{art:'auf',von:F.ich}));
-        $('oRemis').onclick=()=>{closeDlg();if(!aus&&F.code)melden('r',{von:F.ich,bei:liste.length})};
+        $('oRemis').onclick=()=>{
+          closeDlg();if(aus||!F.code||r.r?.nein&&r.r.von!==F.ich)return;
+          if(r.r&&!r.r.nein&&r.r.von!==F.ich)melden('e',{art:'remis',von:F.ich});   // der andere hat schon gefragt: Dann seid ihr euch einig
+          else melden('r',{von:F.ich,bei:liste.length})};
         zweimal('oZu','Die Partie und euer Spielstand sind dann bei beiden weg.',schliessen);
       }
-      // Bildschirm anlassen, damit man den Zug des Freundes sieht
-      async function bildschirm(){
-        if(!navigator.wakeLock||document.hidden||!F.code||wach&&!wach.released)return;
-        try{const w=await navigator.wakeLock.request('screen');if(alive)wach=w;else w.release()}catch(e){}
-      }
-
       let sicherZu=false;
       main.onclick=e=>{
         const a=e.target.closest('[data-act]')?.dataset.act;
         if(a==='oeffnen')return oeffnen();
-        if(a==='teilen')return teilen();
+        if(a==='teilen')return Online.teilen(o.id,F.code);
         if(a==='zu'){                                                       // im Warteraum sofort, danach erst nachfragen
           if(ansicht==='warte'||sicherZu)return schliessen();
           sicherZu=true;const b=e.target.closest('button');b.textContent='Wirklich schließen? Noch einmal tippen';later(()=>{sicherZu=false;b.textContent='Raum schließen'},4000);return;
@@ -351,16 +372,19 @@ const onlineSpiel=(()=>{
         if(a==='rules')return p.regeln();
         if(aus)return;
         if(a==='opts')return optionen();
-        if(a==='ja')return r.r&&melden('e',{art:'remis',von:F.ich});
+        if(a==='ja'||a==='nein'){
+          if(!r.r||r.r.nein||r.r.von===F.ich)return;
+          return a==='ja'?melden('e',{art:'remis',von:F.ich}):melden('r',{von:F.ich,bei:-1-liste.length});
+        }
         if(!e.target.closest('.zz-brett'))return;
+        if(sperre)return;
         if(!dran()){const f=e.target.closest('[data-sq]')?.querySelector('.fig');if(f)shake(f);return}
         p.tipp(e.target);
       };
-      document.addEventListener('visibilitychange',bildschirm);
       if(!ONLINE_DB)main.innerHTML='<div class="hero-d"><h2>Online spielen</h2><p>Das ist noch nicht eingerichtet.</p></div>';
       else if(F.code&&(!link||link===F.code)){verbinden();neu()}
       else start(F.code?`Dein Raum ${F.code} ist noch offen. Trittst du hier bei, verlässt du ihn auf diesem Gerät.`:'');
-      return ()=>{alive=false;clearTimeout(timer);main.onclick=null;document.removeEventListener('visibilitychange',bildschirm);anzeige?.raum?.zu();anzeige=null;if(wach)wach.release().catch(()=>{})};
+      return ()=>{alive=false;clearTimeout(timer);clearTimeout(sperre);main.onclick=null;anzeige?.raum?.zu();anzeige=null;wach.zu()};
     }
     return {zeile,seite};
   };
