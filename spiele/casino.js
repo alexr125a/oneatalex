@@ -14,11 +14,10 @@ function stapel(n,max=8){
   return `<span class="ca-stapel" style="--n:${l.length}" aria-hidden="true">${l.map((w,i)=>`<i style="--cf:${chipArt(w)[1]};--i:${i}"></i>`).join('')}</span>`;
 }
 /* ---------- Kartendesign ---------- */
-// Kartenbilder einmal vorab laden und behalten, sonst ruckelt das erste Austeilen
-const blattBilder={};
+// Kartenbilder vorab laden, sonst ruckelt das erste Austeilen
 function blattLaden(){
   const d=blatt();
-  blattBilder[d]??=[`karten/${d}/back.png`,...[...'SHDC'].flatMap(s=>Array.from({length:13},(_,i)=>kartenBild(s+(i+2),d)))].map(n=>{const b=new Image();b.src=n;return b});
+  bilderLaden([`karten/${d}/back.png`,...[...'SHDC'].flatMap(s=>Array.from({length:13},(_,i)=>kartenBild(s+(i+2),d)))]);
 }
 // Das gewählte Design an der Seite eintragen (casino.css holt sich daraus Papier und Rückseite). Ruft route() in app.js auf
 function blattSetzen(){document.body.dataset.blatt=blatt();blattLaden()}

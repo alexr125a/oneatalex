@@ -37,8 +37,8 @@
 /* Hintergrund: Schimmer in der Spielfarbe, das Muster blendet nach unten aus */
 .sky{background:radial-gradient(420px 340px at 100% 0,var(--t1),#0000),radial-gradient(460px 420px at 0 100%,var(--t2),#0000),linear-gradient(#0000,var(--bg) 620px),var(--motiv) 50% 0/var(--mg)}
 /* Startseite: jede Kachel zeigt schon die Stimmung ihres Spiels */
-.g-card{position:relative;overflow:hidden}
-.g-card::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(260px 150px at 0 0,var(--t1),#0000),linear-gradient(90deg,var(--bg) 30%,#0000 120%),var(--motiv) 100% 0/var(--mg);opacity:.9}
+/* Glas und Muster stecken absichtlich in EINEM Hintergrund: Als eigene Ebene dahinter rutschte das Muster bei jeder Bewegung vor das Glas, und die Kachel wurde kurz dunkel */
+.g-card{background:var(--glas),radial-gradient(260px 150px at 0 0,var(--t1),#0000),linear-gradient(90deg,var(--bg) 30%,#0000 120%),var(--motiv) 100% 0/var(--mg)}
 .g-card .g-ico{border-color:color-mix(in srgb,var(--accent) 45%,#0000)}
 .g-card .bar i{background:var(--accent)}
 

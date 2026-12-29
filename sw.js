@@ -44,6 +44,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
+const frisch = new Set();   // Bilder, die seit dem Start dieses Helfers schon aufgefrischt wurden
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -59,6 +60,21 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
+
+  // Bilder der Spiele (Karten, Würfel, Holz …): sofort aus der Ablage, sonst erscheint eine Karte erst, wenn das Internet geantwortet hat.
+  // Im Hintergrund wird jedes Bild ab und zu neu geholt: Ein geändertes Bild sieht man deshalb beim übernächsten Öffnen.
+  if (/\/spiele\/.+\.(png|svg)$/.test(url.pathname)) {
+    const neu = () => fetch(req).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return res;
+    });
+    e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => {
+      if (!hit) return neu();
+      if (!frisch.has(url.pathname)) { frisch.add(url.pathname); e.waitUntil(neu().catch(() => {})); }
+      return hit;
+    }));
+    return;
+  }
 
   // Eigene Dateien: erst Internet, sonst Ablage.
   // Liefert GitHub eine Fehlerseite (z. B. während ein Update veröffentlicht wird), nehmen wir lieber die abgelegte

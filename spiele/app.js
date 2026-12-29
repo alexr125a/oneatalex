@@ -40,6 +40,12 @@ const BLAETTER={fr:'Klassisch',sage:'Dunkle Sage',dracula:'Dracula'};
 const blatt=()=>Object.hasOwn(BLAETTER,store.blatt)?store.blatt:'fr';
 // Bild einer Karte. Bube bis Ass sind außer bei „Klassisch“ fertige Bilder (PNG): Als SVG ruckelten die vielen Linien beim Austeilen
 const kartenBild=(c,d=blatt())=>`karten/${d}/${c}.${d!=='fr'&&c.slice(1)>10?'png':'svg'}`;
+// Bilder vorab laden und festhalten, damit eine Karte sofort da ist, wenn sie erscheint. Klappt eins nicht, wird es beim nächsten Mal neu versucht
+const bildVorrat=new Map();
+const bilderLaden=l=>l.forEach(n=>{if(bildVorrat.has(n))return;const b=new Image();bildVorrat.set(n,b);b.onerror=()=>bildVorrat.delete(n);b.src=n});
+// Spiele mit den bayerischen Karten: Bilder schon beim Öffnen holen (route), denn auch die Lektionen brauchen sie
+const BAYERISCH=['schafkopf','watten'];
+const bayerischLaden=()=>bilderLaden([...'eghs'].flatMap(s=>[...'AZKOU987'].map(r=>`karten/${s}${r}.svg`)));
 const blattKarte=c=>!german(c)&&BLATT_SPIELE.includes(document.body.dataset.spiel);
 // Eine Karte. o: {trump: Trumpf-Farbe oder Funktion „ist Trumpf?“ (→ Stern), cls, btn: antippbar, off: gedimmt}
 function card(c,o={}){
@@ -122,7 +128,7 @@ async function route(){
   }
   raus();
   const g=games[id]||(id==='profil'?{name:'Profil',show:Profil.zeige}:null);   // #profil ist kein Spiel, benutzt aber dieselbe Kopfzeile
-  document.body.dataset.spiel=g?id:'';if(BLATT_SPIELE.includes(id))blattSetzen();else delete document.body.dataset.blatt;   // Kartendesign, siehe casino.js
+  document.body.dataset.spiel=g?id:'';if(BLATT_SPIELE.includes(id))blattSetzen();else delete document.body.dataset.blatt;if(BAYERISCH.includes(id))bayerischLaden();   // Kartendesign, siehe casino.js
   document.body.dataset.view=g?(rest[0]||'uebersicht'):'start';
   const up=$('upLink');
   up.hidden=!g;leiste(false);                                             // das Spiel schaltet sie beim Zeichnen selbst ein

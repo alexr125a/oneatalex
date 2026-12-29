@@ -113,11 +113,7 @@ function rules(online=''){
 }
 
 /* ---------- Übungsspiel ---------- */
-// Alle Kartenbilder einmal vorladen, damit beim Austeilen nichts nachlädt
-const bilder=[];
-const ladeBilder=()=>{if(D.cards!=='einfach'&&!bilder.length)for(const c of K.DECK){const i=new Image();i.src=`karten/${c}.svg`;bilder.push(i)}};
 function game(P){                                     // P: siehe Kopf von lernen.js
-  ladeBilder();
   const N=P.netz, nm=p=>N?N.name(p):NAME[p], bildZu=p=>N?N.zeichen(p):NAME[p][0];   // N = Online-Runde (online-runde.js), dann sitzen dort Freunde
   let g=P.game, timer=null, alive=true, tip=null, note='', busy=false, lastHead='';
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};

@@ -111,13 +111,9 @@ function rules(){
 }
 
 /* ---------- Übungsspiel und normales Spiel ---------- */
-// Alle Kartenbilder einmal vorladen, damit beim Austeilen nichts nachlädt
-const bilder=[];
-const ladeBilder=()=>{if(!einfach()&&!bilder.length)for(const c of K.DECK){const i=new Image();i.src=`karten/${c}.svg`;bilder.push(i)}};
 // Wer muss gerade etwas entscheiden? (−1 = niemand, der Stich oder die Runde ist fertig)
 const amZug=g=>g.phase==='ask'||g.phase==='gespannt'?K.answerer(g):g.phase==='trick'||g.phase==='rund'||g.phase==='end'?-1:g.turn;
 function game(P){                                     // P: siehe Kopf von lernen.js
-  ladeBilder();
   const N=P.netz, nm=p=>N?N.name(p):NAME[p], bildZu=p=>N?N.zeichen(p):NAME[p][0];   // N = Online-Runde (online-runde.js), dann sitzen dort Freunde
   let g=P.game, timer=null, alive=true, tip=null, note='', busy=false, lastHead='';
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
@@ -344,7 +340,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       const redraw=()=>{if(!busy&&P.game){draw();step()}};
       return gameOpts({D:P,levelHint:'„Leicht“ macht absichtlich Fehler',redraw,start,
         extra:`<label class="set-row"><span>Kartenbild<small>gilt auch für Schafkopf</small></span><select id="oCards"><option value="bild">Bayerisch</option><option value="einfach">Einfach</option></select></label>`,
-        bind(){$('oCards').value=einfach()?'einfach':'bild';$('oCards').onchange=e=>{setBild(e.target.value);ladeBilder();redraw()}}});
+        bind(){$('oCards').value=einfach()?'einfach':'bild';$('oCards').onchange=e=>{setBild(e.target.value);redraw()}}});
     }
     if(a==='next')return next();
     if(a==='runde')return naechsteRunde();
