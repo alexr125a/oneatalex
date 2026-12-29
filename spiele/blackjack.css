@@ -126,3 +126,24 @@
   #main>.bj-tisch~.bj-acts{grid-area:2/2;align-self:end;margin:0;grid-template-rows:52px 52px}
 }
 @media(hover:hover){.bj-chip:hover{transform:translateY(-3px)}}
+/* ---------- Mit Freunden (blackjack-freunde.js) ---------- zwischen Geber und deiner Hand sitzen die Mitspieler */
+.bj-tisch.bj-freunde{--rest:357px;--h:clamp(306px,calc(100svh - var(--rest) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),500px);--kv:218px}
+.bj-freunde .bj-oben .bj-satz{margin:auto}
+.bj-gaeste{display:flex;justify-content:center;gap:4px;height:106px;margin:2px -8px 6px}
+.bj-gast{position:relative;flex:1 1 0;min-width:0;max-width:150px;display:flex;flex-direction:column;align-items:center;padding:4px 3px 0;color:var(--ca-ink,#f6ecd6)}
+.bj-gast::before{content:"";position:absolute;inset:0;border:1.500px solid var(--accent);border-radius:13px;background:#e9b9491f;opacity:0;transition:opacity .25s}.bj-gdran::before{opacity:1}
+.bj-gast>*{position:relative}
+.bj-gw{display:flex;align-items:center;justify-content:center;gap:5px;width:100%}.bj-gw .robo{width:32px}
+.bj-gw>span{display:grid;min-width:0;line-height:1.2}.bj-gw b{overflow:hidden;font-size:12.500px;text-overflow:ellipsis;white-space:nowrap}.bj-gw small,.bj-gast>small{color:var(--ca-mute);font-size:12px}
+.bj-gast>small,.bj-gast>.bj-geld{margin-top:14px}.bj-gast .bj-geld{font-size:14px}
+.bj-gh{display:flex;justify-content:center;align-items:center;gap:3px;width:100%;height:49px}
+.bj-gk{display:flex;flex:1 1 0;min-width:0;max-width:84px;flex-direction:column;align-items:center;--kw:26px}
+.bj-gast .bj-zahl{min-width:24px;height:18px;padding:0 5px;font-size:12px}.bj-gk .bj-zahl{margin-top:-9px}.bj-gh>.bj-zahl{margin:0}
+.bj-gf{font-size:12.500px;font-weight:700;line-height:18px}.bj-gf .bj-erg{padding:1px 8px}
+.bj-freunde~.coach.schmal{height:74px}
+.bj-platz{display:grid;justify-items:end;line-height:1.25}.bj-platz small{color:var(--mute);font-size:12.500px}.bj-platz b{font-size:17px}
+@media(min-width:1000px) and (min-height:600px){
+  #main>.bj-tisch.bj-freunde{--kv:300px}
+  .bj-gaeste{height:134px;gap:12px;margin:4px 0 10px}.bj-gast{max-width:190px;padding-top:7px}.bj-gw .robo{width:40px}.bj-gw b{font-size:15px}.bj-gw small{font-size:13px}
+  .bj-gk{--kw:36px;max-width:130px}.bj-gh{height:64px}.bj-gast .bj-zahl{height:20px;font-size:13px}.bj-gf{font-size:14px}
+}

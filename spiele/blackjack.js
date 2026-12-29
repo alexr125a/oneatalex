@@ -1,5 +1,5 @@
 /* Blackjack beibringen: Lektionen, Übungsspiel, normales Spiel und Spickzettel.
-   Regeln, Grundstrategie und Rechnen stehen in blackjack-regeln.js, die Chips in casino.js, der Lektions-Baukasten in lernen.js. */
+   Mit Freunden: blackjack-freunde.js. Regeln, Grundstrategie und Rechnen stehen in blackjack-regeln.js, die Chips in casino.js, der Lektions-Baukasten in lernen.js. */
 {
 const D=store.blackjack=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,gut:0,alle:0,game:null},store.blackjack);
 const B=Blackjack;
@@ -137,6 +137,7 @@ function rules(){
     <h3>Der beste Zug</h3><p>Oben die offene Karte vom Geber, links deine Hand.</p>${tabelle()}
     <p class="bj-leg"><span class="bj-t-ziehen">Z</span> Ziehen <span class="bj-t-stehen">S</span> Stehen <span class="bj-t-doppel">V</span> Verdoppeln <span class="bj-t-teilen">T</span> Teilen</p>
     <p class="hint">Kannst du nicht mehr verdoppeln, dann zieh. Nur mit Ass und 7 bleibst du dann stehen.</p>
+    <h3>Mit Freunden</h3><p>Bis zu fünf Spieler sitzen an einem Tisch, jeder spielt für sich gegen denselben Geber. Wer nach der letzten Runde am meisten dazugewonnen hat, gewinnt.</p>
     <h3>Gut zu wissen</h3><p>Gespielt wird mit 6 gemischten Kartenspielen. In echten Casinos gibt es kleine Unterschiede, zum Beispiel beim Teilen. Manche zahlen für Blackjack nur 6 zu 5, das ist deutlich schlechter für dich. Und auf Dauer ist das Casino immer im Vorteil.</p>`);
 }
 
@@ -525,9 +526,10 @@ function game(P){                                     // P: siehe Kopf von lerne
   return ()=>{alive=false;clearTimeout(timer);laeufe.clear();main.onclick=null};
 }
 
+const runde=blackjackFreunde({D,NAME,plus,zeigt,rules});
 const T=B.TISCH, stufe=(s,mehr)=>`Aus ${betrag(T[s].start)} Chips ${betrag(T[s].ziel)} machen. Einsatz ab ${T[s].min}. ${mehr}`;
 addGame({id:'blackjack',...course({id:'blackjack',name:'Blackjack',D,lessons:LESSONS,get hero(){return card('S14')+card('H13')+chip(100,'bj-hero')},intro:'Das bekannteste Kartenspiel im Casino. Du lernst es Schritt für Schritt, nur mit Spiel-Chips und ohne echtes Geld.',
-    score:()=>D.alle?`${Math.round(D.gut/D.alle*100)} % gute Entscheidungen`:'mit Karlos Tipps',rules,game,kinds,whyNot,zusatz:blattZeile,view:s=>!s.zug&&!s.zahl&&(s.g||s.h)?mini(s):'',
+    score:()=>D.alle?`${Math.round(D.gut/D.alle*100)} % gute Entscheidungen`:'mit Karlos Tipps',rules,game,kinds,whyNot,freunde:runde.zeile,seiten:{online:runde.seite},zusatz:blattZeile,view:s=>!s.zug&&!s.zahl&&(s.g||s.h)?mini(s):'',
     begonnen:g=>!!g&&(g.runde>1||g.phase!=='setzen'),frage:'Ohne Tipps und ohne Karlo. Der Geber spielt immer gleich, aber das Ziel wird schwerer.',
     stufen:{leicht:stufe('leicht','Ohne Rundengrenze.'),mittel:stufe('mittel','Ohne Rundengrenze.'),schwer:stufe('schwer',`Du hast nur ${T.schwer.runden} Runden Zeit.`)},
     fair:'Fair gemischt: Alle Karten kommen zufällig aus 6 Kartenspielen. Es sind nur Spiel-Chips, man kann nichts kaufen und nichts gewinnen.'})});

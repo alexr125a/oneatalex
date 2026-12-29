@@ -201,5 +201,90 @@ const Blackjack=(()=>{
     return r('ziehen',n>9&&up>9?`Überkaufen kannst du dich nicht. Zum Verdoppeln ist der Geber mit ${G==='ein Ass'?'einem Ass':'einer 10'} zu stark.`:`Mit ${n} kannst du dich nicht überkaufen. Nimm in Ruhe noch eine Karte.`);
   }
 
-  return {TISCH,WAHL,wert,zaehl,istBJ,mischen,neu,summe,karten,hand,hoechst,einsatzOk,austeilen,darf,zug,geber,ueber,natur,bilanz,naechste,pruef,ev,risiko,geberUeber,rat};
+  /* ---------- Mit Freunden: mehrere Spieler an einem Tisch gegen denselben Geber (Anzeige: blackjack-freunde.js) ----------
+     Stand g: n Plätze, sitze [{chips, geladen (so viele Chips hat er insgesamt bekommen), bet, hands}], anf = wer in dieser Runde anfängt, turn = wer dran ist (-1 keiner),
+     dazu schuh, pos, geber, offen, akt, runde und phase wie oben. Für eine einzelne Hand gelten genau dieselben Regeln: einer() macht aus einem Platz einen Einzel-Tisch.
+     Einsätze sind Vielfache von 10. Wem die Chips ausgehen, der bekommt neue, am Ende zählt chips minus geladen */
+  const Tisch=(()=>{
+    const START=1000, MIN=50;
+    const create=({n,w,runden,max},zufall)=>({n,R:{start:START,min:MIN,max,runden,ziel:0},runde:1,schuh:mischen(zufall),pos:0,sitze:Array.from({length:n},()=>({chips:START,geladen:START,bet:0,hands:[]})),
+      anf:w,turn:w,akt:0,geber:[],offen:false,phase:'setzen',over:false,neuGemischt:false});
+    const einer=(g,p)=>({schuh:g.schuh,pos:g.pos,chips:g.sitze[p].chips,hands:g.sitze[p].hands,akt:g.akt,phase:'spielen',geber:g.geber,offen:g.offen,runde:0,R:{ziel:0,min:0,max:g.R.max,runden:0}});
+    const grenze=(g,p)=>hoechst({R:g.R,chips:g.sitze[p].chips});
+    const erlaubt=(g,p)=>g.phase==='spielen'&&g.turn===p?darf(einer(g,p)):{ziehen:false,stehen:false,doppel:false,teilen:false};
+    // Hat Platz p in dieser Runde schon gesetzt?
+    const gesetzt=(g,p)=>g.phase!=='setzen'||(p-g.anf+g.n)%g.n<(g.turn-g.anf+g.n)%g.n;
+    // Den Nächsten suchen, der noch etwas entscheiden muss. Ist es keiner mehr, kommt der Geber
+    function suche(g){
+      for(;;){
+        const e=einer(g,g.turn);weiter(e);
+        if(e.phase==='spielen'){g.akt=e.akt;return}
+        g.akt=0;g.turn=(g.turn+1)%g.n;
+        if(g.turn===g.anf){g.turn=-1;g.phase='geber';return}
+      }
+    }
+    function gib(g){                                                       // reihum: jeder eine Karte, der Geber eine, und noch einmal
+      const reihe=g.sitze.map((_,i)=>g.sitze[(g.anf+i)%g.n]);
+      for(const s of reihe)s.hands=[{k:[zieh(g)],bet:s.bet,dop:false,ass:false,fertig:false,erg:null}];
+      g.geber=[zieh(g)];for(const s of reihe)s.hands[0].k.push(zieh(g));g.geber.push(zieh(g));
+      g.akt=0;g.offen=false;g.turn=g.anf;
+      if(istBJ(karten(g,g.geber))){g.turn=-1;g.phase='geber'}else{g.phase='spielen';suche(g)}
+    }
+    // Zug von g.turn: {setz:100} oder {zug:'ziehen'}
+    function apply(g,m){
+      const s=g.sitze[g.turn];if(!s)return false;
+      if(g.phase==='setzen'){
+        if(!Number.isInteger(m.setz)||m.setz%10||m.setz<g.R.min||m.setz>grenze(g,g.turn))return false;
+        s.bet=m.setz;s.chips-=m.setz;g.turn=(g.turn+1)%g.n;
+        if(g.turn===g.anf)gib(g);
+        return true;
+      }
+      if(g.phase!=='spielen'||!Object.hasOwn(NIX,m.zug))return false;
+      const e=einer(g,g.turn);if(!zug(e,m.zug))return false;
+      g.pos=e.pos;s.chips=e.chips;g.akt=e.akt;
+      if(e.phase!=='spielen'){g.akt=0;g.turn=(g.turn+1)%g.n;if(g.turn===g.anf){g.turn=-1;g.phase='geber'}else suche(g)}
+      return true;
+    }
+    const NIX={ziehen:0,stehen:0,doppel:0,teilen:0};
+    const auto=g=>g.phase==='geber'||g.phase==='ende'&&!g.over;
+    // Was niemand entscheidet: ein Schritt des Gebers, die Abrechnung oder die nächste Runde
+    function schritt(g,zufall){
+      if(g.phase==='geber'){
+        if(!g.offen){g.offen=true;return}
+        const im=g.sitze.some((s,p)=>{const e=einer(g,p);return s.hands.some(h=>!ueber(e,h)&&!natur(e,h))});
+        if(im&&zaehl(karten(g,g.geber)).n<17){g.geber.push(zieh(g));return}
+        g.sitze.forEach((s,p)=>{const e=einer(g,p);abrechnen(e);s.chips=e.chips});
+        g.phase='ende';g.over=g.runde>=g.R.runden;return;
+      }
+      if(g.phase!=='ende'||g.over)return;
+      g.runde++;g.anf=(g.anf+1)%g.n;g.turn=g.anf;g.akt=0;g.geber=[];g.offen=false;g.phase='setzen';
+      for(const s of g.sitze){s.hands=[];s.neu=s.chips<g.R.min;if(s.neu){s.chips+=START;s.geladen+=START}}
+      g.neuGemischt=g.schuh.length-g.pos<Math.max(MISCHEN,g.n*30);
+      if(g.neuGemischt){g.schuh=mischen(zufall);g.pos=0}
+    }
+    const plus=(g,p)=>bilanz(g.sitze[p]);
+    // Rangliste: [{p, d (Gewinn), platz}], gleiche Chips = gleicher Platz
+    function rang(g){
+      const l=g.sitze.map((s,p)=>({p,d:s.chips+(g.phase==='ende'?0:s.hands.reduce((a,h)=>a+h.bet,0)||(gesetzt(g,p)&&g.phase==='setzen'?s.bet:0))-s.geladen})).sort((a,b)=>b.d-a.d||a.p-b.p);
+      l.forEach((x,i)=>{x.platz=i&&l[i-1].d===x.d?l[i-1].platz:i+1});return l;
+    }
+    // Derselbe Tisch aus Sicht von Platz k
+    function drehen(g,k,n){g.sitze=[...g.sitze.slice(k),...g.sitze.slice(0,k)];g.anf=(g.anf-k+n)%n;if(g.turn>=0)g.turn=(g.turn-k+n)%n;return g}
+    // Computer: sieht nur, was offen auf dem Tisch liegt. Leicht spielt oft nach Gefühl, Mittel selten, Schwer immer den besten Zug und setzt am Ende mutiger, wenn er hinten liegt
+    function computer(g,p,stufe,zufall=Math.random){
+      const max=grenze(g,p);
+      if(g.phase==='setzen'){
+        const l=rang(g), ich=l.find(x=>x.p===p).d, rest=g.R.runden-g.runde;
+        let b=[50,100,100,150,200][Math.floor(zufall()*5)];
+        if(stufe==='schwer'&&rest<3){const fehlt=l[0].d-ich;b=fehlt>0?fehlt+10:l.length>1&&ich-l[1].d>200?50:b}
+        return {setz:Math.max(g.R.min,Math.min(max,Math.ceil(b/10)*10))};
+      }
+      const e=einer(g,p), l=hand(e), d=darf(e), n=zaehl(l).n, gut=rat(l,g.schuh[g.geber[0]],d).zug;
+      if(zufall()<({leicht:.35,mittel:.1}[stufe]||0))return {zug:n<16?'ziehen':'stehen'};
+      return {zug:d[gut]?gut:n<17?'ziehen':'stehen'};
+    }
+    return {create,einer,grenze,erlaubt,gesetzt,apply,auto,schritt,plus,rang,drehen,computer};
+  })();
+
+  return {Tisch,TISCH,WAHL,wert,zaehl,istBJ,mischen,neu,summe,karten,hand,hoechst,einsatzOk,austeilen,darf,zug,geber,ueber,natur,bilanz,naechste,pruef,ev,risiko,geberUeber,rat};
 })();

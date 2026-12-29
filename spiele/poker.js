@@ -2,7 +2,7 @@
    Regeln und Computer stehen in poker-regeln.js, Chips und Tisch kommen aus casino.js. Es geht nur um Spiel-Chips.
    Alles in einem Block { }, damit sich die Spiele nicht in die Quere kommen. */
 {
-const D=store.poker=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,game:null},store.poker);
+const D=store.poker=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,game:null,zu:false},store.poker);
 // Dein Tisch für neue Spiele: n = Spieler mit dir · art = 'turnier' oder 'frei' · blinds = Hände bis zur nächsten Stufe · tempo der Computer · bluff = wie oft sie bluffen
 const T=D.tisch=Object.assign({n:4,art:'turnier',blinds:8,tempo:'normal',bluff:'normal'},D.tisch);
 const Z=D.zahlen=Object.assign({haende:0,topf:0,best:0},D.zahlen);
@@ -297,6 +297,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Was habe ich gerade? (rechts neben deinen Karten)
   function rechts(){
     if(g.raus[0])return '';
+    if(!P.real&&P.help&&verdeckt())return '<small>Du hast</small><b>verdeckt</b>';
     if(!P.real&&P.help){
       const k=[...g.hands[0],...g.board], n=k.length>2?handName(bewerten(k)):startName(g.hands[0]);
       const c=!g.fold[0]&&!ende()&&!g.offen&&rat&&rat.r?rat.r.e:null;
@@ -305,6 +306,18 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(g.frei){const d=(ende()?g.stacks:g.vor)[0]-g.geladen[0];return `<small>Bilanz</small><b>${d>0?'+':''}${betrag(d)}</b>`}
     return `<small>Im Turnier</small><b>${g.stacks.filter((s,p)=>s>0||!g.fold[p]).length} von ${g.n}</b>`;
   }
+  /* Karten verstecken (D.zu, gilt überall und bleibt, bis du wieder tippst): Tippen = zu oder auf, bei verdeckten Karten Halten = nur kurz schauen.
+     Beim Aufdecken am Ende der Hand sehen sie ohnehin alle, dann liegen sie offen */
+  let guck=false, gucktSeit=0;
+  const verdeckt=()=>D.zu&&!guck&&!(ende()&&g.erg.auf&&!g.fold[0]);
+  const AUGE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/><path class="pk-strich" d="M4 20 20 4"/></svg>';
+  function decken(){                                  // nur die Klasse wechseln, damit die Karten sofort weg sind
+    const k=main.querySelector('.pk-karten'), zu=verdeckt();if(!k||k.classList.contains('pk-zu')===zu)return;
+    k.classList.toggle('pk-zu',zu);k.setAttribute('aria-label',KARTEN_TXT());
+    const r=main.querySelector('.pk-rechts');if(r)r.innerHTML=rechts();
+    k.querySelectorAll('.pc').forEach(e=>anim(e,[{transform:'perspective(500px) rotateY(75deg)'},{transform:'none'}],170));
+  }
+  const KARTEN_TXT=()=>verdeckt()?'Deine Karten sind verdeckt. Antippen zum Zeigen':'Deine Karten. Antippen zum Verstecken';
   const startName=h=>{const [a,b]=[...h].sort((x,y)=>y.slice(1)-x.slice(1));return a.slice(1)===b.slice(1)?handName(bewerten(h)):`${rankName(a.slice(1))} und ${rankName(b.slice(1))}${a[0]===b[0]?', eine Farbe':''}`};
 
   /* ----- Anzeige ----- */
@@ -367,7 +380,7 @@ function game(P){                                     // P: siehe Kopf von lerne
           <div class="pk-board">${[0,1,2,3,4].map(i=>`<span class="pk-slot">${g.board[i]?card(g.board[i],{cls:licht(h,g.board[i])}):''}</span>`).join('')}</div></div>
         <i class="pk-geber pk-g${slot(g.btn)}" aria-label="Geber: ${nm(g.btn)}">G</i></div>
       <div class="pk-ich ${mine||!g.raus[0]&&!g.fold[0]&&g.stacks[0]===0&&!ende()?'pk-mein':''}"><div class="pk-links"><small>Deine Chips</small><b>${betrag(chips(0))}</b><small class="pk-mtag">${ende()&&g.erg.gewinn[0]?'':g.raus[0]?'':g.fold[0]?'Gepasst':g.stacks[0]===0&&!ende()?'All-in':''}</small></div>
-        <div class="pk-karten">${g.hands[0].map(c=>card(c,{cls:g.fold[0]?'off':licht(h,c)})).join('')}</div><div class="pk-rechts">${rechts()}</div></div>
+        <button type="button" class="pk-karten ${verdeckt()?'pk-zu':''}" aria-label="${KARTEN_TXT()}">${g.hands[0].map(c=>card(c,{cls:g.fold[0]?'off':licht(h,c)})).join('')}${g.raus[0]?'':`<i class="pk-auge">${AUGE}</i>`}</button><div class="pk-rechts">${rechts()}</div></div>
       <div class="pk-feld">${l&&regler!=null?reglerHtml(l):coachHtml({real:P.real&&P.level,mine,tip,note:ende()?'':note,head,txt:tip||note&&mine&&!P.real?txt:note&&!ende()&&!P.real?'':txt,face:ende()?g.erg.gewinn[0]?'cheer':'happy':undefined})}</div>
       ${knoepfe()}
       <div class="pk-log" aria-hidden="true"><h3>Diese Hand</h3>${logZeilen()}</div></div>`;
@@ -670,7 +683,16 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Alle Chips: erst beim zweiten Tippen
   const frag=was=>{if(sicher===was)return Date.now()-seit>350;sicher=was;seit=Date.now();if(was==='raise'){const b=main.querySelector('[data-act=raise]');b.innerHTML=raiseTxt(Poker.legal(g));b.classList.add('pk-warn')}else draw();return false};
   main.oninput=e=>{if(e.target.id==='pkR'&&dran()&&regler!=null)setzRegler(+e.target.value)};
+  // Drücken zeigt verdeckte Karten sofort. Kurz getippt: bleiben offen. Gehalten: beim Loslassen wieder zu
+  const drueck=e=>{if(!e.target.closest('.pk-karten')||!D.zu||!verdeckt())return;guck=true;gucktSeit=Date.now();decken()};
+  const loslassen=e=>{if(!guck)return;guck=false;if(e.type==='pointerup'&&Date.now()-gucktSeit<350){D.zu=false;gucktSeit=Date.now();save()}else gucktSeit=Date.now();decken()};
+  main.addEventListener('pointerdown',drueck);for(const t of ['pointerup','pointercancel'])addEventListener(t,loslassen);
+  const stopp=()=>{alive=false;clearTimeout(timer);main.onclick=main.oninput=null;main.removeEventListener('pointerdown',drueck);for(const t of ['pointerup','pointercancel'])removeEventListener(t,loslassen)};
   main.onclick=e=>{
+    if(e.target.closest('.pk-karten')){               // der Klick, der zum Zeigen gehört, zählt nicht noch einmal
+      if(e.detail&&Date.now()-gucktSeit<400)return;
+      D.zu=!D.zu;save();return decken();
+    }
     const a=e.target.closest('[data-act]')?.dataset.act, w=e.target.closest('[data-wahl]')?.dataset.wahl, s=e.target.closest('[data-sitz]')?.dataset.sitz;
     if(a==='again')return start();
     if(a==='rules')return rules();
@@ -698,11 +720,11 @@ function game(P){                                     // P: siehe Kopf von lerne
   if(K){
     if(fertig=Poker.vorbei(g))schluss();
     else{draw(K.frisch?'neu':'laden');schritt(K.frisch?g.n*150+250:700)}
-    return ()=>{alive=false;clearTimeout(timer);main.onclick=main.oninput=null};
+    return stopp;
   }
   if(g&&Poker.stand(g))g=null;                        // war schon entschieden
   if(g){P.game=g;verteilt=true;note=P.real?'':'Weiter geht’s, wo du aufgehört hast.';draw('laden');schritt(700)}else start();
-  return ()=>{alive=false;clearTimeout(timer);main.onclick=main.oninput=null};
+  return stopp;
 }
 
 /* ---------- Online mit Freunden (online-runde.js) ----------
@@ -720,7 +742,7 @@ const runde=onlineRunde({id:'poker',D,plaetze:[2,3,4,5,6],game,figuren:[{name:'F
 
 // hero als toString: die Karten werden erst beim Anzeigen gezeichnet, dann gilt schon das gezeichnete Blatt
 addGame({id:'poker',...course({id:'poker',name:'Poker',D,lessons:LESSONS,kinds:KINDS,view:bild,hero:{toString:()=>kurz(['S14','H13','C12'])},intro:'Texas Hold’em, das bekannteste Pokerspiel der Welt. Nur mit Spiel-Chips, Schritt für Schritt erklärt.',
-    score:()=>`${D.won||0} Turniere gewonnen`,rules,game,zusatz:()=>runde.zeile()+zusatz(),seiten:{tisch:tischSeite,online:runde.seite},begonnen:g=>!!g&&!g.frei&&(g.hand>1||!!g.log?.some(l=>!l.p&&l.act!=='sb'&&l.act!=='bb')),
+    score:()=>`${D.won||0} Turniere gewonnen`,rules,game,freunde:runde.zeile,zusatz,seiten:{tisch:tischSeite,online:runde.seite},begonnen:g=>!!g&&!g.frei&&(g.hand>1||!!g.log?.some(l=>!l.p&&l.act!=='sb'&&l.act!=='bb')),
     stufen:{leicht:'Macht typische Anfängerfehler: spielt zu viele Hände, geht zu oft mit und blufft nur selten.',mittel:'Wählt seine Starthände aus rechnet mit Gewinnchancen und blufft ab und zu.',schwer:'Schließt aus deinen Einsätzen auf deine Karten, setzt überlegt und blufft am häufigsten.'},
     fair:'Fair gespielt: Die Computer sehen deine Karten nie. Es geht nur um Spiel-Chips.',whyNot:()=>'Schau noch einmal genau hin.'})});
 }

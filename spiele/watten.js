@@ -399,6 +399,6 @@ const runde=onlineRunde({id:'watten',D,plaetze:[4],game,figuren:[{name:'Leni',ze
   drehen:K.drehen});
 
 addGame({id:'watten',...course({id:'watten',name:'Watten',D,lessons:LESSONS,trump:K.isKrit,view:s=>s.sagt?ansage(s.sagt):'',hero:card('s7')+card('hK')+card('e7'),intro:'Das schnelle Spiel aus dem Wirtshaus. In etwa 10 Minuten kannst du mitspielen.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,zusatz:runde.zeile,seiten:{online:runde.seite},begonnen:g=>g.runde>1||g.gelegt.flat().length>0,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,freunde:runde.zeile,seiten:{online:runde.seite},begonnen:g=>g.runde>1||g.gelegt.flat().length>0,
     stufen:{leicht:'Alle drei machen oft Fehler, auch deine Partnerin Resi.',mittel:'Alle drei spielen nach den üblichen Faustregeln.',schwer:'Alle drei merken sich jede Karte und rechnen voraus.'},fair:'Eine Partie geht bis 11 Punkte. Keiner schaut in fremde Karten, aber Glück gehört immer dazu.'})});
 }

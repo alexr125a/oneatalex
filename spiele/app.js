@@ -98,9 +98,10 @@ function renderStart(){
           <small>${p.done?`${p.done} von ${p.all} Lektionen geschafft`:g.umfang||`${p.all} kurze Lektionen, Übungsspiel und 3 Stufen`}</small></span>
         <span class="go" aria-hidden="true">→</span></a>`}).join('')}
     </div>${sicherKarte()}`;
+  main.querySelector('.lead').insertAdjacentHTML('afterend',Profil.karte());
   main.onclick=e=>{if(e.target.closest('[data-sichern]'))sicherFenster()};leave=()=>{main.onclick=main.onpointerdown=null};
   main.onpointerdown=e=>{const k=e.target.closest('.g-card');if(k)ladeSpiel(k.dataset.thema).catch(()=>{})};   // schon beim Berühren anfangen zu laden
-  rise(main.querySelectorAll('.lead,.g-card,.si-karte'));
+  rise(main.querySelectorAll('.lead,.pf-karte,.g-card,.si-karte'));
   hop(main.querySelector('.karlo'));
 }
 
@@ -120,7 +121,7 @@ async function route(){
     if(!games[id]){zeig('Das Spiel konnte nicht geladen werden. Hast du gerade Internet?','<button type="button" class="btn wide" id="nochmal">Nochmal versuchen</button>');$('nochmal').onclick=route;return}
   }
   raus();
-  const g=games[id];
+  const g=games[id]||(id==='profil'?{name:'Profil',show:Profil.zeige}:null);   // #profil ist kein Spiel, benutzt aber dieselbe Kopfzeile
   document.body.dataset.spiel=g?id:'';if(BLATT_SPIELE.includes(id))blattSetzen();else delete document.body.dataset.blatt;   // Kartendesign, siehe casino.js
   document.body.dataset.view=g?(rest[0]||'uebersicht'):'start';
   const up=$('upLink');

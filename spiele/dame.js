@@ -387,6 +387,6 @@ const freunde={id:'dame',D,farben:true,start:'Du fängst an. Tipp auf einen Stei
 const zuzweit=zuZweit(freunde), online=onlineSpiel(freunde);
 
 addGame({id:'dame',...course({id:'dame',name:'Dame',D,lessons:LESSONS,hero:piece('w')+piece('W')+piece('b'),intro:'Schnell gelernt und voller Fallen. In etwa 10 Minuten kennst du alle Regeln.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>zuzweit.zeile()+online.zeile(),seiten:{zuzweit:zuzweit.seite,online:online.seite},begonnen:g=>g.moves.length>1,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,freunde:()=>online.zeile()+zuzweit.zeile(),seiten:{zuzweit:zuzweit.seite,online:online.seite},begonnen:g=>g.moves.length>1,
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Fallen, macht aber noch Fehler.',schwer:'Rechnet viele Züge voraus und stellt selbst Fallen.'}})});
 }

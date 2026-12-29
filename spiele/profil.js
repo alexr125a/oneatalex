@@ -1,0 +1,175 @@
+/* Dein Profil: Münzen, Shop für Bilder und Rahmen, Statistik gegen Freunde. Die Zeichnungen liegen in profil-bilder.js, das Aussehen in profil.css.
+   Adressen: #profil · #profil/shop · #profil/freunde
+
+   So benutzen es die anderen Dateien:
+     Profil.partie({spiel,level,erg,gegner})  nach jeder gewerteten Partie genau EINMAL. erg 1/0/-1, gegner nur online: [{name,erg}] → {muenzen,bonus}
+     Profil.lohnHtml(ergebnis)                kleine Zeile „+20 Münzen“ für die Schluss-Seite
+     Profil.code() · lies(text) · ohne(text)  eigenes Bild und Rahmen als EIN Zeichen, das online hinter dem Namen hängt
+     Profil.plakette({dran,hut,farbe,buchstabe,zeichen})  runde Plakette wie robo() in effekte.js
+     Profil.karte() · zeige(rest) · pruefen(x)  Kachel für die Startseite · Seiten · geladene Sicherung säubern
+
+   Gespeichert unter store.profil: {muenzen, besitz:[ids], avatar, rahmen, freunde:{'@name':{name,spiele:{spielId:{n,w,l,u}}}}, tag:{datum,spiele:[ids]}}
+   n = gespielt, w = gewonnen, l = verloren, u = unentschieden. Gratis-Bilder stehen nicht in besitz, die gehören jedem.
+   Es gibt nur Spiel-Münzen. Man kann nichts mit echtem Geld kaufen */
+const Profil=(()=>{
+  const {avatare:AV,rahmen:RA}=PROFIL_BILDER, ALLE=[...AV,...RA];
+  const LOHN={uebung:5,anfang:5,leicht:10,mittel:20,elo:25,schwer:40,online:30};   // Münzen für einen Sieg
+  const MAX=999999, CODE0=0xE000;                                                  // ab U+E000 beginnen Unicode-Zeichen ohne feste Bedeutung
+  const objekt=v=>!!v&&typeof v==='object'&&!Array.isArray(v), ganz=(v,max=MAX)=>Number.isFinite(v)&&v>0?Math.min(max,Math.floor(v)):0;
+  const esc=t=>String(t).replace(/[&<>"'`]/g,c=>`&#${c.charCodeAt(0)};`);          // Namen kommen von anderen Handys: im HTML immer maskieren
+  const mz=n=>`${n.toLocaleString('de-DE')} ${n===1?'Münze':'Münzen'}`, partien=n=>n===1?'1 Partie':`${n} Partien`;
+  const muenze='<svg class="pf-mz" viewBox="0 0 24 24" aria-hidden="true"><use href="#pf-muenze"/></svg>';
+  const finde=(l,id)=>l.find(x=>x.id===id), frei=(p,x)=>x.preis===0||p.besitz.includes(x.id);
+
+  /* ---------- Namen und Freunde ---------- */
+  const sauberName=t=>{let s='';for(const c of String(t??'').replace(/[<>&"'`\p{C}]/gu,'').replace(/\s+/g,' ').trim())if((s+c).length<=12)s+=c;return s.trim()};   // \p{C} = unsichtbare Zeichen, auch unser Bild-Zeichen
+  /* Woran ein Freund erkannt wird: Groß/klein ist egal. Nur die ersten 11 Zeichen zählen, denn mit Bild wird ein Name mit 12 Zeichen online um eines gekürzt.
+     Das @ davor verhindert, dass ein Name wie „__proto__“ etwas Eingebautes von JavaScript trifft */
+  const schluessel=name=>'@'+name.toLowerCase().slice(0,11).trim();
+  const zaehler=x=>{const w=ganz(x?.w),l=ganz(x?.l),u=ganz(x?.u);return {n:w+l+u,w,l,u}};
+  const summe=f=>Object.values(f.spiele).reduce((s,x)=>({n:s.n+x.n,w:s.w+x.w,l:s.l+x.l,u:s.u+x.u}),{n:0,w:0,l:0,u:0});
+
+  /* ---------- Daten ---------- */
+  // Nimmt irgendetwas und macht daraus einen gültigen Stand. Was wir nicht kennen, fliegt raus
+  function pruefen(x){
+    if(!objekt(x))x={};
+    const p={muenzen:ganz(x.muenzen),besitz:Array.isArray(x.besitz)?ALLE.filter(b=>b.preis&&x.besitz.includes(b.id)).map(b=>b.id):[],avatar:'',rahmen:'',freunde:{},tag:{datum:'',spiele:[]}};
+    for(const [feld,l] of [['avatar',AV],['rahmen',RA]]){const b=finde(l,x[feld]);if(b&&frei(p,b))p[feld]=b.id}
+    if(objekt(x.freunde))for(const f of Object.values(x.freunde).slice(0,300)){
+      const name=objekt(f)&&typeof f.name==='string'?sauberName(f.name):'';if(!name||!objekt(f.spiele))continue;
+      const spiele={};
+      for(const {id} of SPIELE_LISTE)if(Object.hasOwn(f.spiele,id)){const z=zaehler(f.spiele[id]);if(z.n)spiele[id]=z}
+      if(Object.keys(spiele).length)p.freunde[schluessel(name)]={name,spiele};
+    }
+    if(objekt(x.tag)&&/^\d{4}-\d\d-\d\d$/.test(x.tag.datum)&&Array.isArray(x.tag.spiele))p.tag={datum:x.tag.datum,spiele:SPIELE_LISTE.map(s=>s.id).filter(id=>x.tag.spiele.includes(id))};
+    return p;
+  }
+  // Immer über P() lesen: Beim ersten Mal (und nach dem Laden einer Sicherung) wird der gespeicherte Stand geprüft
+  let geprueft=null;
+  const P=()=>{if(!geprueft||store.profil!==geprueft)geprueft=store.profil=pruefen(store.profil);return geprueft};
+  const heute=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+
+  /* ---------- Münzen verdienen ---------- */
+  function partie({spiel,level,erg,gegner}={}){
+    const p=P(), leute=Array.isArray(gegner)?gegner.filter(objekt):[];
+    let n=Object.hasOwn(LOHN,level)?LOHN[level]:0, bonus=0;
+    if(level==='online'&&!leute.length)n=LOHN.leicht;                              // nur Computer am Tisch
+    n=erg>0?n:erg===0?Math.ceil(n/2):0;
+    if(erg>0&&n&&eintrag(spiel)){                                                  // der erste Sieg pro Spiel und Tag zählt doppelt
+      if(p.tag.datum!==heute())p.tag={datum:heute(),spiele:[]};
+      if(!p.tag.spiele.includes(spiel)){p.tag.spiele.push(spiel);bonus=n}
+    }
+    p.muenzen=Math.min(MAX,p.muenzen+n+bonus);
+    if(eintrag(spiel))for(const g of leute){
+      const name=sauberName(g.name);if(!name||![1,0,-1].includes(g.erg))continue;
+      const k=schluessel(name), f=Object.hasOwn(p.freunde,k)?p.freunde[k]:p.freunde[k]={name,spiele:{}}, z=f.spiele[spiel]||={n:0,w:0,l:0,u:0};
+      f.name=name;z.n++;z[g.erg>0?'w':g.erg<0?'l':'u']++;                          // Schreibweise vom letzten Mal merken
+    }
+    save();
+    return {muenzen:n+bonus,bonus};                                                // muenzen = alles zusammen, bonus = der Teil davon für den ersten Sieg
+  }
+  const lohnHtml=e=>e&&e.muenzen>0?`<p class="pf-lohn">${muenze}<b>+${mz(e.muenzen)}</b>${e.bonus>0?'<small>Erster Sieg heute, doppelt</small>':''}</p>`:'';
+
+  /* ---------- Bild und Rahmen als ein Zeichen (für online) ---------- */
+  const zuCode=(a,r)=>a||r?String.fromCharCode(CODE0+(a?a.nr:0)*32+(r?r.nr:0)):'';
+  const code=()=>{const p=P();return zuCode(finde(AV,p.avatar),finde(RA,p.rahmen))};
+  const ausCode=z=>{const n=typeof z==='string'&&z?z.charCodeAt(0)-CODE0:0;return n>0&&n<6400?{a:AV.find(x=>x.nr===n>>5),r:RA.find(x=>x.nr===(n&31))}:{}};
+  function lies(text){
+    const t=String(text??''), z=t.match(/[\uE000-\uF8FF]$/), {a,r}=ausCode(z?.[0]);
+    return {name:t.replace(/[\uE000-\uF8FF]/g,''),zeichen:zuCode(a,r)};            // Unbekanntes fällt weg
+  }
+  const ohne=text=>lies(text).name;
+
+  /* ---------- Plakette ----------
+     Aufbau wie robo() in effekte.js, damit das CSS der Spiele (.robo, .lamp, .rand, .thinking) auch hier gilt.
+     Mit Rahmen gibt es keinen farbigen Rand, und das Leuchten liegt außen um den Rahmen herum */
+  function bild(a,r,{dran,hut,farbe='#e9b949',buchstabe='',cls=''}={}){
+    const f=esc(farbe), [r1,r2]=r?[41.5,45]:[34,37];
+    return `<svg class="robo ${dran?'thinking':''} ${cls}" viewBox="${hut?'-2 -14 84 98':'0 0 80 80'}" aria-hidden="true"><g${hut?' transform="translate(0 5)"':''} fill="none" stroke="${f}">
+    <g class="lamp"><circle cx="40" cy="40" r="${r2}" stroke-width="5" opacity=".28"/><circle cx="40" cy="40" r="${r1}" stroke-width="5" opacity=".6"/></g>
+    <circle cx="40" cy="40" r="32" fill="#1a1c1f" stroke-width="2.500"/>${a?`<use href="#pf-a-${a.id}" width="80" height="80" stroke="none"/>`
+      :`<path d="M14 33a27 27 0 0 1 52 0q-26 11-52 0Z" fill="#fff" stroke="none" opacity=".09"/><text x="40" y="41" dy=".35em" text-anchor="middle" fill="${f}" stroke="none">${esc(buchstabe)}</text>`}${r?`<use href="#pf-r-${r.id}" width="80" height="80" stroke="none"/>`
+      :a?'<circle cx="40" cy="40" r="32" class="rand" stroke-width="3"/>':''}</g>${hut?HAT:''}</svg>`;
+  }
+  const plakette=({zeichen='',...o}={})=>{const {a,r}=ausCode(zeichen);return bild(a,r,o)};
+  const meins=(o={})=>{const p=P();return bild(finde(AV,o.avatar??p.avatar),finde(RA,o.rahmen??p.rahmen),{buchstabe:'Du',...o})};   // dein Bild, zum Ausprobieren mit anderem Avatar oder Rahmen
+
+  const karte=()=>`<a class="card play-card pf-karte" href="#profil">${meins()}<span class="g-txt"><b>Dein Profil</b><span class="pf-geld">${muenze}${mz(P().muenzen)}</span></span><span class="go" aria-hidden="true">→</span></a>`;
+
+  /* ---------- Seiten ---------- */
+  const kopf=(titel,text)=>`<div class="pf-kopf"><div><h2>${titel}</h2><p>${text}</p></div><span class="pf-geld pf-pille">${muenze}<b>${P().muenzen.toLocaleString('de-DE')}</b></span></div>`;
+  const kachel=(art,x,unten,an)=>`<button type="button" class="pf-kachel${an?' pf-an':''}" data-art="${art}" data-id="${x?x.id:''}"${an===undefined?'':` aria-pressed="${an}"`}>${meins({[art]:x?x.id:''})}<b>${x?x.name:'Ohne'}</b>${unten}</button>`;
+  const liste=art=>art==='avatar'?AV:RA;
+  const tragen=(art,id)=>{const p=P(), x=finde(liste(art),id);if(id&&!(x&&frei(p,x)))return;p[art]=id;save()};
+
+  function seiteProfil(){
+    const p=P(), f=Object.values(p.freunde), n=f.reduce((s,x)=>s+summe(x).n,0);
+    const wahl=art=>`<div class="pf-gitter pf-klein">${kachel(art,null,'',!p[art])}${liste(art).filter(x=>frei(p,x)).map(x=>kachel(art,x,'',p[art]===x.id)).join('')}</div>`;
+    return `<div class="pf-seite pf-profil"><div class="pf-ich">${meins({cls:'pf-gross'})}<h2>Dein Profil</h2><p class="pf-geld">${muenze}<b>${mz(p.muenzen)}</b></p></div>
+      <div class="pf-wege"><a class="card play-card" href="#profil/shop"><span class="g-txt"><b>Shop</b><span>Bilder und Rahmen für deine Münzen</span></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="card play-card" href="#profil/freunde"><span class="g-txt"><b>Freunde</b><span>${f.length?`${f.length===1?'1 Freund':`${f.length} Freunde`}, ${partien(n)}`:'Wer gewinnt öfter, du oder deine Freunde?'}</span></span><span class="go" aria-hidden="true">→</span></a></div>
+      <div class="card pf-wahl"><h3>Dein Bild</h3>${wahl('avatar')}<h3>Dein Rahmen</h3>${wahl('rahmen')}<p class="hint">Online sehen dich deine Freunde mit diesem Bild und Rahmen.</p></div>
+      <div class="card pf-info"><h3>So bekommst du Münzen</h3><p>Für jeden Sieg:</p><ul>${[['Übungsspiel',LOHN.uebung],['Leicht',LOHN.leicht],['Mittel',LOHN.mittel],['Schwer',LOHN.schwer],['Online mit Freunden',LOHN.online]].map(([t,m])=>`<li><span>${t}</span><span class="pf-geld">${muenze}<b>${m}</b></span></li>`).join('')}</ul>
+        <p class="hint">Dein erster Sieg am Tag zählt in jedem Spiel doppelt. Bei Unentschieden gibt es die Hälfte.</p></div></div>`;
+  }
+
+  let reiter='avatar';                                                             // welcher Teil im Shop offen ist
+  function seiteShop(){
+    const p=P();
+    const unten=x=>p[reiter]===x.id?'<small class="pf-da">Trägst du</small>':frei(p,x)?'<small class="pf-da">Gehört dir</small>':`<small class="pf-geld${x.preis>p.muenzen?' pf-zu':''}">${muenze}${x.preis}</small>`;
+    return `<div class="pf-seite pf-shop">${kopf('Shop','Tipp etwas an, um es zu sehen.')}
+      <div class="pf-reiter"><button type="button" data-reiter="avatar" aria-pressed="${reiter==='avatar'}">Bilder</button><button type="button" data-reiter="rahmen" aria-pressed="${reiter==='rahmen'}">Rahmen</button></div>
+      <div class="pf-gitter">${liste(reiter).map(x=>kachel(reiter,x,unten(x))).join('')}</div>
+      <p class="hint pf-mitte">Das sind reine Spiel-Münzen. Du bekommst sie fürs Gewinnen, echtes Geld gibt es hier nicht.</p></div>`;
+  }
+
+  function seiteFreunde(){
+    const l=Object.values(P().freunde).map(f=>({...f,s:summe(f)})).sort((a,b)=>b.s.n-a.s.n||a.name.localeCompare(b.name,'de'));
+    const stand=(z,name)=>`<span class="pf-stand"><span>Du</span><b>${z.w} : ${z.l}</b><span class="pf-name">${esc(name)}</span></span>`;
+    const wort=z=>`${partien(z.n)}${z.u?`, ${z.u} unentschieden`:''}`;
+    return `<div class="pf-seite pf-freunde">${`<div class="pf-kopf"><div><h2>Freunde</h2><p>So steht es zwischen euch.</p></div></div>`}
+      ${l.length?`<div class="pf-liste">${l.map(f=>`<details class="card pf-freund"><summary>${stand(f.s,f.name)}<span class="pf-balken" aria-hidden="true"><i style="transform:scaleX(${f.s.w+f.s.l?(f.s.w/(f.s.w+f.s.l)).toFixed(3):.5})"></i></span><small>${wort(f.s)}</small></summary>
+        <ul>${SPIELE_LISTE.filter(s=>f.spiele[s.id]).sort((a,b)=>f.spiele[b.id].n-f.spiele[a.id].n).map(s=>{const z=f.spiele[s.id];return `<li><span>${s.name}<small>${wort(z)}</small></span><b>${z.w} : ${z.l}</b></li>`}).join('')}</ul></details>`).join('')}</div>`
+        :`<div class="card pf-leer">${karlo('happy')}<h3>Noch keine Partie mit Freunden</h3><p>Such dir ein Spiel aus und tipp auf „Mit Freunden spielen“. Du bekommst einen Code, den schickst du deinem Freund. Danach steht hier, wer öfter gewonnen hat.</p><a class="btn wide" href="#start">Zur Spielauswahl</a></div>`}
+      <div class="card pf-info"><h3>So erkennt dein Handy Freunde</h3><p>Es schaut nur auf den Namen, den dein Freund vor dem Spiel eintippt.</p>
+        <ul class="pf-regeln"><li><b>Immer derselbe Name:</b> Heißt jemand heute „Max“ und morgen „Maxi“, stehen hier zwei Freunde. Groß oder klein ist egal.</li>
+          <li><b>Jeder ein anderer Name:</b> Heißen zwei Freunde „Max“, landen ihre Partien in einem Topf. Einer nimmt dann besser „Max B“.</li>
+          <li><b>Ohne Namen zählt nichts:</b> Wer das Feld leer lässt, heißt „Spieler 2“ und taucht hier nicht auf.</li></ul>
+        <p>Die Zahlen liegen nur auf diesem Handy.</p></div></div>`;
+  }
+
+  /* ---------- Fenster im Shop: ansehen, kaufen, tragen ---------- */
+  function fenster(art,x,neu=false){
+    const p=P(), da=frei(p,x), an=p[art]===x.id, fehlt=x.preis-p.muenzen, was=art==='avatar'?'Bild':'Rahmen';
+    openDlg(`<div class="sheet-head"><h2>${x.name}</h2><button type="button" class="btn ghost" data-close>${neu?'Fertig':'Zurück'}</button></div>
+      <div class="pf-probe">${meins({[art]:x.id,cls:'pf-gross'})}<div class="pf-probe-k">${meins({[art]:x.id})}<small>So klein ist es am Tisch</small></div></div>
+      ${da?`<p class="pf-mitte">${an?`Diesen Look trägst du gerade.`:neu?`<b>Gekauft!</b> ${was==='Bild'?'Das Bild':'Der Rahmen'} gehört jetzt dir.`:`${was==='Bild'?'Dieses Bild':'Dieser Rahmen'} gehört dir.`}</p><button type="button" class="btn wide" id="pfTragen">${an?'Ablegen':neu?'Gleich tragen':'Tragen'}</button>`
+        :`<p class="pf-mitte pf-rechnung"><span>Preis <span class="pf-geld">${muenze}<b>${x.preis}</b></span></span><span>Du hast <span class="pf-geld">${muenze}<b>${p.muenzen.toLocaleString('de-DE')}</b></span></span></p>
+          <button type="button" class="btn wide" id="pfKauf"${fehlt>0?' disabled':''}>${fehlt>0?`Dir fehlen noch ${mz(fehlt)}`:`Für ${mz(x.preis)} kaufen`}</button>${fehlt>0?'<p class="hint pf-mitte">Gewinne ein paar Spiele, dann reicht es.</p>':`<p class="hint pf-mitte">Danach hast du noch ${mz(-fehlt)}.</p>`}`}`);
+    if($('pfKauf'))$('pfKauf').onclick=()=>{
+      const q=P();if(frei(q,x)||q.muenzen<x.preis)return;                          // noch einmal prüfen: Ein Doppeltipp darf nicht zweimal zahlen
+      q.muenzen-=x.preis;q.besitz.push(x.id);save();neuZeichnen?.();fenster(art,x,true);
+      const g=$('dlg').querySelector('.pf-gross');anim(g,[{transform:'scale(.8)'},{transform:'scale(1.1)',offset:.5},{transform:'none'}],600);zFunken($('dlg').querySelector('.pf-probe'),g,22);
+    };
+    if($('pfTragen'))$('pfTragen').onclick=()=>{tragen(art,an?'':x.id);neuZeichnen?.();closeDlg()};
+  }
+
+  let neuZeichnen=null;                                                            // zeichnet die offene Seite neu, ohne dass sie nach oben springt
+  function zeige(rest=[]){
+    const seite={shop:seiteShop,freunde:seiteFreunde}[rest[0]]||seiteProfil;
+    main.innerHTML=seite();
+    neuZeichnen=()=>umbau(seite());
+    main.onclick=e=>{
+      const r=e.target.closest('[data-reiter]'), k=e.target.closest('.pf-kachel');
+      if(r&&r.dataset.reiter!==reiter){reiter=r.dataset.reiter;neuZeichnen();anim(main.querySelector('.pf-gitter'),[{opacity:0},{opacity:1}],300)}
+      if(!k)return;
+      const {art,id}=k.dataset;
+      if(seite===seiteShop)fenster(art,finde(liste(art),id));
+      else{tragen(art,id);neuZeichnen();anim(main.querySelector('.pf-gross'),[{transform:'scale(.92)'},{transform:'none'}],350)}
+    };
+    rise(main.firstElementChild.children);
+    return ()=>{main.onclick=null;neuZeichnen=null};
+  }
+
+  return {partie,lohnHtml,code,lies,ohne,plakette,karte,zeige,pruefen};
+})();

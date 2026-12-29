@@ -137,7 +137,7 @@ function noTxt(s,f,t){
    Der Lernpfad hat drei Etappen. Nach den Figuren kommt jeweils ein Mini-Spiel (siehe schach-ueben.js).
    Die Texte sind kurz, damit alles ohne Scrollen auf ein kleines Handy passt: Frage bis etwa 110, Rückmeldung bis etwa 100 Zeichen */
 const N=(...a)=>a.map(S.sq);
-const ETAPPEN=[{name:'Die Figuren',text:'Eine nach der anderen, mit Mini-Spielen'},{name:'Schach und Matt',text:'Danach kannst du spielen',spiel:true},{name:'Besonderes für später',text:'Brauchst du nicht für die ersten Partien'}];
+const ETAPPEN=[{name:'Die Figuren',text:'Eine nach der anderen, mit Mini-Spielen'},{name:'Schach und Matt',text:'Danach kannst du spielen'},{name:'Besonderes für später',text:'Brauchst du nicht für die ersten Partien'}];
 const mini=(id,etappe,fig,name,sub)=>({id,etappe,name,sub,zeichen:piece(fig),seite:()=>U.mini(id)});
 const LESSONS=[
  {id:'brett',etappe:0,name:'Worum geht’s?',sub:'Brett, Figuren, Ziel',steps:[
@@ -537,8 +537,8 @@ const freunde={id:'schach',D,farben:true,start:'Du fängst an. Tipp auf eine Fig
 const zuzweit=zuZweit(freunde), online=onlineSpiel(freunde);
 
 addGame({id:'schach',...course({id:'schach',name:'Schach',D,lessons:LESSONS,hero:piece('N')+piece('K')+piece('q'),intro:'Wir lernen es Figur für Figur, mit kleinen Spielen dazwischen.',
-    etappen:ETAPPEN,spielName:'Jetzt kannst du spielen!',spielText:'Dein Übungsspiel mit Karlo. Er hilft dir bei jedem Zug.',vorPfad:U.karte,empfohlen:()=>Object.keys(D.partie.stats).length?'':'anfang',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>rueckZeile()+zuzweit.zeile()+online.zeile()+eloZeile(),beendet:merken,seiten:{elo:eloSeite,rueckblick,zuzweit:zuzweit.seite,online:online.seite,heute:U.heute},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
+    etappen:ETAPPEN,spielText:'Geht schon nach der zweiten Etappe. Karlo hilft dir bei jedem Zug.',vorPfad:U.karte,empfohlen:()=>Object.keys(D.partie.stats).length?'':'anfang',
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,freunde:()=>online.zeile()+zuzweit.zeile(),zusatz:()=>rueckZeile()+eloZeile(),beendet:merken,seiten:{elo:eloSeite,rueckblick,zuzweit:zuzweit.seite,online:online.seite,heute:U.heute},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
     stufen:{anfang:'Zieht fast immer irgendetwas und übersieht das meiste. Gut für deine ersten Partien.',leicht:'Schlägt gern zu, übersieht aber vieles.',mittel:'Sieht einfache Drohungen, macht aber noch Fehler.',schwer:'Rechnet mehrere Züge voraus und verschenkt nichts.',
       elo:()=>`Immer so stark wie du, jetzt mit Elo ${botElo()}. Steigt deine Elo, wird er schwerer.`}})});
 }

@@ -385,6 +385,6 @@ const runde=onlineRunde({id:'schafkopf',D,plaetze:[4],game,figuren:[{name:'Leni'
   drehen:K.drehen});
 
 addGame({id:'schafkopf',...course({id:'schafkopf',name:'Schafkopf',D,lessons:LESSONS,trump:TR,hero:card('gA')+card('eO')+card('sU'),intro:'Der bayerische Klassiker zu viert. In etwa 10 Minuten kannst du mitspielen.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,zusatz:()=>runde.zeile(),seiten:{online:runde.seite},begonnen:g=>!!g.G,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,freunde:runde.zeile,seiten:{online:runde.seite},begonnen:g=>!!g.G,
     stufen:{leicht:'Alle drei machen oft Fehler, auch dein Partner.',mittel:'Alle drei spielen nach den üblichen Faustregeln.',schwer:'Alle drei merken sich jede Karte und rechnen voraus.'},fair:'Fair gespielt: Keiner schaut in fremde Karten. Am Ende gehört aber immer Glück dazu.'})});
 }

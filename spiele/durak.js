@@ -381,7 +381,7 @@ function game(P){                                     // P: siehe Kopf von lerne
 
 /* ---------- Online mit Freunden (online-runde.js) ---------- */
 const JN=[['nein','Nein'],['ja','Ja']];
-const runde=onlineRunde({id:'durak',D,plaetze:[2,3,4],zaehlt:'So oft Durak',game,figuren:[{name:'Leni',zeichen:'L'},...[1,2,3].map(p=>({name:NAME[p],zeichen:NAME[p][0]}))],
+const runde=onlineRunde({id:'durak',D,plaetze:[2,3,4],zaehlt:'So oft Durak',verliert:true,game,figuren:[{name:'Leni',zeichen:'L'},...[1,2,3].map(p=>({name:NAME[p],zeichen:NAME[p][0]}))],
   einst:[{k:'wer',text:'Wer darf nachlegen?',werte:[['alle','Alle'],['nachbarn','Nur Nachbarn']],std:'alle'},{k:'schieben',text:'Schieben erlaubt',werte:JN,std:'nein'},{k:'erst5',text:'Erste Runde nur 5 Angriffe',werte:JN,std:'nein'}],
   neu:(e,n)=>Durak.create({n,wer:e.wer,schieben:e.schieben==='ja',erst5:e.erst5==='ja'}),
   dran:Durak.turn,auto:g=>!g.over&&g.phase==='ende',weiter:Durak.raeum,
@@ -394,6 +394,6 @@ const runde=onlineRunde({id:'durak',D,plaetze:[2,3,4],zaehlt:'So oft Durak',game
   }});
 
 addGame({id:'durak',...course({id:'durak',name:'Durak',D,lessons:LESSONS,get hero(){return card('S11')+card('H14')+card('D7')},intro:'Das beliebte russische Kartenspiel. Du lernst es Schritt für Schritt, in kurzen Lektionen.',
-    score:()=>`${D.safe}-mal nicht der Durak`,rules,game,zusatz:()=>runde.zeile()+regelLink()+blattZeile(),seiten:{regeln:regelSeite,online:runde.seite},view:s=>s.kreis?kreis(s.kreis):'',begonnen:g=>g.table.length>0||g.out>0||g.deck.length<36-6*g.hands.length,
+    score:()=>`${D.safe}-mal nicht der Durak`,rules,game,freunde:runde.zeile,zusatz:()=>regelLink()+blattZeile(),seiten:{regeln:regelSeite,online:runde.seite},view:s=>s.kreis?kreis(s.kreis):'',begonnen:g=>g.table.length>0||g.out>0||g.deck.length<36-6*g.hands.length,
     stufen:{leicht:'Macht immer wieder Fehler. Gut für die ersten Partien.',mittel:'Spielt vernünftig und passt auf seine Trümpfe auf.',schwer:'Merkt sich jede Karte und rechnet voraus.'},fair:'Fair gespielt: Der Computer schaut nie in deine Karten.',whyNot:(c,s)=>whyNotBeat(c,s.attack,s.trump)})});
 }

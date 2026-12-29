@@ -20,11 +20,13 @@ function karlo(mood='happy',hat=false){
 /* Spielerplakette für jeden Gegner: runde Scheibe mit farbigem Rand und seinem Porträt (avatare.js, Schlüssel = Zeichen).
    Gibt es zum Zeichen kein Porträt (Stufen I, II, III), steht es als Schrift auf dunklem Glas.
    thinking = ist dran (Rand leuchtet sanft) · hat = Narrenkappe für den Verlierer */
-function robo(thinking=false,hat=false,color='#a9b4bd',zeichen='C'){                        // '@A' = echter Mitspieler (online): immer der Buchstabe, nie ein Porträt
+function robo(thinking=false,hat=false,color='#a9b4bd',zeichen='C'){
+  // '@A' = echter Mitspieler (online): sein Bild aus dem Shop, sonst der Buchstabe. Sein Bild steckt im Zeichen dahinter (profil.js)
+  if(zeichen[0]==='@'){const [,b,...rest]=zeichen;return Profil.plakette({dran:thinking,hut:hat,farbe:color,buchstabe:b,zeichen:rest.join('')})}
   return `<svg class="robo ${thinking?'thinking':''}" viewBox="${hat?'-2 -14 84 98':'0 0 80 80'}" aria-hidden="true"><g${hat?' transform="translate(0 5)"':''} fill="none" stroke="${color}">
     <g class="lamp"><circle cx="40" cy="40" r="37" stroke-width="5" opacity=".28"/><circle cx="40" cy="40" r="34" stroke-width="5" opacity=".6"/></g>
     <circle cx="40" cy="40" r="32" fill="#1a1c1f" stroke-width="2.500"/>${AVATAR[zeichen]?`<use href="#av-${zeichen}" width="80" height="80" stroke="none"/><circle cx="40" cy="40" r="32" class="rand" stroke-width="3"/>`
-      :`<path d="M14 33a27 27 0 0 1 52 0q-26 11-52 0Z" fill="#fff" stroke="none" opacity=".09"/><text x="40" y="41" dy=".35em" text-anchor="middle" fill="${color}" stroke="none">${zeichen.replace('@','')}</text>`}</g>${hat?HAT:''}</svg>`;
+      :`<path d="M14 33a27 27 0 0 1 52 0q-26 11-52 0Z" fill="#fff" stroke="none" opacity=".09"/><text x="40" y="41" dy=".35em" text-anchor="middle" fill="${color}" stroke="none">${zeichen}</text>`}</g>${hat?HAT:''}</svg>`;
 }
 // Karlo antippen → er hüpft
 document.addEventListener('click',e=>{

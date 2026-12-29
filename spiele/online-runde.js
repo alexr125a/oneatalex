@@ -1,4 +1,4 @@
-/* Online-Runde mit 2 bis 6 Spielern (Durak, Schafkopf, Watten, Poker, Liar’s Dice). Freie Plätze übernimmt der Computer.
+/* Online-Runde mit 2 bis 6 Spielern (Durak, Schafkopf, Watten, Poker, Blackjack, Liar’s Dice). Freie Plätze übernimmt der Computer.
    Gemeinsame Teile (Datenbank, Codes, Verschicken): Online in online.js. Zwei Spieler ohne Zufall (Dame, Schach, Mancala): onlineSpiel dort.
 
    So funktioniert es: Im Raum stehen nur eine Zufallszahl (s), die Einstellungen (o) und die Liste aller Züge (z). Jedes Handy spielt diese
@@ -16,6 +16,7 @@
      bot(g,p,e)          Versprechen auf den Zug des Computers auf Platz p (über denken, nur mit dem, was er sehen darf)
      drehen(g,k,n)       derselbe Stand aus Sicht von Platz k (k wird 0). Bekommt eine Kopie, darf sie also ändern
      platzText(i)        nur bei Mannschaften: kurzer Text hinter dem Platz im Warteraum, z. B. „Mannschaft 1“. Dann kann man sich dort auch umsetzen
+     verliert:true       ende() nennt in punkte die Verlierer statt der Sieger (Durak)
      game(P)             die Anzeige. P = {id, real:true, level:'online', netz:k, game: Stand aus deiner Sicht}, gibt die Aufräum-Funktion zurück
    k (= P.netz), alle Plätze aus deiner Sicht:
      n, e, frisch (true = noch kein Zug), name(p), zeichen(p) (für robo), mensch(p)
@@ -25,7 +26,7 @@
      ende({pics,title,text,win,punkte:[Plätze]})   Schluss-Seite mit Revanche
      optionen(extra,bind)   Fenster „⋯“ (macht gameOpts in lernen.js von selbst) */
 const onlineRunde=(()=>{
-  const {LANG,neuerCode,lesen,esc,kurz,hole,schreib,schreibSicher,setze,zuhoeren,NETZ}=Online;
+  const {LANG,neuerCode,lesen,esc,kurz,mitBild,echt,hole,schreib,schreibSicher,setze,zuhoeren,NETZ}=Online;
   // Zufall mit fester Saat: gleicher Text → gleiche Zahlen auf jedem Handy
   const zahl=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
   const folge=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
@@ -44,7 +45,7 @@ const onlineRunde=(()=>{
     /* ---------- Raum prüfen: Alles kann vom anderen Handy kommen, deshalb nichts ungeprüft übernehmen ---------- */
     const einstLesen=t=>{const l=Object.fromEntries(String(t||'').split(',').map(x=>x.split(':')));return Object.fromEntries(EINST.map(x=>[x.k,x.werte.some(([w])=>w===l[x.k])?l[x.k]:x.std]))};
     const einstText=e=>EINST.map(x=>x.k+':'+e[x.k]).join(',');
-    const sauber=(t,i)=>kurz(t.replace(/[<>&"'`]/g,''))||`Spieler ${i+1}`;   // so darf der Name überall stehen, auch in HTML
+    const sauber=(t,i)=>kurz(Profil.ohne(t).replace(/[<>&"'`]/g,''))||`Spieler ${i+1}`;   // so darf der Name überall stehen, auch in HTML
     function pruefe(r){
       if(!r||typeof r!=='object'||r.v!==(o.version||1)||r.spiel!==o.id)return null;
       const roh=Array.from({length:MAX},(_,i)=>typeof r.n?.[i]==='string'?r.n[i]:null), n=[];
@@ -69,7 +70,7 @@ const onlineRunde=(()=>{
     function zeile(){
       if(!ONLINE_DB)return '';
       const r=F.code&&jetzt();
-      return `<a class="card el-link" href="#${o.id}/online"><span class="g-txt"><b>Online mit Freunden</b><span>${r?r.nr?`Partie im Raum ${F.code} läuft`:`Raum ${F.code} ist offen`:`${anzahl}, jeder am eigenen Handy`}</span></span><span class="go" aria-hidden="true">→</span></a>`;
+      return `<a class="card el-link" href="#${o.id}/online"><span class="g-txt"><b>Mit Freunden spielen</b><span>${r?r.nr?`Partie im Raum ${F.code} läuft`:`Raum ${F.code} ist offen`:`Online, ${anzahl[0].toLowerCase()+anzahl.slice(1)}`}</span></span><span class="go" aria-hidden="true">→</span></a>`;
     }
 
     function seite(){
@@ -77,6 +78,7 @@ const onlineRunde=(()=>{
       let alive=true, timer=null, lang=null, netz=null, r=null, ansicht='', nr=0;
       let g=null, liste=[], schritt=0, warter=null, spielZu=null, botUhr=null, botBei=-1, fuehrt=null, meinBot=-1;   // g = Tisch-Stand · liste = schon ausgeführte Züge
       const wach=Online.wachbleiben(()=>!!F.code), wirt=()=>menschen(r)[0]===F.ich;      // Wirt = wer am weitesten vorne sitzt, darf den Tisch einstellen
+      const zeichenVon=i=>r.n[i]===null?figur(i).zeichen:'@'+[...r.n[i]][0].toUpperCase()+Profil.lies(r.roh[i]).zeichen;   // für robo(): Mensch = '@', Buchstabe, Bild
       const abs=p=>(p+F.ich)%r.platz, rel=p=>(p-F.ich+r.platz)%r.platz;
 
       /* ---------- Raum öffnen oder beitreten ---------- */
@@ -84,7 +86,7 @@ const onlineRunde=(()=>{
         ansicht='start';leiste(false);
         main.innerHTML=`<div class="hero-d"><h2>Online spielen</h2><p>${anzahl}, jeder am eigenen Handy. Einer öffnet einen Raum, die anderen geben den Code ein.</p></div>
           <p class="on-fehler" role="alert" ${fehler?'':'hidden'}>${fehler}</p>
-          <div class="card el-card"><label class="set-row on-name"><span>Dein Name<small>Ein Spitzname genügt</small></span><input class="el-in zz-name" id="oName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" value="${esc(F.name)}"></label></div>
+          ${Online.nameKarte(F.name)}
           <div class="card el-card"><h3>Raum öffnen</h3><p>Danach stellst du den Tisch ein und lädst Freunde ein.</p>
             <button type="button" class="btn wide ${code?'ghost':''}" data-act="oeffnen">Raum öffnen</button></div>
           <form class="card el-card" id="oForm"><h3><label for="oCode">Raum beitreten</label></h3>
@@ -100,7 +102,7 @@ const onlineRunde=(()=>{
         try{await fn()}catch(e){if(alive){if(ansicht==='start')fehler(NETZ);else pille(NETZ,4000)}}
         b.forEach(x=>x.disabled=false);
       }
-      const meinName=i=>{F.name=kurz($('oName').value);save();return F.name||`Spieler ${i+1}`};
+      const meinName=i=>{F.name=kurz(Profil.ohne($('oName').value));save();return mitBild(F.name||`Spieler ${i+1}`)};
       function hinein(code,ich,raum,als){
         if(!alive)return;
         Object.assign(F,{code,ich,raum,als,offen:[],gez:0,st:{}});nr=0;fuehrt=null;save();
@@ -121,7 +123,7 @@ const onlineRunde=(()=>{
           for(let k=0;k<MAX;k++){                                           // ist jemand schneller auf dem Platz, noch einmal schauen
             const raum=await hole(code), x=pruefe(raum);if(!alive)return;
             if(!x)return fehler(raum&&raum.spiel===o.id?'Ihr habt verschiedene Versionen der App. Schließt sie alle ganz und öffnet sie neu.':raum?.spiel&&games[raum.spiel]?`Dieser Code gehört zu ${games[raum.spiel].name}.`:raum?'Dieser Code gehört zu einem anderen Spiel.':`Den Raum ${code} gibt es nicht. Stimmt der Code?`);
-            const frei=x.roh.map((t,i)=>i).filter(i=>x.roh[i]===null&&(!x.nr||i<x.platz)), da=x.roh.includes(kurz($('oName').value));
+            const frei=x.roh.map((t,i)=>i).filter(i=>x.roh[i]===null&&(!x.nr||i<x.platz)), da=x.roh.some(t=>t!==null&&Profil.ohne(t)===Profil.ohne(mitBild(kurz($('oName').value))));
             if(!x.nr&&frei.length&&!da){const als=await setzen(frei[0]);if(als)return hinein(code,frei[0],setze(raum,'/n/'+frei[0],als),als);continue}
             // Das Spiel läuft schon, der Tisch ist voll oder dein Name sitzt schon da: Platz aussuchen
             openDlg(`<div class="sheet-head"><h2>Wo sitzt du?</h2><button type="button" class="btn ghost" data-close>Abbrechen</button></div>
@@ -204,7 +206,7 @@ const onlineRunde=(()=>{
       /* ---------- Verbindung zur Anzeige des Spiels ---------- */
       const k={n:MAX,e:{},frisch:true,
         name:p=>r.n[abs(p)]??figur(abs(p),r).name,mensch:p=>r.n[abs(p)]!==null,
-        zeichen:p=>k.mensch(p)?'@'+[...k.name(p)][0].toUpperCase():figur(abs(p)).zeichen,
+        zeichen:p=>zeichenVon(abs(p)),
         zugVon(){return new Promise(ok=>{warter=ok;gibZug()})},
         tu(m){
           if(o.auto(g))return null;
@@ -228,7 +230,7 @@ const onlineRunde=(()=>{
           if(r.roh[p]===null)fuehrt=meinBot===nr*1e5+liste.length?F.ich:-1;  // wessen Handy rechnet gerade für die Computer?
           const ok=warter;warter=null;return ok(o.lies(t.slice(t.indexOf(':')+1)));
         }
-        if(r.roh[p]!==null){botBei=-1;clearTimeout(botUhr);if(!lang)lang=setTimeout(()=>{if(alive&&warter)pille(`${r.n[p]} braucht länger. Unter „⋯“ kann der Computer übernehmen.`,9000)},60000);return}
+        if(r.roh[p]!==null){botBei=-1;clearTimeout(botUhr);if(!lang)lang=setTimeout(()=>{if(alive&&warter)pille(`${r.n[p]} braucht länger. Nicht mehr da? Tipp auf „⋯“ und dann auf „Mitspieler ist weg?“.`,9000)},60000);return}
         clearTimeout(lang);lang=null;
         if(botBei===liste.length)return;                                    // rechnet schon
         /* Ein Computer ist dran. Ein Handy schreibt seinen Zug auf: normal das vom Wirt. Ist es weg, springt nach ein paar Sekunden das nächste ein und bleibt dabei */
@@ -254,14 +256,14 @@ const onlineRunde=(()=>{
       /* ---------- Warteraum ---------- */
       function warteraum(){
         const chef=wirt(), hoch=Math.max(...menschen(r))+1;
-        const plaetze=r.n.slice(0,r.platz).map((t,i)=>`<li><span>${t===null?`<i>${figur(i,r).name} (Computer)</i>`:`<b>${t}</b>${i===F.ich?' (du)':''}`}${o.platzText?`<small>${o.platzText(i)}</small>`:''}</span>${o.platzText&&t===null?`<button type="button" class="btn ghost" data-sitz="${i}" aria-label="Auf Platz ${i+1} setzen">Hierher</button>`:''}${chef&&t!==null&&i!==F.ich?`<button type="button" class="btn ghost" data-weg="${i}" aria-label="${t} entfernen">✕</button>`:''}</li>`).join('');
+        const plaetze=r.n.slice(0,r.platz).map((t,i)=>`<li>${robo(false,false,undefined,zeichenVon(i))}<span>${t===null?`<i>${figur(i,r).name} (Computer)</i>`:`<b>${t}</b>${i===F.ich?' (du)':''}`}${o.platzText?`<small>${o.platzText(i)}</small>`:''}</span>${o.platzText&&t===null?`<button type="button" class="btn ghost" data-sitz="${i}" aria-label="Auf Platz ${i+1} setzen">Hierher</button>`:''}${chef&&t!==null&&i!==F.ich?`<button type="button" class="btn ghost" data-weg="${i}" aria-label="${t} entfernen">✕</button>`:''}</li>`).join('');
         const html=`<div class="hero-d"><h2>Dein Raum</h2><p>${chef?'Schick deinen Freunden diesen Code:':`Gleich geht es los. Mit diesem Code kommen noch mehr dazu:`}</p></div>${Online.zeichen(F.code)}
           <button type="button" class="btn wide ${menschen(r).length>1?'ghost':''}" data-act="teilen">Einladung verschicken</button>
           <div class="card el-card"><h3>Am Tisch</h3><ul class="el-list on-sitze">${plaetze}</ul></div>
           <div class="card el-card on-einst"><h3>Einstellungen</h3>${EINST.map(x=>chef?`<label class="set-row"><span>${x.text}${x.klein?`<small>${x.klein}</small>`:''}</span><select data-einst="${x.k}">${x.werte.map(([w,t])=>`<option value="${w}" ${w===r.e[x.k]?'selected':''} ${x.k==='n'&&+w<hoch?'disabled':''}>${t}</option>`).join('')}</select></label>`
             :`<div class="set-row"><span>${x.text}</span><b>${x.werte.find(([w])=>w===r.e[x.k])[1]}</b></div>`).join('')}</div>
           ${chef?`<button type="button" class="btn wide" data-act="los">${menschen(r).length>1?'Spiel starten':'Starten (noch bist du allein)'}</button>`:`<p class="hint">${r.n[menschen(r)[0]]} startet das Spiel.</p>`}
-          <p class="hint">Der Link öffnet das Spiel im Browser. Wer die App auf dem Home-Bildschirm hat, tippt den Code dort ein: ${games[o.id].name}, „Online mit Freunden“. Auch später kann noch jemand für einen Computer einsteigen.</p>
+          <p class="hint">Der Link öffnet das Spiel im Browser. Wer die App auf dem Home-Bildschirm hat, tippt den Code dort ein: ${games[o.id].name}, „Mit Freunden spielen“. Auch später kann noch jemand für einen Computer einsteigen.</p>
           <button type="button" class="btn ghost wide" data-act="zu">Raum verlassen</button>`;
         const erst=ansicht!=='warte';ansicht='warte';if(erst){leiste(false);closeDlg()}
         if(erst||warteraum.html!==html){main.innerHTML=html;warteraum.html=html;if(erst)rise(main.children)}
@@ -302,9 +304,15 @@ const onlineRunde=(()=>{
       }
 
       /* ---------- Schluss ---------- */
+      // Münzen und Freunde-Statistik. punkte = Plätze der Sieger, bei verliert (Durak) die der Verlierer, leer = unentschieden.
+      // Gegen einen Freund zählt die Partie nur, wenn einer von euch besser war (erg null = zusammen gewonnen oder zusammen verloren)
+      function belohnen(punkte){
+        const remis=!punkte.length||!o.verliert&&punkte.length===r.platz, gut=p=>punkte.includes(p)!==!!o.verliert, vergleich=p=>remis?0:gut(0)===gut(p)?null:gut(0)?1:-1;
+        return Profil.partie({spiel:o.id,level:'online',erg:remis?0:gut(0)?1:-1,gegner:menschen(r).filter(i=>i!==F.ich).map(i=>({name:echt(r.n[i]),erg:vergleich(rel(i))}))});
+      }
       function ende({pics,title,text,win,punkte=[]}){
         if(ansicht!=='spiel')return;
-        const frisch=F.gez<nr;if(frisch){F.gez=nr;for(const p of punkte)F.st[abs(p)]=(F.st[abs(p)]||0)+1;save()}
+        const frisch=F.gez<nr;if(frisch){F.gez=nr;for(const p of punkte)F.st[abs(p)]=(F.st[abs(p)]||0)+1;save();lohn={id:o.id,...belohnen(punkte)}}
         ansicht='ende';spielWeg();pille('');closeDlg();
         const stand=r.n.slice(0,r.platz).map((_,i)=>`${i===F.ich?'Du':k.name(rel(i))} <b>${F.st[i]||0}</b>`).join(' · ');
         endScreen(o.id,{win:win&&frisch,pics,title,text,extra:`<p class="st-erg">${o.zaehlt||'Siege'}: ${stand}</p><p class="hint" id="oHint" aria-live="polite"></p>`});
@@ -329,13 +337,21 @@ const onlineRunde=(()=>{
       /* ---------- Fenster „⋯“ ---------- */
       const zweimal=(b,t,fn)=>b.onclick=()=>{if(b.dataset.sicher)return closeDlg(),fn();b.dataset.sicher=1;b.textContent=t+' Noch einmal tippen'};
       const platzFrei=i=>{if(!F.code||r.roh[i]===null)return;F.offen.push(['/n/'+i,null]);save();senden();neu()};
+      // Jemand ist weg (Akku leer, kein Netz): erst erklären, dann den Platz an den Computer geben
+      function istWeg(wer){
+        openDlg(`<div class="sheet-head"><h2>Mitspieler ist weg?</h2><button type="button" class="btn ghost" data-close>Weiterspielen</button></div>
+          <p>Zum Beispiel, weil der Akku leer ist. Dann kann der Computer den Platz übernehmen, und ihr müsst nicht warten.</p>
+          ${wer.map(i=>`<button type="button" class="btn ghost wide" data-raus="${i}">Computer für ${r.n[i]} spielen lassen</button>`).join('')}
+          <p class="hint">Wer zurückkommt, gibt den Code ${F.code} ein und übernimmt den Platz wieder.</p>`);
+        $('dlg').querySelectorAll('[data-raus]').forEach(b=>zweimal(b,`${r.n[+b.dataset.raus]} ist wirklich weg?`,()=>platzFrei(+b.dataset.raus)));
+      }
       function optionen(extra='',bind){
         const andere=menschen(r).filter(i=>i!==F.ich);
         openDlg(`<div class="sheet-head"><h2>Raum ${F.code}</h2><button type="button" class="btn ghost" data-close>Weiterspielen</button></div>${extra}
-          ${andere.map(i=>`<button type="button" class="btn ghost wide" data-raus="${i}">Computer für ${r.n[i]} einsetzen</button>`).join('')}
+          ${andere.length?'<button type="button" class="btn ghost wide" id="oWegIst">Mitspieler ist weg?</button>':''}
           <button type="button" class="btn ghost wide" id="oLaden">Freunde einladen</button><button type="button" class="btn ghost wide" id="oZu">Raum verlassen</button>
           <p class="hint">Verlässt du den Raum, spielt der Computer für dich weiter. Mit dem Code ${F.code} kannst du jederzeit wieder einsteigen, auch auf einem anderen Gerät.</p>`);
-        $('dlg').querySelectorAll('[data-raus]').forEach(b=>zweimal(b,`${r.n[+b.dataset.raus]} ist wirklich weg?`,()=>platzFrei(+b.dataset.raus)));
+        if(andere.length)$('oWegIst').onclick=()=>istWeg(andere);
         $('oLaden').onclick=()=>Online.teilen(o.id,F.code);
         zweimal($('oZu'),'Wirklich verlassen?',()=>{if(F.code)verlassen()});
         bind?.();

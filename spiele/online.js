@@ -20,6 +20,14 @@ const Online=(()=>{
   const lesen=t=>[...String(t||'').toUpperCase()].filter(c=>ABC.includes(c)).join('').slice(0,LANG);
   const esc=t=>t.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);            // Namen kommen vom anderen Handy: nie als HTML anzeigen
   const kurz=t=>{let s='';for(const c of t.trim())if((s+c).length<=12)s+=c;return s};
+  // Dein Name, wie er im Raum steht: hinten hängt ein unsichtbares Zeichen für Bild und Rahmen (Profil.code), zusammen höchstens 12 Zeichen
+  const mitBild=name=>{const c=Profil.code();if(!c)return name;let s='';for(const x of name)if((s+x).length<12)s+=x;return s+c};
+  // Unter welchem Namen die Freunde-Statistik zählt. „Spieler 2“ heißt jeder, der nichts eingetragen hat: zählt nicht
+  const echt=name=>/^Spieler \d$/.test(name)?'':name;
+
+  // Karte „Dein Name“ vor dem Öffnen oder Beitreten, für beide Bausteine gleich
+  const nameKarte=name=>`<div class="card el-card"><label class="set-row on-name"><span>Dein Name<small>Ein Spitzname genügt</small></span><input class="el-in zz-name" id="oName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" value="${esc(name)}"></label>
+            <p class="hint on-merk">Nimm jedes Mal denselben Namen. Nur daran erkennen dich die Handys deiner Freunde und zählen eure Siege richtig zusammen.</p></div>`;
 
   /* ---------- Datenbank: holen, schreiben, zuhören ---------- */
   const adresse=(code,pfad='')=>`${ONLINE_DB}/raeume/${code}${pfad}.json`;
@@ -128,7 +136,7 @@ const Online=(()=>{
     document.addEventListener('visibilitychange',an);an();
     return {an,zu(){zu=true;document.removeEventListener('visibilitychange',an);w?.release().catch(()=>{})}};
   }
-  return {LANG,neuerCode,lesen,esc,kurz,hole,schreib,schreibSicher,setze,zuhoeren,ausgang,teilen,zeichen,wachbleiben,NETZ:'Keine Verbindung. Hast du Internet? Probier es bitte gleich noch einmal.'};
+  return {LANG,neuerCode,lesen,esc,kurz,mitBild,echt,nameKarte,hole,schreib,schreibSicher,setze,zuhoeren,ausgang,teilen,zeichen,wachbleiben,NETZ:'Keine Verbindung. Hast du Internet? Probier es bitte gleich noch einmal.'};
 })();
 
 /* Für Dame, Schach und Mancala (genau zwei Spieler). Runden mit mehreren und mit Karten: online-runde.js
@@ -136,7 +144,7 @@ const Online=(()=>{
      fremd(zug)         Zug des Freundes ausführen und zeigen (ruft k.gezogen), false = nicht erlaubt
      nachspielen(züge)  gibt zurück, wie viele Züge gültig waren */
 const onlineSpiel=(()=>{
-  const {LANG,neuerCode,lesen,esc,kurz,hole,schreib,schreibSicher,setze,zuhoeren,NETZ}=Online;
+  const {LANG,neuerCode,lesen,esc,kurz,mitBild,echt,hole,schreib,schreibSicher,setze,zuhoeren,NETZ}=Online;
   /* ---------- Ein Spiel online spielbar machen ---------- */
   return o=>{
     /* Gespeichert in D.online: {name, code, ich: 0 | 1, raum: letzter bekannter Stand, offen: [[pfad, wert], …] noch nicht gesendet,
@@ -149,11 +157,11 @@ const onlineSpiel=(()=>{
     /* Raum prüfen und übersichtlich machen. Alles hier kann vom anderen Handy kommen, deshalb nichts ungeprüft übernehmen */
     function pruefe(r){
       if(!r||typeof r!=='object'||r.v!==1||r.spiel!==o.id)return null;
-      const wer=x=>x===0||x===1, n=[0,1].map(i=>typeof r.n?.[i]==='string'?kurz(r.n[i])||`Spieler ${i+1}`:null);
+      const wer=x=>x===0||x===1, n=[0,1].map(i=>typeof r.n?.[i]==='string'?kurz(Profil.ohne(r.n[i]))||`Spieler ${i+1}`:null), b=[0,1].map(i=>Profil.lies(r.n?.[i]).zeichen);   // b = Bild und Rahmen
       let nr=1;while(r.p?.[nr+1])nr++;
       const p=r.p?.[nr], z=[];if(!p||!wer(p.w)||!n[0])return null;
       while(typeof p.z?.[z.length]==='string')z.push(p.z[z.length]);
-      return {n,nr,w:p.w,z,e:p.e&&wer(p.e.von)&&['auf','remis'].includes(p.e.art)?p.e:null,r:p.r&&wer(p.r.von)&&[z.length,-1-z.length].includes(p.r.bei)?{von:p.r.von,nein:p.r.bei<0}:null,m:[0,1].map(i=>p.m?.[i]===true)};
+      return {n,b,nr,w:p.w,z,e:p.e&&wer(p.e.von)&&['auf','remis'].includes(p.e.art)?p.e:null,r:p.r&&wer(p.r.von)&&[z.length,-1-z.length].includes(p.r.bei)?{von:p.r.von,nein:p.r.bei<0}:null,m:[0,1].map(i=>p.m?.[i]===true)};
     }
     // Stand aus der Datenbank, dazu alles, was noch nicht gesendet ist
     const jetzt=()=>pruefe(F.offen.reduce((b,[pfad,wert])=>setze(b,pfad,wert),F.raum&&JSON.parse(JSON.stringify(F.raum))));
@@ -162,7 +170,7 @@ const onlineSpiel=(()=>{
     function zeile(){
       if(!ONLINE_DB)return '';
       const r=F.code&&jetzt();
-      return `<a class="card el-link" href="#${o.id}/online"><span class="g-txt"><b>Online mit einem Freund</b><span>${r?r.n[1]===null?`Raum ${F.code} ist offen`:`Partie gegen ${esc(r.n[1-F.ich])}`:'Jeder am eigenen Handy, mit Internet'}</span></span><span class="go" aria-hidden="true">→</span></a>`;
+      return `<a class="card el-link" href="#${o.id}/online"><span class="g-txt"><b>Mit Freunden spielen</b><span>${r?r.n[1]===null?`Raum ${F.code} ist offen`:`Partie gegen ${esc(r.n[1-F.ich])}`:'Online, jeder am eigenen Handy'}</span></span><span class="go" aria-hidden="true">→</span></a>`;
     }
 
     function seite(){
@@ -179,7 +187,7 @@ const onlineSpiel=(()=>{
         ansicht='start';leiste(false);
         main.innerHTML=`<div class="hero-d"><h2>Online spielen</h2><p>Jeder am eigenen Handy, egal wo. Einer öffnet einen Raum, der andere gibt den Code ein.</p></div>
           <p class="on-fehler" role="alert" ${fehler?'':'hidden'}>${fehler}</p>
-          <div class="card el-card"><label class="set-row on-name"><span>Dein Name<small>Ein Spitzname genügt</small></span><input class="el-in zz-name" id="oName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" value="${esc(F.name)}"></label></div>
+          ${Online.nameKarte(F.name)}
           <div class="card el-card"><h3>Raum öffnen</h3><label class="set-row on-name"><span>${o.farben?'Deine Farbe':'Es beginnt'}</span><select id="oFarbe"><option value="z">Zufall</option><option value="w">${o.farben?'Weiß':'Du'}</option><option value="b">${o.farben?'Schwarz':'Dein Freund'}</option></select></label>
             <button type="button" class="btn wide ${code?'ghost':''}" data-act="oeffnen">Raum öffnen</button></div>
           <form class="card el-card" id="oForm"><h3><label for="oCode">Raum beitreten</label></h3>
@@ -196,7 +204,7 @@ const onlineSpiel=(()=>{
         try{await fn()}catch(e){if(alive)fehler(NETZ)}
         b.forEach(x=>x.disabled=false);
       }
-      const meinName=i=>{F.name=kurz($('oName').value);save();return F.name||`Spieler ${i+1}`};
+      const meinName=i=>{F.name=kurz(Profil.ohne($('oName').value));save();return mitBild(F.name||`Spieler ${i+1}`)};
       function hinein(code,ich,raum){
         if(!alive)return;
         Object.assign(F,{code,ich,raum,offen:[],gez:0,st:[0,0,0]});save();
@@ -285,7 +293,7 @@ const onlineSpiel=(()=>{
         main.innerHTML=`<div class="hero-d"><h2>Dein Raum</h2><p>Schick deinem Freund diesen Code:</p></div>
           ${Online.zeichen(F.code)}
           <button type="button" class="btn wide" data-act="teilen">Einladung verschicken</button>
-          <div class="card el-card"><p aria-live="polite" class="on-stand"></p><p class="hint">Der Link öffnet das Spiel im Browser. Hat dein Freund die App auf dem Home-Bildschirm, tippt er den Code besser dort ein: ${games[o.id].name}, „Online mit einem Freund“.</p></div>
+          <div class="card el-card"><p aria-live="polite" class="on-stand"></p><p class="hint">Der Link öffnet das Spiel im Browser. Hat dein Freund die App auf dem Home-Bildschirm, tippt er den Code besser dort ein: ${games[o.id].name}, „Mit Freunden spielen“.</p></div>
           <button type="button" class="btn ghost wide" data-act="zu">Raum schließen</button>`;
         zeigStand();rise(main.children);
       }
@@ -293,7 +301,7 @@ const onlineSpiel=(()=>{
       /* ---------- Partie ---------- */
       function zeileVon(s){
         const ist=!aus&&p.dran()===s, ich=s===meine(), h=ist&&ich&&(txt||p.hinweis());
-        return `<div class="zz-p ${ist?'dran':''}"><span class="zz-k">${p.bild(s)}</span><div><b><span class="nm">${k.name(s)}</span>${ist?` <small>${ich?'du bist dran':'ist dran'}</small>`:''}</b>${h?`<p aria-live="polite">${h}</p>`:p.beute(s)}</div></div>`;
+        return `<div class="zz-p ${ist?'dran':''}"><span class="zz-k">${p.bild(s)}</span><div><b><span class="nm">${k.name(s)}</span>${ist?` <small>${ich?'du bist dran':'ist dran'}</small>`:''}</b>${h?`<p aria-live="polite">${h}</p>`:p.beute(s)}</div>${r.b[wer(s)]?`<span class="on-bild">${robo(false,false,undefined,'@'+[...r.n[wer(s)]][0].toUpperCase()+r.b[wer(s)])}</span>`:''}</div>`;
       }
       function zeichnen(){
         ansicht='spiel';leiste();
@@ -328,7 +336,7 @@ const onlineSpiel=(()=>{
         if(!e)return;
         aus=true;closeDlg();
         const [sieg,text]=e, gewonnen=sieg!==null&&wer(sieg)===F.ich, frisch=F.gez<nr;
-        if(frisch){F.gez=nr;F.st[sieg===null?2:gewonnen?0:1]++;save()}
+        if(frisch){F.gez=nr;F.st[sieg===null?2:gewonnen?0:1]++;save();const erg=sieg===null?0:gewonnen?1:-1;lohn={id:o.id,...Profil.partie({spiel:o.id,level:'online',erg,gegner:[{name:echt(r.n[1-F.ich]),erg}]})}}
         later(()=>{
           ansicht='ende';
           endScreen(o.id,{win:gewonnen&&frisch,pics:sieg===null?p.bild(0)+p.bild(1):p.bild(sieg),title:sieg===null?'Unentschieden!':gewonnen?'Du gewinnst!':`${freund()} gewinnt!`,text,

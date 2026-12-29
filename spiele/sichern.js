@@ -33,6 +33,7 @@ function pruefen(datei){
     for(const x of [n,n.partie])if(x&&x.game!=null&&!istObj(x.game))x.game=null;
   }
   if(!Object.keys(out).length)return null;
+  out.profil=Profil.pruefen(datei.data.profil??store.profil);   // Münzen, Bilder und Freunde. Ältere Sicherungen haben noch keine: dann bleiben die jetzigen
   out.blatt=typeof datei.data.blatt==='string'&&Object.hasOwn(BLAETTER,datei.data.blatt)?datei.data.blatt:blatt();   // Kartendesign: nur bekannte Namen
   return out;
 }

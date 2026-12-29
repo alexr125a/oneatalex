@@ -297,7 +297,7 @@ const runde=onlineRunde({id:'liarsdice',D,plaetze:[2,3,4],game,figuren:FIGUREN.m
 
 addGame({id:'liarsdice',...course({id:'liarsdice',name:'Liar’s Dice',D,lessons:LiarsLernen.LESSONS,kinds:LiarsLernen.kinds,view:LiarsLernen.view,hero:LiarsBild.held,
     intro:'Das alte Würfelspiel der Seeleute: würfeln, bluffen, Lügner entlarven. Schritt für Schritt erklärt.',
-    score:()=>`${D.won||0} gewonnen`,rules:LiarsLernen.regeln,game,zusatz:()=>runde.zeile()+zusatz(),seiten:{tisch:tischSeite,online:runde.seite},begonnen:g=>!!g&&(g.runde>1||g.verlauf.some(v=>!v.p)||g.phase==='auf'),
+    score:()=>`${D.won||0} gewonnen`,rules:LiarsLernen.regeln,game,freunde:runde.zeile,zusatz,seiten:{tisch:tischSeite,online:runde.seite},begonnen:g=>!!g&&(g.runde>1||g.verlauf.some(v=>!v.p)||g.phase==='auf'),
     stufen:{leicht:'Schätzt nur grob und liegt oft daneben.',mittel:'Rechnet mit, wie wahrscheinlich ein Gebot ist, und blufft ab und zu.',schwer:'Liest aus deinen Geboten, was du wohl hast, und blufft geschickt.'},
     fair:'Fair gespielt: Die Computer schauen nie unter deinen Becher.',whyNot:()=>'Schau noch einmal genau hin.'})});
 }

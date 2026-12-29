@@ -9,9 +9,10 @@
    Weitere Arten bringt ein Spiel selbst mit (kinds), z. B. Schach: move = Zug machen.
 
    Nur wenn ein Spiel es braucht (bisher Schach):
-     etappen   = [{name, text, spiel: danach kommt die Karte zum Übungsspiel}], jede Lektion sagt mit etappe: 0, 1, …, wohin sie gehört
+     etappen   = [{name, text}], jede Lektion sagt mit etappe: 0, 1, …, wohin sie gehört
      Lektion mit seite() = eigene Seite im Lernpfad statt Schritten (z. B. ein Mini-Spiel) · nr / zeichen = was in der runden Station steht
-     vorPfad() = HTML über dem Lernpfad · empfohlen() = Stufe, die in der Auswahl ein Schild bekommt */
+     freunde() = Zeilen „Mit Freunden spielen“ ganz oben · zusatz() = eigene Zeilen unten in der Übersicht und bei der Stufenwahl
+     vorPfad() = HTML vor dem Lernpfad · empfohlen() = Stufe, die in der Auswahl ein Schild bekommt */
 const pairHtml=(p,trump)=>`<span class="pair">${card(p[0],{trump})}${p[1]?card(p[1],{trump,cls:'on'}):''}</span>`;
 /* Zwei Arten zu spielen, beide mit derselben Funktion game(P):
      #spiel/spiel  = Übungsspiel mit Karlo   (P = D, der Speicher des Spiels)
@@ -26,27 +27,27 @@ function course(o){
   const P=D.partie=Object.assign({id,real:true,help:false,level:'leicht',me:'w',dealer:null,game:null,stats:{}},D.partie);
   const href=i=>i<lessons.length?`#${id}/${lessons[i].id}`:`#${id}/spiel`;
 
-  /* ---------- Übersicht ---------- */
+  /* ---------- Übersicht: oben spielen (allein, mit Freunden), darunter lernen, zuletzt das Übungsspiel ---------- */
   // Lernpfad: Spielchips links und rechts, dazwischen eine gestrichelte Schlangenlinie. von = Nummer der ersten Station in lessons
   const pfad=(ls,von,next)=>`<svg class="trail" viewBox="0 0 100 ${ls.length*ROW}" preserveAspectRatio="none" aria-hidden="true">${ls.slice(1).map((l,i)=>{
           const y=i*ROW+ROW/2, a=i%2?86:14, b=100-a;return `<path class="${D.done[ls[i].id]?'done':''}" d="M${a} ${y}C${a} ${y+ROW*.75} ${b} ${y+ROW*.25} ${b} ${y+ROW}"/>`}).join('')}</svg>
       <ol class="path">${ls.map((l,j)=>{const i=von+j;return `<li><a class="step ${D.done[l.id]?'done':i===next?'next':''}" href="${href(i)}">
           <span class="chip-no"><span>${D.done[l.id]?'✓':l.zeichen||(l.nr??i+1)}</span></span><span class="g-txt"><b>${l.name}</b><span>${l.sub}</span></span>${i===next?`<span class="here">${karlo()}</span>`:''}</a></li>`}).join('')}</ol>`;
   // In Etappen: auf- und zuklappbar, offen ist die, in der es weitergeht
-  const etappen=(next,spielKarte)=>o.etappen.map((e,k)=>{
+  const etappen=next=>o.etappen.map((e,k)=>{
     const ls=lessons.filter(l=>l.etappe===k), von=lessons.indexOf(ls[0]), n=ls.filter(l=>D.done[l.id]).length;
     return `<details class="card sc-etappe" name="etappe" ${lessons[next]?.etappe===k?'open':''}><summary><span class="g-txt"><b>${k+1}. ${e.name}</b><span>${e.text}</span></span><small>${n===ls.length?'✓ geschafft':`${n} von ${ls.length}`}</small></summary>
-      <div class="sc-weg">${pfad(ls,von,next)}</div></details>${e.spiel?spielKarte:''}`}).join('');
+      <div class="sc-weg">${pfad(ls,von,next)}</div></details>`}).join('');
+  const pfadBox=next=>`<div class="pfad">${pfad(lessons,0,next)}</div>`;
   function overview(){
     const next=lessons.findIndex(l=>!D.done[l.id]), n=lessons.filter(l=>D.done[l.id]).length;
     const spielKarte=`<a class="card play-card" href="#${id}/spiel"><span class="g-txt"><b>${D.game?'Übungsspiel fortsetzen':o.spielName||'Übungsspiel mit Karlo'}</b>
         <span>${D.played?`${D.played===1?'1 Spiel':D.played+' Spiele'} gespielt, ${o.score()}`:o.spielText||'Mit Coach, der dir jeden Schritt erklärt.'}</span></span><span class="go" aria-hidden="true">→</span></a>`;
     main.innerHTML=`<div class="hero-d"><div class="fan" aria-hidden="true">${o.hero}</div>
         <h2>${name}</h2><p>${o.intro}</p>
-        ${next<0?'':`<a class="btn wide" href="${href(next)}">${n?'Weiterlernen':'Los geht’s'}</a>`}
-        <a class="btn wide ${next<0?'':'ghost'}" href="#${id}/${P.game?'partie':'stufen'}">${P.game?`Partie fortsetzen (${LEVEL_NAME[P.level]})`:next<0?'Spielen':'Ich kann’s schon: Spielen'}</a></div>${o.vorPfad?o.vorPfad():''}
-      <div class="path-box">${o.etappen?etappen(next,spielKarte):pfad(lessons,0,next)}</div>
-      ${o.etappen?'':spielKarte}
+        <a class="btn wide" href="#${id}/${P.game?'partie':'stufen'}">${P.game?`Partie fortsetzen (${LEVEL_NAME[P.level]})`:'Spielen'}</a>${o.freunde?o.freunde():''}</div>
+      <div class="path-box"><div class="lern-h"><h3>Lernen</h3><span>${next<0?'Alles geschafft':n?`${n} von ${lessons.length} geschafft`:'Schritt für Schritt, ohne Vorwissen'}</span>${next<0?'':`<a class="btn" href="${href(next)}">${n?'Weiterlernen':'Los geht’s'}</a>`}</div>
+        ${o.vorPfad?o.vorPfad():''}${o.etappen?etappen(next):pfadBox(next)}${spielKarte}</div>
       <button type="button" class="btn ghost wide" data-rules>Spickzettel: alle Regeln auf einen Blick</button>${o.zusatz?o.zusatz():''}`;
     main.querySelector('[data-rules]').onclick=o.rules;
     rise([main.firstElementChild,...main.querySelectorAll('.play-card,.btn.ghost')]);
@@ -183,12 +184,14 @@ function denken(spiel,was,...werte){
 
 /* ---------- Bausteine für beide Spielarten ---------- */
 // Ergebnis einer Partie zählen: 1 gewonnen, 0 unentschieden, -1 verloren
+let lohn=null;                                                              // Münzen für die letzte Partie, endScreen zeigt sie einmal an
 function zaehle(P,erg){
   if(P.netz)return;                                                      // Online-Runde: zählt dort selbst (online-runde.js)
   games[P.id]?.beendet?.(P.game,erg);                                   // beendet: Spiel darf sich die Partie merken, auch beim Aufgeben (Schach: Rückblick)
   P.game=null;
   if(P.real){const s=P.stats[P.level]=P.stats[P.level]||{n:0,w:0,u:0};s.n++;if(erg>0)s.w++;if(!erg)s.u++;games[P.id].gezaehlt?.(P,erg)}   // gezaehlt: Spiel darf mitrechnen (Schach: Elo)
   else{P.played++;if(erg>0)P.won=(P.won||0)+1}
+  lohn={id:P.id,...Profil.partie({spiel:P.id,level:P.real?P.level:'uebung',erg})};
   save();
 }
 // Einstellungen (⋯). levels: [[wert,name],…], extra: weitere Zeilen, redraw: neu zeichnen, start: neues Spiel
@@ -235,6 +238,7 @@ $('leiste').onclick=e=>{if(e.target.closest('button'))main.onclick?.(e)};
 // Schluss-Seite einer Partie
 function endScreen(id,{pics,title,text,hint,win,extra=''},P){
   leiste(false);
+  if(lohn?.id===id)extra+=Profil.lohnHtml(lohn);lohn=null;
   const s=P&&P.real&&P.stats[P.level], mehr=s&&win&&{anfang:'Leicht',leicht:'Mittel',mittel:'Schwer'}[P.level];
   if(s)hint=P.level==='elo'?hint:mehr?`Zu leicht? Dann probier die Stufe <b>${mehr}</b>.`:win?'Du hast die höchste Stufe geschlagen. Respekt!':'';
   main.innerHTML=`<div class="card l-card end"><div class="big duo">${pics}</div><h2>${title}</h2><p>${text}</p>${s?`<p class="st-erg"><b>${LEVEL_NAME[P.level]}</b> ${s.w} von ${s.n} gewonnen${s.u?`, ${s.u} unentschieden`:''}</p>`:''}${extra}${hint?`<p class="hint">${hint}</p>`:''}</div>

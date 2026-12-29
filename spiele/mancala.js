@@ -431,6 +431,6 @@ const schale=`<svg class="mc-bild" viewBox="0 0 48 48" aria-hidden="true"><ellip
   <path d="M3 20c3 6 39 6 42 0 0 14-7 23-21 23S3 34 3 20Z" fill="#7a4a2a" stroke="#321c0e" stroke-width="1.600" stroke-linejoin="round"/><path d="M5 27c2 8 8 13 15 14" fill="none" stroke="#b9794a" stroke-width="1.600" stroke-linecap="round" opacity=".8"/><path d="${zacken}" fill="none" stroke="#321c0e" stroke-width="2" stroke-linejoin="round"/><path d="${zacken}" transform="translate(0 1.100)" fill="none" stroke="#c98d5c" stroke-width=".7" stroke-linejoin="round"/></svg>`;
 
 addGame({id:'mancala',...course({id:'mancala',name:'Mancala',D,lessons:LESSONS,hero:stein(1,-8)+schale+stein(2,10),intro:'Uralt, schnell erklärt und richtig knifflig. In etwa 10 Minuten kennst du alle Regeln.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,zusatz:()=>zuzweit.zeile()+online.zeile(),seiten:{zuzweit:zuzweit.seite,online:online.seite},begonnen:g=>g.moves.some(p=>p<6),fair:'Ihr fangt abwechselnd an. Im ersten Spiel bist du zuerst dran.',
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,freunde:()=>online.zeile()+zuzweit.zeile(),seiten:{zuzweit:zuzweit.seite,online:online.seite},begonnen:g=>g.moves.some(p=>p<6),fair:'Ihr fangt abwechselnd an. Im ersten Spiel bist du zuerst dran.',
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht Extrazüge und Fänge, macht aber noch Fehler.',schwer:'Rechnet viele Züge voraus und übersieht fast nichts.'}})});
 }

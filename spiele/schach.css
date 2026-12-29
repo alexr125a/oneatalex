@@ -128,8 +128,6 @@ body[data-spiel=schach] .hero-d .fan .fig:nth-child(n){z-index:1;width:68px;heig
 .sc-weg .step.next::before,.sc-weg .path li:nth-child(even) .step.next::before{width:72px;height:72px;left:calc(14% - 36px);right:auto}
 .sc-weg .path li:nth-child(even) .step.next::before{left:auto;right:calc(14% - 36px)}
 .sc-weg .here .karlo{width:46px}
-.path-box>.play-card{margin-top:12px;border-color:color-mix(in srgb,var(--accent) 55%,#0000)}
-.path-box>.play-card b{font-size:18px}
 .sc-tag{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid var(--accent);border-radius:50%;color:var(--accent-ink);font:700 19px/1 var(--fun)}
 .sc-heute .g-txt b{font-size:18px}
 .sc-tipp{display:inline-block;margin-left:4px;padding:2px 9px;border-radius:99px;background:var(--accent);color:var(--on-accent);font:600 13px/1.4 var(--fun);vertical-align:2px}
