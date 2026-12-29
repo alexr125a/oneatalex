@@ -16,7 +16,7 @@ const SPIELE_LISTE=[
   lektionen:8,dateien:['schafkopf.css','watten.css','schafkopf-regeln.js','schafkopf.js','watten-regeln.js','watten.js']},
  {id:'dame',name:'Dame',text:'Überspring deine Gegner und hol dir die Krone.',
   icon:'<svg viewBox="0 0 48 48"><g fill="currentColor"><path d="M13 19 8 4l9.500 6L24 1l6.500 9L40 4l-5 15q-11 4-22 0Z"/><path d="M4 26c6 8 34 8 40 0v7c0 7-9 12-20 12S4 40 4 33Z"/></g></svg>',
-  lektionen:8,dateien:['dame.css','zuzweit.js','dame-regeln.js','dame.js']},
+  lektionen:8,dateien:['dame.css','zuzweit.js','online.js','dame-regeln.js','dame.js']},
  {id:'mancala',name:'Mancala',text:'Verteile Steine, fang Beute und füll deine Schatzkammer.',
   icon:'<svg viewBox="0 0 48 48"><g fill="currentColor"><path fill-rule="evenodd" d="M12 11h24a13 13 0 0 1 0 26H12a13 13 0 0 1 0-26Zm-1 7a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0v-6a3 3 0 0 0-3-3Zm26 0a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0v-6a3 3 0 0 0-3-3ZM20 15a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.500 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM20 25a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.500 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></g></svg>',
   lektionen:7,dateien:['mancala.css','zuzweit.js','mancala-regeln.js','mancala.js']},

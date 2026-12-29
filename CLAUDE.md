@@ -19,7 +19,7 @@ icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in 
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, muscles.js, logo.svg)
-spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, sichern.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
+spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, sichern.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -50,7 +50,7 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
 5. Eigenen `localStorage`-Schlüssel wählen (z. B. `haushaltsbuch-v1`)
 
 ## Wichtig: Daten
-- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten
+- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (einzige Ausnahme: Online-Partien in Dame, siehe Spielesammlung)
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
   Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `spiele-letztes-backup`, `oneatalex-theme` (gemeinsam)
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
@@ -147,7 +147,10 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Zu zweit an einem Handy** (Schach, Dame, Mancala; `#<spiel>/zuzweit`): gemeinsamer Baustein `zuZweit({id,D,farben,start,steine,partie(k)})` in `zuzweit.js` → `{zeile,seite}`; jedes Spiel liefert nur seinen Teil (`partie`).
   Ohne Computer, ohne Internet, zählt nicht für Elo und Statistik. Zwei Ansichten: `drehen` (Handy weitergeben, Brett dreht sich nach jedem Zug) und `tisch` (Handy liegt dazwischen, Gegenüber steht auf dem Kopf).
   Seite 0 = fängt an/Weiß, 1 = die andere. Gespeichert unter `<spiel>.zuzweit:{namen,weiss,ansicht,st,game:{moves,w}}`. Namen sind eingetippter Text: nur über `esc()` anzeigen. CSS beginnt mit `zz-`
-  Ein Online-Modus über PeerJS war kurz drin und ist auf Wunsch wieder raus: Zwei iPhones im selben Hotspot fanden keine direkte Verbindung. Ein Dienst mit Konto (Firebase) ist nicht gewünscht
+- **Online mit einem Freund** (nur Dame, `#dame/online`, Link mit Code `#dame/online/<CODE>`): Baustein `onlineSpiel({id,D,start,steine,partie})` in `online.js`, benutzt dieselbe `partie(k)` wie `zuZweit`, dazu `fremd(zug)` und `nachspielen` mit Anzahl gültiger Züge.
+  Die Partie liegt in einer Firebase Realtime Database (kostenloser Tarif, Konto nur bei Alex), angesprochen ohne Bibliothek über `fetch` und `EventSource`. Adresse in `ONLINE_DB` (kein Geheimnis; leer = Online-Spiel ausgeblendet). Schutzregeln: `firebase-regeln.json`, nach jeder Änderung in der Firebase-Konsole neu einfügen (neues Spiel dort bei `spiel` und beim Muster der Züge erlauben).
+  Regel: nur dazuschreiben, nie ändern. Jeder Zug kommt erst in `D.online.offen` (gespeichert) und wird so lange gesendet, bis er angekommen ist. Alles vom anderen Handy läuft durch `pruefe()` und die Spielregeln, Namen nur über `esc()`.
+  Zählt nicht für die Statistik. Raum schließen löscht ihn in der Datenbank. CSS beginnt mit `on-`. Einzige Ausnahme von „keine Server“. Der frühere Versuch über PeerJS (direkte Verbindung) scheiterte am Mobilfunk
 - **Computer denkt im Hintergrund** (`denker.js`, Web Worker): Züge nie direkt berechnen, sondern über `denken('<Spiel>','computer',…)` in `lernen.js` (gibt ein Versprechen zurück) – sonst ruckelt die Anzeige bis zu 2 s.
   Nach dem `await` immer prüfen, ob Seite und Stellung noch dieselben sind (`alive && s===bei`). Neues Spiel: Regel-Datei auch in `denker.js` und `DENKER` eintragen. Regel-Dateien deshalb ohne `document`/`store`
 - Anschlüsse in `course({...})` für Eigenes: `zusatz()` (HTML unter Übersicht und Stufenwahl), `seiten:{name:fn}` (eigene Adresse `#<spiel>/name`), `gezaehlt(P,erg)` (nach jedem Ergebnis im normalen Spiel), `beendet(g,erg)` (Partie des normalen Spiels, kurz bevor sie gelöscht wird), `extra` in `endScreen`

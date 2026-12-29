@@ -343,8 +343,8 @@ function game(P){                                     // P: siehe Kopf von lerne
   return ()=>{alive=false;clearTimeout(timer);main.onclick=null};
 }
 
-/* ---------- Zu zweit an einem Handy (Rahmen: zuzweit.js) ---------- */
-const zuzweit=zuZweit({id:'dame',D,farben:true,start:'Du fängst an. Tipp auf einen Stein aus der vordersten Reihe.',steine:'.brett .fig',partie(k){
+/* ---------- Zu zweit: an einem Handy (Rahmen: zuzweit.js) und online (Rahmen: online.js) ---------- */
+const freunde={id:'dame',D,farben:true,start:'Du fängst an. Tipp auf einen Stein aus der vordersten Reihe.',steine:'.brett .fig',partie(k){
   let s, seen, last, sel=null, path=[];
   const seite=()=>s.w>0?0:1, musts=()=>[...new Set(S.jumps(s).map(m=>m.f))];
   function ziehe(m,von,weg){                                                // von/weg = was vom Zug noch zu sehen sein soll (der letzte Sprung)
@@ -356,8 +356,10 @@ const zuzweit=zuZweit({id:'dame',D,farben:true,start:'Du fängst an. Tipp auf ei
   return {dran:seite,regeln:rules,mitten:()=>path.length>0,abbrechen(){sel=null;path=[]},
     nachspielen(l){
       s=S.start();seen=[S.key(s)];last=sel=null;path=[];
-      for(const id of l){last=S.find(s,id);s=S.make(s,last);seen.push(S.key(s))}
+      let n=0;for(const id of l){const m=S.find(s,id);if(!m)break;last=m;s=S.make(s,m);seen.push(S.key(s));n++}
+      return n;                                                              // so viele Züge waren gültig
     },
+    fremd(id){const m=S.find(s,id);if(!m)return false;ziehe(m,m.f,m.p)},      // Zug, der vom anderen Handy kommt
     brett(){const v=look(s,sel,path);return board(v.s,{...v,live:1,flip:!!k.unten(),last:last&&[last.f,...last.p],must:sel===null&&!k.gesperrt()?musts():[]})},
     bild:x=>piece(x?'b':'w'),beute:x=>`<span class="lost dm-lost">${piece(x?'w':'b').repeat(12-S.count(s,x?1:-1))}</span>`,
     hinweis:()=>path.length?'<b>Weiter springen!</b> Tipp auf das nächste markierte Feld.':sel===null&&musts().length?'<b>Schlagzwang!</b> Nimm eine der markierten Figuren.':'',
@@ -381,9 +383,10 @@ const zuzweit=zuZweit({id:'dame',D,farben:true,start:'Du fängst an. Tipp auf ei
       if(m)return ziehe(m,v.sel,[i]);
       k.neu();slide(main,v.sel,[i],{jump:true});                            // Mehrfachsprung: erst ein Stück, dann geht es weiter
     }};
-}});
+}};
+const zuzweit=zuZweit(freunde), online=onlineSpiel(freunde);
 
 addGame({id:'dame',...course({id:'dame',name:'Dame',D,lessons:LESSONS,hero:piece('w')+piece('W')+piece('b'),intro:'Schnell gelernt und voller Fallen. In etwa 10 Minuten kennst du alle Regeln.',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:zuzweit.zeile,seiten:{zuzweit:zuzweit.seite},begonnen:g=>g.moves.length>1,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,zusatz:()=>zuzweit.zeile()+online.zeile(),seiten:{zuzweit:zuzweit.seite,online:online.seite},begonnen:g=>g.moves.length>1,
     stufen:{leicht:'Übersieht vieles und zieht auch mal einfach drauflos.',mittel:'Sieht einfache Fallen, macht aber noch Fehler.',schwer:'Rechnet viele Züge voraus und stellt selbst Fallen.'}})});
 }
