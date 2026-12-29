@@ -31,6 +31,9 @@ const FILES = [
     uhr: 'back blechsoldat chef-linse chef-regula chef-zeiger kuckuck lampe luftschiff maus mechanikerin meisterin nussknacker oeler pendel schuetze stundenriese taenzerin walze',
     x: 'brand frost horn nebel puppe regen sonne',
   }).flatMap(([v, l]) => l.split(' ').map(n => `spiele/karten/dreireihen/${v}-${n}.png`)),
+  // Liar’s Dice: Programm und Zeichnungen
+  'spiele/liarsdice-bilder.css', 'spiele/liarsdice-lernen.css', 'spiele/liarsdice.css', 'spiele/liarsdice-regeln.js', 'spiele/liarsdice-bilder.js', 'spiele/liarsdice-lernen.js', 'spiele/liarsdice.js',
+  ...'wuerfel becher planken windrose rahmen'.split(' ').map(n => `spiele/karten/liarsdice/${n}.png`),
   // 32 Schafkopf-Karten: spiele/karten/eA.svg bis s7.svg
   ...[...'eghs'].flatMap(s => [...'AZKOU987'].map(r => `spiele/karten/${s}${r}.svg`)),
 ];

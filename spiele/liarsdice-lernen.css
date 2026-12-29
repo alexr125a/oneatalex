@@ -1,0 +1,124 @@
+/* Liar's Dice: Bilder in den Lektionen und im Spickzettel (liarsdice-lernen.js). Alle Namen beginnen mit ld-l- */
+
+/* Die Lektionen sind hier etwas dichter gesetzt als sonst, damit jeder Schritt samt „Weiter“ ohne Scrollen auf ein kleines Handy passt */
+body[data-spiel=liarsdice] .l-head{display:flex;align-items:center;gap:14px;min-height:24px;margin-bottom:8px}
+body[data-spiel=liarsdice] .l-head>b{flex:none;font-size:16px}
+body[data-spiel=liarsdice] .l-head .bar{flex:1;margin:0}
+body[data-spiel=liarsdice] .l-card{padding:16px 14px}
+body[data-spiel=liarsdice] .l-card h2{margin-bottom:6px}
+body[data-spiel=liarsdice] .l-card p{line-height:1.45}
+body[data-spiel=liarsdice] .l-card .q{font-size:19px;line-height:1.3;margin-bottom:14px}
+body[data-spiel=liarsdice] .l-talk{margin-top:12px;gap:12px}
+body[data-spiel=liarsdice] .l-talk .karlo{width:56px}
+body[data-spiel=liarsdice] .l-talk .say{padding:10px 14px;font-size:15.5px;line-height:1.4}
+body[data-spiel=liarsdice] .l-talk .btn{margin-top:10px}
+/* neben:1 = kurze Antworten nebeneinander */
+body[data-spiel=liarsdice] .opts.neben{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+body[data-spiel=liarsdice] .opts.neben .opt{padding-inline:6px}
+
+/* Würfelreihe, einzelner Becher, großes Gebot */
+.ld-l-reihe{--dw:46px;display:flex;justify-content:center;gap:9px;margin-bottom:18px}
+.ld-l-reihe .ld-w,.ld-l-tisch .ld-w{transition:opacity .3s}
+.ld-l-aus{opacity:.38}
+.ld-l-becher{--bw:84px;margin-bottom:12px}
+.ld-l-becher+.ld-l-reihe{margin-top:-4px}
+button.ld-w{cursor:pointer}
+.ld-l-gut{outline:3px solid var(--green);outline-offset:2px}
+.ld-l-gross{display:grid;justify-items:center;gap:6px;margin-bottom:16px;font-size:38px}
+.ld-l-gross small{color:var(--mute);font-size:15px;font-weight:600;line-height:1.2}
+
+/* Kleiner Tisch: eine Zeile je Spieler, du ganz unten. --dw = Würfel, --zh = Zeilenhöhe */
+.ld-l-tisch{--dw:27px;--zh:44px;position:relative;isolation:isolate;max-width:440px;margin:0 auto 14px;padding:11px 17px;border-radius:18px;color:#f6ead2;text-align:left}
+.ld-l-tisch .ld-platte{z-index:-1}
+.ld-l-platz{display:flex;align-items:center;gap:9px;height:var(--zh)}
+.ld-l-platz+.ld-l-platz{border-top:1px solid #ffffff1f}
+.ld-l-fig{flex:none;width:36px}.ld-l-fig .robo{width:36px;height:36px}
+.ld-l-ich{display:grid;place-items:center;width:34px;height:34px;margin:0 1px;border:2px solid #f2b858;border-radius:50%;background:#0006;color:#f6ead2;font:700 14px/1 var(--fun)}
+.ld-l-nm{flex:1;display:grid;justify-items:start;gap:1px;font-size:15px;line-height:1.15}
+.ld-l-nm small{font-size:12px;white-space:nowrap;opacity:.8}
+.ld-l-nm .ld-l-neu{padding:1px 6px;margin-left:-3px;border-radius:9px;background:#f6ead2;color:#2a1c10;font-weight:700;opacity:1}
+.ld-l-w{position:relative;flex:none;display:flex;justify-content:flex-end;gap:5px;min-width:calc(5 * var(--dw) + 20px)}
+.ld-l-tipp{--dw:40px;--zh:52px}.ld-l-tipp .ld-l-w{gap:6px;min-width:calc(5 * var(--dw) + 24px)}.ld-l-tipp .ld-l-nm{display:none}.ld-l-tipp .ld-l-platz{justify-content:space-between}   /* zum Antippen größer, dafür ohne Namen */
+/* Becher drüber: Die Würfel darunter sind erst zu sehen, wenn die Aufgabe gelöst ist */
+.ld-l-geheim .ld-w{visibility:hidden;opacity:0}
+.ld-l-zu{--bw:36px;position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;gap:9px;transition:opacity .35s,transform .5s var(--soft)}
+.ld-l-zu small{order:-1;font-size:13px;font-weight:600;white-space:nowrap;opacity:.85}
+.solved~.ld-l-auf .ld-l-zu{opacity:0;transform:translateY(-26px) rotate(-8deg)}
+.solved~.ld-l-auf .ld-l-geheim .ld-w{visibility:visible;opacity:1;transition-delay:.2s}
+/* Auflösung: passende Würfel leuchten, die anderen treten zurück */
+.solved~.ld-l-tisch .ld-l-ja,.ld-l-zeig .ld-l-ja{outline:2px solid #7fe3b0;outline-offset:1px}
+.solved~.ld-l-tisch .ld-l-nein,.solved~.ld-l-auf .ld-l-geheim .ld-l-nein,.ld-l-zeig .ld-l-nein{opacity:.4}
+.l-card .ld-l-stand{display:flex;justify-content:center;gap:26px;align-items:center;height:30px;margin-top:4px;padding-top:6px;border-top:1px solid #ffffff3d;font-size:15px}
+.ld-l-stand span:not(.ld-w){display:flex;align-items:center}.ld-l-stand .ld-gebot{margin-left:7px;font-size:17px}
+.ld-l-ist{visibility:hidden;opacity:0;transition:opacity .3s .45s}
+.solved~.ld-l-auf .ld-l-ist{visibility:visible;opacity:1}
+
+/* Gebote: Reihenfolge, zwei Wege, Auswahl */
+.ld-l-folge{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:16px}
+.ld-l-folge span:not(.ld-w,.ld-l-ich){display:grid;justify-items:center;gap:3px;font-size:15px}
+.ld-l-folge .robo{width:58px;height:58px}.ld-l-folge .ld-gebot{font-size:24px}
+.ld-l-folge i,.ld-l-wege>p>i,.ld-l-normal i{color:var(--mute);font-style:normal}.ld-l-folge>i{font-size:24px}
+.ld-l-wege{display:grid;gap:8px;margin-bottom:16px}
+.ld-l-wege p{display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 8px;border:1px solid var(--line);border-radius:14px;font-size:23px;line-height:1}
+.ld-l-wege small{flex:0 0 104px;color:var(--mute);font-size:14px;font-weight:600;line-height:1.2;text-align:left}
+.sheet .ld-l-wege{margin:8px 0 0}
+.ld-l-gebote{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.ld-l-gebote .opt{padding:6px;font-size:21px}
+.ld-l-gebote~*{margin:0}
+
+/* Wer verliert? */
+.ld-l-wenn{display:grid;gap:8px;margin-bottom:16px;text-align:left}
+.l-card .ld-l-wenn p{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;font-size:15.5px;line-height:1.35}
+.ld-l-wenn i{flex:none;width:24px;color:var(--green);font:800 22px/1 var(--fun);text-align:center}.ld-l-falsch i{color:var(--red)}
+
+/* Faustregel, Chancen, Normalwerte */
+.ld-l-formel{--dw:30px;display:flex;align-items:flex-start;justify-content:center;gap:13px;margin-bottom:18px}
+.ld-l-formel>span{display:grid;justify-items:center;gap:6px}
+.ld-l-formel b{display:flex;align-items:center;gap:4px;height:30px;font:700 28px/1 var(--fun);white-space:nowrap}
+.ld-l-formel i{color:var(--mute);font:600 24px/30px var(--fun)}
+.ld-l-formel small{color:var(--mute);font-size:13px;font-weight:600}
+.ld-l-formel>span:last-child b{color:var(--accent-ink)}
+.ld-l-chancen{display:grid;gap:7px;margin-bottom:16px}
+.ld-l-chancen>small{color:var(--mute);font-size:13px;font-weight:700}
+.l-card .ld-l-chancen p{display:grid;grid-template-columns:78px 1fr 44px;align-items:center;gap:10px;font-size:15px;line-height:1.2;text-align:left}
+.ld-l-chancen b{font-weight:600}.ld-l-chancen em{font-style:normal;font-weight:700;text-align:right}
+.ld-l-chancen p>span{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.ld-l-chancen p i{display:block;height:100%;border-radius:6px;background:var(--accent);transform-origin:0}
+.ld-l-normal{--dw:28px;display:grid;gap:8px;width:max-content;margin:0 auto 16px}
+.l-card .ld-l-normal p{display:grid;grid-template-columns:26px auto 24px 94px;align-items:center;justify-items:start;gap:6px;font-size:16px;line-height:1}
+.ld-l-normal b{justify-self:end;font-size:19px}.ld-l-normal i{justify-self:center}.ld-l-normal span:not(.ld-w){display:flex;gap:5px}
+
+/* Gegner */
+.ld-l-figuren{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-bottom:12px}   /* so breit wie die Knöpfe darunter */
+.ld-l-figuren p{display:grid;justify-items:center;gap:4px}
+.ld-l-figuren .robo{width:64px;height:64px}
+.ld-l-figuren.ld-l-lang{grid-auto-flow:row;gap:8px;text-align:left}
+.l-card .ld-l-lang p{display:flex;align-items:center;gap:12px;font-size:15px;line-height:1.35}
+.ld-l-lang .robo{width:50px;height:50px}
+
+/* Schätzen */
+.ld-l-schaetz{display:grid;justify-items:center;gap:4px}
+.ld-l-schaetz output{display:flex;align-items:center;font:700 30px/1.2 var(--fun);--dw:32px;white-space:pre}
+.ld-l-schaetz small{color:var(--accent-ink);font-size:15px;font-weight:700;line-height:1.3}
+.ld-l-schaetz input{width:100%;height:40px;margin:0;accent-color:var(--accent);touch-action:pan-y}
+
+/* Spickzettel */
+.ld-l-tab{width:100%;margin-top:8px;border-collapse:collapse;font-size:15px;text-align:center}
+.ld-l-tab th,.ld-l-tab td{padding:7px 6px;border-bottom:1px solid var(--line)}
+.ld-l-tab thead th{color:var(--mute);font-size:13px;font-weight:600}.ld-l-tab td{font-weight:600}
+
+/* Kleine Handys */
+@media(max-width:999px) and (max-height:655px),(max-width:374px){
+  body[data-spiel=liarsdice] .top-row{margin-bottom:10px}
+  body[data-spiel=liarsdice] main.wrap{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  body[data-spiel=liarsdice] .l-card{padding:13px 12px}
+  body[data-spiel=liarsdice] .l-card p{font-size:16px;line-height:1.4}
+  body[data-spiel=liarsdice] .l-card .q{font-size:18px;margin-bottom:11px}
+  body[data-spiel=liarsdice] .l-card h2{font-size:22px}
+  body[data-spiel=liarsdice] .l-card .opt{min-height:48px;padding-block:7px;font-size:16px}
+  body[data-spiel=liarsdice] .l-talk{margin-top:10px;gap:9px}
+  body[data-spiel=liarsdice] .l-talk .karlo{width:48px}
+  body[data-spiel=liarsdice] .l-talk .say{padding:8px 12px;font-size:15px;line-height:1.35}
+  .ld-l-tisch{--zh:40px;margin-bottom:11px;padding:8px 14px}.ld-l-tipp{--dw:38px;--zh:48px}
+}
+@media(max-width:374px){.ld-l-tisch{--dw:25px;padding-inline:12px}.ld-l-tipp{--dw:36px}.ld-l-platz{gap:7px}.ld-l-formel{gap:8px}.ld-l-reihe{--dw:42px}.ld-l-wege p{gap:8px;font-size:21px}.ld-l-wege small{flex-basis:92px}}

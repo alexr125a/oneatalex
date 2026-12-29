@@ -1,0 +1,108 @@
+/* Liar’s Dice: Aufteilung des Spieltischs (liarsdice.js). Holz, Würfel, Becher und Piraten stehen in liarsdice-bilder.css, die Lektionen in liarsdice-lernen.css.
+   Aufbau am Handy: Bühne mit dem Tisch (nimmt die Höhe, die übrig bleibt) · Karlo · Gebot einstellen und Knöpfe. Alles außer der Bühne hat feste Höhen, deshalb hüpft nichts */
+main.wrap:has(>.ld-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.ld-spiel{--feld:104px;--wahl:106px;--rest:calc(clamp(80px,64px + 4vw,96px) + var(--feld) + var(--wahl) + 34px);--ld-ink:#f6ecd6;--ld-mute:#d3c3a3;--hell:var(--fx2);user-select:none;-webkit-user-select:none}
+.ld-real{--feld:84px}
+.ld-buehne{position:relative;margin-top:6px;height:clamp(270px,calc(100vh - var(--rest)),500px);height:clamp(270px,calc(100svh - var(--rest) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),500px)}
+.ld-leer{visibility:hidden}
+
+/* Plätze: l = links, o = oben, r = rechts */
+/* Eigene Ebenen: sonst malt das iPhone bei jedem Gebot den ganzen Tisch neu (gemessen) */
+.ld-gross,.ld-sitz,.ld-ich,.ld-feld,.ld-wahl{will-change:transform}
+.ld-sitz{position:absolute;display:grid;justify-items:center;width:98px;padding:0;border:0;background:none;color:var(--ld-ink);cursor:pointer}
+.ld-l{left:6px;top:29%}.ld-r{right:6px;top:29%}.ld-n3 :is(.ld-l,.ld-r){top:13%}
+.ld-o{left:50%;top:22px;width:238px;margin-left:-119px;grid-template-columns:76px 1fr;column-gap:8px;align-items:center}
+.ld-sitz::before,.ld-ich::before{content:"";position:absolute;z-index:0;left:50%;top:24px;width:150px;height:150px;margin:-75px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--hell) 50%,#0000),color-mix(in srgb,var(--hell) 16%,#0000) 50%,#0000);opacity:0;transition:opacity .35s;pointer-events:none}   /* Laternenlicht auf den, der dran ist */
+.ld-o::before{left:38px}
+.ld-dran::before{opacity:1!important}
+.ld-sitz>*{position:relative}
+.ld-figur,.ld-figur .robo{display:block;width:50px;height:50px}
+.ld-schild{display:grid;justify-items:center;gap:3px;min-width:66px;margin-top:-6px;padding:2px 8px 5px;border:1px solid color-mix(in srgb,var(--hell) 40%,#0000);border-radius:9px;background:color-mix(in srgb,var(--solid) 92%,var(--accent));color:var(--ink);line-height:1.15}
+.ld-schild b{font-size:13px}.ld-schild small{color:var(--mute);font-size:11px}
+.ld-leben{display:flex;gap:3px;height:9px;align-items:center}.ld-leben i{width:8px;height:8px;border-radius:2.5px;background:#f1e6cc;box-shadow:inset 0 0 0 1px #0005;transition:opacity .5s,transform .5s var(--soft)}.ld-leben .ld-weg{opacity:.18;transform:scale(.8)}
+.ld-ablage{position:relative;display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:center;align-items:center;width:90px;height:58px;margin-top:4px;--dw:25px;--bw:48px}
+.ld-o .ld-figur{grid-area:1/1}.ld-o .ld-schild{grid-area:2/1}.ld-o .ld-ablage{grid-area:1/2/3/3;width:152px;height:66px;margin:0;--dw:27px;--bw:54px}
+.ld-raus .ld-figur,.ld-raus .ld-schild{opacity:.42;transition:opacity 1.1s}
+/* Sprechblase mit dem letzten Gebot. ld-alt = schon überboten */
+.ld-ruft{position:absolute!important;z-index:3;left:50%;top:-15px;translate:-50% 0;padding:3px 9px;border-radius:12px;background:#f8f1de;color:#23170c;font:700 14px/1.3 var(--fun);white-space:nowrap;box-shadow:0 4px 10px -3px #000a;--dw:17px;transition:opacity .3s}
+.ld-o .ld-ruft{left:38px}
+.ld-ruft .ld-gebot{display:inline-flex;align-items:center;gap:4px}
+.ld-alt{opacity:.55}.ld-luegner{background:#d8492f;color:#fff}
+.ld-verliert .ld-schild{border-color:var(--red)}
+
+/* Mitte: das Gebot, um das es geht */
+.ld-mitte{position:absolute;left:104px;right:104px;top:47%;display:grid;justify-items:center;gap:2px;color:var(--ld-mute);text-align:center;pointer-events:none;translate:0 -50%;--dw:40px}
+.ld-n4 .ld-mitte{top:51%}.ld-n2 .ld-mitte{left:20px;right:20px;top:49%;--dw:52px}
+.ld-mitte small{font-size:12.500px;font-weight:600;text-shadow:0 1px 3px #000c}
+.ld-gross{display:flex;align-items:center;justify-content:center;gap:7px;min-height:52px;color:var(--ld-ink);font:800 30px/1 var(--fun);white-space:nowrap;text-shadow:0 2px 6px #000b}
+.ld-n2 .ld-gross{font-size:38px;min-height:62px}
+.ld-zahl{display:inline-block}.ld-still{font-size:18px!important;white-space:normal}
+.ld-gut .ld-zahl{color:#9fe3b0}.ld-rot .ld-zahl{color:#ff9a86}
+
+/* deine Würfel */
+.ld-ich{position:absolute;left:0;right:0;bottom:12px;display:grid;justify-items:center;gap:5px;color:var(--ld-mute)}
+.ld-ich::before{top:36px;width:320px;height:170px;margin:-85px -160px}
+.ld-ich small{position:relative;font-size:12.500px;font-weight:600;text-shadow:0 1px 3px #000c}
+.ld-hand{position:relative;display:flex;gap:9px;height:48px;--dw:48px}
+.ld-hoch,.ld-mix{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.ld-mix{inset:-34px -20px -6px;--bw:92px}
+/* Beim Aufdecken: passende Würfel leuchten, der Rest wird blass */
+.ld-spiel .ld-w{transition:opacity .3s,filter 0s}
+.ld-hell{outline:2.500px solid var(--hell);outline-offset:1.500px}.ld-aus{opacity:.34}
+
+/* Karlo */
+.ld-feld{height:var(--feld);margin:9px 0}
+.ld-feld .talk.coach,.ld-feld .coach.schmal{height:100%}
+.ld-feld .talk.coach{gap:10px}.ld-feld .talk.coach .karlo{width:56px}
+.ld-feld .bubble{padding:8px 14px}
+.ld-feld .coach p{font-size:14px;line-height:1.340}.ld-feld .coach .note{font-size:13px;margin-bottom:1px}
+.ld-feld .bubble>b:first-child,.ld-feld .coach .note+b{font-size:17px;line-height:1.250}
+.ld-feld .coach .tip{margin-top:0;padding-top:0;border:0}.ld-feld .bubble:has(.tip)>b,.ld-feld .bubble:has(.tip)>.note{display:none}
+
+/* Gebot einstellen: Anzahl · Zahl, darunter die Knöpfe */
+.ld-wahl{display:grid;grid-template-columns:112px 1fr;gap:10px 8px;height:var(--wahl);align-content:start}
+.ld-eins{grid-template-columns:1fr;align-content:center}.ld-eins .btn{margin:0}
+.ld-stell{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;height:46px;border:1px solid var(--line);border-radius:23px;background:var(--glas)}
+.ld-stell output{font:800 22px/1 var(--fun);text-align:center}
+.ld-stell .chip{display:grid;place-items:center;width:36px;height:44px;padding:0;border:0;background:none;color:var(--accent-ink);font:700 24px/1 var(--fun)}
+.ld-stell .chip:disabled{opacity:.25}
+.ld-zahlen-w{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;--dw:33px}
+.ld-z{display:grid;place-items:center;height:46px;padding:0;border:0;border-radius:11px;background:none;cursor:pointer;transition:transform .2s var(--soft),opacity .2s}
+.ld-z:disabled{opacity:.22}.ld-z:not(.ld-an):not(:disabled){opacity:.72}
+.ld-z.ld-an{transform:translateY(-3px) scale(1.08)}.ld-z.ld-an .ld-w{outline:2.500px solid var(--accent);outline-offset:2px}
+.ld-warten .ld-z:disabled{opacity:.3}.ld-warten output{opacity:.35}
+.ld-acts{grid-column:1/-1;display:grid;grid-template-columns:50px 1fr 1.250fr;gap:8px}.ld-acts.ld-zwei{grid-template-columns:1fr 1.250fr}
+.ld-acts .btn{height:50px;margin:0;padding:0 8px;font-size:17px}
+.ld-acts .ld-warn{background:linear-gradient(#f07a5d,#cf4a30);color:#fff}
+.ld-log{display:none}
+
+/* „Deine Mannschaft“ und Fenster */
+.ld-anz{grid-template-columns:repeat(3,1fr)}[data-spiel=liarsdice] .rg+.rg{margin-top:14px}.ld-zahlen{text-align:center}
+.ld-crew{display:flex;justify-content:space-around;margin:14px 0 4px}.ld-crew span{display:grid;justify-items:center;gap:2px;transition:opacity .3s}.ld-crew .robo{width:62px;height:62px}.ld-crew b{font-size:14px}.ld-fehlt{opacity:.25}
+.ld-wer{display:flex;align-items:center;gap:16px}.ld-wer .robo{flex:none;width:84px;height:84px}
+
+/* schmale und niedrige Handys */
+@media(max-width:374px){.ld-wahl:not(.ld-eins){grid-template-columns:100px 1fr}.ld-stell{grid-template-columns:32px 1fr 32px}.ld-stell .chip{width:32px}.ld-zahlen-w{--dw:30px;gap:2px}.ld-mitte{left:98px;right:98px;--dw:34px}.ld-gross{font-size:26px}.ld-sitz:not(.ld-o){width:92px}.ld-feld .talk.coach .karlo{width:48px}.ld-feld .bubble{padding:7px 11px}.ld-feld .coach p{font-size:13.500px}}
+@media(min-height:780px) and (max-width:999px){.ld-figur,.ld-figur .robo{width:60px;height:60px}.ld-ablage{width:98px;height:70px;--dw:29px;--bw:60px}.ld-o{width:258px;margin-left:-129px;top:28px}.ld-o .ld-ablage{width:170px;height:76px;--dw:30px;--bw:62px}
+  .ld-mitte{--dw:50px}.ld-n2 .ld-mitte{--dw:62px}.ld-gross{font-size:38px;min-height:64px}.ld-n2 .ld-gross{font-size:46px;min-height:74px}.ld-mitte small,.ld-ich small{font-size:14px}.ld-hand{--dw:52px;height:52px}.ld-ich{bottom:20px;gap:8px}.ld-n3 :is(.ld-l,.ld-r){top:17%}}
+@media(max-height:660px) and (max-width:999px){.ld-n4 :is(.ld-l,.ld-r){top:35%}.ld-n4 .ld-mitte{top:54%}.ld-o{margin-left:-104px}.ld-hand{--dw:42px;height:42px}.ld-ich{bottom:13px;gap:3px}.ld-figur,.ld-figur .robo{width:44px;height:44px}.ld-ablage{height:54px}}
+
+/* Computer: links der Tisch, rechts Verlauf, Karlo und das Gebot. --hoch und --lupe: siehe style.css, desktop.css */
+@media(min-width:1000px) and (min-height:600px){
+  #main:has(>.ld-spiel){max-width:1092px;padding-bottom:0}
+  .ld-spiel{--feld:150px;display:grid;grid-template-columns:1fr 340px;grid-template-rows:1fr auto auto;gap:0 28px;height:min(calc(var(--hoch) + 4px),600px)}
+  .ld-buehne{grid-area:1/1/4/2;height:auto;margin-top:12px}
+  .ld-log{display:flex;flex-direction:column;grid-area:1/2;overflow:hidden;contain:size;align-self:stretch;margin-top:12px;padding:14px 18px;border:1px solid var(--line);border-radius:20px;background:var(--card);font-size:15px;line-height:1.5;--dw:19px}
+  .ld-log h3{margin-bottom:6px}.ld-log ol{flex:1;display:flex;flex-direction:column;overflow:hidden;list-style:none;margin:0;padding:0}.ld-log ol:has(li:nth-child(5)){justify-content:flex-end}
+  .ld-log li{display:flex;flex:none;align-items:center;gap:8px;padding:2px 0;color:var(--mute)}.ld-log li>b:first-child{min-width:66px;color:var(--ink)}.ld-log .ld-gebot{display:inline-flex;align-items:center;gap:5px}.ld-log .ld-ls{color:var(--accent-ink);font-weight:700}
+  .ld-feld{grid-area:2/2;margin:12px 0}.ld-wahl{grid-area:3/2}
+  .ld-feld .coach p{font-size:15px;line-height:1.4}.ld-feld .talk.coach .karlo{width:70px}
+  .ld-feld .coach.schmal{flex-direction:column;align-items:stretch;justify-content:center}.ld-feld .coach.schmal .bubble{flex:0 1 auto}.ld-feld .st-chip{align-self:flex-start}
+  .ld-sitz{width:132px}.ld-l{left:22px;top:34%}.ld-r{right:22px;top:34%}.ld-n3 :is(.ld-l,.ld-r){top:20%}
+  .ld-figur,.ld-figur .robo{width:66px;height:66px}.ld-schild b{font-size:15px}.ld-leben i{width:10px;height:10px}.ld-leben{height:11px}
+  .ld-ablage{width:124px;height:78px;--dw:34px;--bw:66px}
+  .ld-o{width:310px;margin-left:-155px;top:28px;grid-template-columns:100px 1fr}.ld-o::before{left:50px}.ld-o .ld-ablage{width:200px;height:90px;--dw:34px;--bw:74px}.ld-o .ld-ruft{left:50px}
+  .ld-ruft{font-size:17px;--dw:21px}
+  .ld-mitte{left:160px;right:160px;--dw:58px}.ld-gross{font-size:44px;min-height:74px}.ld-n2 .ld-mitte{--dw:66px}.ld-n2 .ld-gross{font-size:50px;min-height:80px}.ld-mitte small,.ld-ich small{font-size:14.500px}.ld-still{font-size:24px!important}
+  .ld-hand{--dw:60px;height:60px;gap:13px}.ld-ich{bottom:20px;gap:8px}.ld-mix{--bw:116px}
+}
+@media(hover:hover){.ld-z:not(:disabled):hover{opacity:1}}

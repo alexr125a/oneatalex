@@ -29,4 +29,7 @@ const SPIELE_LISTE=[
  {id:'dreireihen',name:'Drei Reihen',text:'Kartenschlacht über drei Runden: Wer im richtigen Moment passt, gewinnt.',
   icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.500L20 5.500V12c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V5.500Z"/><path d="M7.500 8.500h9M7.500 12h9M9 15.500h6"/></svg>',
   lektionen:11,dateien:['dreireihen.css','dreireihen-karten.js','dreireihen-regeln.js','dreireihen.js']},
+ {id:'liarsdice',name:'Liar’s Dice',text:'Würfelspiel der Seeleute: bieten, bluffen, Lügner entlarven.',
+  icon:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.300 2.200h8.400a1 1 0 0 1 1 .8l1.200 6.300H12a3.200 3.200 0 0 0-3.200 3.200v5.300H2.700a1 1 0 0 1-1-1.200L4.300 3a1 1 0 0 1 1-.8Z" opacity=".5"/><path fill-rule="evenodd" d="M12.500 11h7.300a2 2 0 0 1 2 2v7.300a2 2 0 0 1-2 2h-7.300a2 2 0 0 1-2-2V13a2 2 0 0 1 2-2Zm6.300 1.700a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600Zm-2.650 2.650a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600ZM13.500 18a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600Z"/></svg>',
+  lektionen:10,dateien:['liarsdice-bilder.css','liarsdice-lernen.css','liarsdice.css','liarsdice-regeln.js','liarsdice-bilder.js','liarsdice-lernen.js','liarsdice.js']},
 ];

@@ -165,7 +165,7 @@ function course(o){
 /* ---------- Computer im Hintergrund nachdenken lassen (denker.js) ----------
    denken('Schach','computer',…) → Versprechen auf den Zug. Klappt der Hintergrund-Prozess nicht oder antwortet er 6 Sekunden nicht,
    wird wie früher direkt hier gerechnet. Wichtig beim Aufrufer: danach prüfen, ob die Stellung noch dieselbe ist */
-const DENKER={Durak:()=>Durak,Schach:()=>Schach,Schafkopf:()=>Schafkopf,Watten:()=>Watten,Dame:()=>Dame,Mancala:()=>Mancala,Poker:()=>Poker,DreiReihen:()=>DreiReihen};   // Funktionen, weil nur geladene Spiele da sind
+const DENKER={Durak:()=>Durak,Schach:()=>Schach,Schafkopf:()=>Schafkopf,Watten:()=>Watten,Dame:()=>Dame,Mancala:()=>Mancala,Poker:()=>Poker,DreiReihen:()=>DreiReihen,Liars:()=>Liars};   // Funktionen, weil nur geladene Spiele da sind
 let denker=null, denkNr=0;
 const denkWartet=new Map();
 function denken(spiel,was,...werte){

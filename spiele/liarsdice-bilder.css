@@ -1,0 +1,23 @@
+/* Liar's Dice: Aussehen von Würfeln, Bechern und Tisch (liarsdice-bilder.js). Der Aufbau des Spiels steht in liarsdice.css.
+   Alle Bilder in karten/liarsdice/ sind selbst gezeichnet, die Zeichnungen (SVG) liegen in vorlage/. Als PNG muss das iPhone sie nicht neu berechnen */
+/* ---------- Würfel: ein Bild mit sieben Seiten nebeneinander (0 = verdeckt, dann 1 bis 6). Größe über --dw ---------- */
+.ld-w{display:inline-block;flex:none;width:var(--dw,40px);height:var(--dw,40px);padding:0;border:0;border-radius:22%;vertical-align:middle;background:url(karten/liarsdice/wuerfel.png) 0 0/700% 100% no-repeat;box-shadow:0 calc(var(--dw,40px) * .05) 0 #0006}
+.ld-z1{background-position-x:16.667%}.ld-z2{background-position-x:33.333%}.ld-z3{background-position-x:50%}.ld-z4{background-position-x:66.667%}.ld-z5{background-position-x:83.333%}.ld-z6{background-position-x:100%}
+button.ld-w{cursor:pointer}
+/* ---------- Becher: umgestülpt, Öffnung unten. Größe über --bw, der Schatten am Boden bewegt sich mit ---------- */
+.ld-becher{position:relative;display:inline-block;flex:none;width:var(--bw,64px);aspect-ratio:200/220;vertical-align:bottom}
+.ld-becher::before{content:"";position:absolute;left:-6%;right:-10%;bottom:-3%;height:30%;border-radius:50%;background:radial-gradient(closest-side,#000c 55%,#0000)}
+.ld-becher::after{content:"";position:absolute;inset:0;background:url(karten/liarsdice/becher.png) 50%/100% 100% no-repeat}
+/* ---------- Gebot: „4 × Würfel“, wächst mit der Schrift ---------- */
+.ld-gebot{display:inline-flex;align-items:center;gap:.22em;font-weight:800;line-height:1;white-space:nowrap;vertical-align:middle}.ld-gebot i{font-style:normal;font-weight:600;opacity:.7}.ld-gebot .ld-w{--dw:1.15em}
+/* ---------- Tisch in der Kapitänskajüte: Schiffsplanken, Laternenlicht von oben, eingebrannte Windrose, Leiste mit Messingecken.
+   .ld-platte füllt ihren Rahmen und liegt auf einer eigenen Ebene. Unten schimmert die Nacht in Petrol herein. Hell: gleicher Tisch, mehr Licht ---------- */
+:root{--ld-ecke:38px;--ld-licht:#ffb45c66;--ld-licht2:#ff9a3c24;--ld-nacht:#04161a;--ld-mitte:#0c050299;--ld-rose:.75}
+:root[data-theme=light]{--ld-licht:#ffcf8a8c;--ld-licht2:#ffb45c4d;--ld-nacht:#0a2a2e;--ld-mitte:#1a0b0480;--ld-rose:.8}
+.ld-platte{position:absolute;inset:0;overflow:hidden;border-radius:calc(var(--ld-ecke) / 2);box-shadow:var(--fall);will-change:transform;
+  background:radial-gradient(ellipse 62% 34% at 50% 50%,var(--ld-mitte),#0000),radial-gradient(ellipse 70% 62% at 50% -6%,var(--ld-licht),var(--ld-licht2) 55%,#0000),radial-gradient(ellipse 82% 78% at 50% 36%,#0000 45%,color-mix(in srgb,var(--ld-nacht) 88%,#0000)),url(karten/liarsdice/planken.png) 50% 50%/480px 320px #3a2010}
+.ld-platte::before{content:"";position:absolute;inset:20px;background:url(karten/liarsdice/windrose.png) 50%/contain no-repeat;opacity:var(--ld-rose)}
+.ld-platte::after{content:"";position:absolute;inset:0;border:var(--ld-ecke) solid #0000;border-image:url(karten/liarsdice/rahmen.png) 225 / var(--ld-ecke) stretch}
+@media(min-width:1000px) and (min-height:600px){:root{--ld-ecke:46px}}
+/* ---------- Kopf der Übersicht: Würfel, Becher, Würfel ---------- */
+.fan .ld-held{--dw:60px;--bw:104px;display:flex;align-items:flex-end;padding-bottom:6px}.fan .ld-held:nth-child(1){z-index:1;transform:rotate(-14deg) translate(8px,2px)}.fan .ld-held:nth-child(2){padding:0}.fan .ld-held:nth-child(3){z-index:1;transform:rotate(12deg) translate(-8px,2px)}
