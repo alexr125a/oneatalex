@@ -4,14 +4,11 @@
 :root{--soft:cubic-bezier(.22,1,.36,1);color-scheme:dark;--bg:#0a0a0a;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2a2a2a;--card:#151515;--card2:#1d1d1d;
   --accent:#ff6b00;--accent-ink:#ff8a3d;--on-accent:#1a1206;--red:#ff5a4f;
   /* Hilfsfarben: Glas-Knopf, schwebende Meldungen, Schatten, graue Markierungen */
-  --glass:rgb(21 21 21 / .92);--pop:#111;--tip:#000;--shade:#000;--hi:#ffffff0d;--dim:#3a3a3a;--veil:rgb(0 0 0 / .72);
-  /* Muskel-Figur: Körper, Muskel ohne Training, leicht/stark, Woche (wenig/mittel/viel), ausgewählt */
-  --f-nb:#202020;--f-mu:#2f2f2f;--f-hov:#3a3a3a;--f-l1:#7a3a0c;--f-w1:#5e300f;--f-w2:#ad4f08;--f-sel:#ffa45c}
+  --glass:rgb(21 21 21 / .92);--pop:#111;--tip:#000;--shade:#000;--hi:#ffffff0d;--dim:#3a3a3a;--veil:rgb(0 0 0 / .72)}
 /* Heller Modus (Einstellungen → Darstellung). theme.js setzt data-theme am <html> */
 :root[data-theme=light]{color-scheme:light;--bg:#f4f4f1;--ink:#161616;--mute:#6a6a66;--line:#e0e0dc;--card:#fff;--card2:#f2f2ef;
   --accent-ink:#c94f00;--red:#d93a30;
-  --glass:rgb(255 255 255 / .92);--pop:#fff;--tip:#fff;--shade:rgb(0 0 0 / .18);--hi:#ffffff;--dim:#c9c9c4;--veil:rgb(20 20 20 / .35);
-  --f-nb:#e7e7e3;--f-mu:#d3d3ce;--f-hov:#c4c4bf;--f-l1:#f6b98c;--f-w1:#f8d3b3;--f-w2:#f5994f;--f-sel:#b54200}
+  --glass:rgb(255 255 255 / .92);--pop:#fff;--tip:#fff;--shade:rgb(0 0 0 / .18);--hi:#ffffff;--dim:#c9c9c4;--veil:rgb(20 20 20 / .35)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;
@@ -29,6 +26,7 @@ input,select,button{font:inherit;font-size:16px;color:inherit}   /* 16px = iPhon
 input,select{min-height:46px;width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px}
 select{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;
   background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238a929e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center}
+dialog:focus{outline:none}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mute)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:0;border-radius:12px;
@@ -102,34 +100,6 @@ label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mute)}
 .list-row span{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .list-row i{color:var(--mute);font-style:normal;font-size:20px}
 
-/* Einheit: Kopf mit Zurück, Titel und Datum */
-.sess-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;margin-bottom:14px}
-.sess-title h2{font-size:26px}
-.sess-title span{color:var(--mute);font-size:14px}
-.sess-date{grid-column:1/-1}
-@media(min-width:620px){.sess-head{grid-template-columns:auto minmax(0,1fr) 170px}.sess-date{grid-column:auto}}
-
-/* Übungs-Karte */
-.ex-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.last{color:var(--mute);font-size:14px;margin:4px 0 10px}
-.sets{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.set{display:inline-flex;align-items:center;gap:8px;padding:4px 2px 4px 6px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:15px}
-.set i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-style:normal;font-size:12px;font-weight:800}
-.set button{width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;font-size:18px;line-height:1}
-.set button:hover{color:var(--red);background:var(--card2)}
-.set-form{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
-/* Zahl mit − / + daneben – große Tipp-Flächen fürs Studio */
-.stp{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;transition:border-color .2s}
-.stp:focus-within{border-color:var(--accent)}
-.stp input{border:0;border-radius:0;background:none;padding:0 2px;outline:none}
-.stp button{border:0;background:var(--card2);color:var(--accent-ink);font-size:22px;font-weight:700;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s}
-.stp button:active{background:rgb(255 107 0 / .2)}
-.sf-row{grid-column:1/-1;display:flex;gap:8px}
-.sf-row .btn{flex:1}
-.set-form span{color:var(--mute);font-size:14px}
-.set-form input{text-align:center}
-.add-ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
-
 /* Kalender */
 .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .cal-head h2{text-transform:capitalize}
@@ -149,7 +119,7 @@ label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mute)}
 /* Ein Training im Kalender */
 .wo-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:6px}
 .wo-head .hint{display:block;margin:2px 0 0}
-.vol{text-align:right;font-weight:800;font-size:18px}
+.vol{flex:none;min-width:86px;white-space:nowrap;text-align:right;font-weight:800;font-size:18px}
 .vol small{display:block;color:var(--mute);font-size:12px;font-weight:500}
 .ex-group{padding:10px 0;border-top:1px solid var(--line)}
 .ex-head{display:flex;justify-content:space-between;gap:12px;font-weight:700;margin-bottom:6px}
@@ -222,16 +192,6 @@ label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mute)}
 .wday:hover .dot{transform:scale(1.1)}
 .wd-tag{max-width:100%;color:var(--mute);font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wday.train .wd-tag{color:var(--accent-ink)}
-
-/* Einheit: Fortschrittsbalken */
-.sess-prog{display:flex;align-items:center;gap:12px;margin:-4px 0 14px;color:var(--mute);font-size:13px}
-.track{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
-.track span{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ff8f3d,var(--accent));transition:width .7s var(--soft)}
-/* Übung mit Sätzen: dezent orange Umrandung und Haken */
-.ex-card{position:relative;overflow:hidden;transition:border-color .3s}
-.ex-card.started{border-color:rgb(255 107 0 / .35)}
-.check{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:8px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:12px;vertical-align:2px}
-.set-form .btn{transition:transform .15s}
 
 /* Leerer Zustand mit Hantel-Bild */
 .empty-ico{display:grid;place-items:center;width:64px;height:64px;margin:4px auto 10px;border-radius:20px;
@@ -372,86 +332,178 @@ button.stat .sub i{font-style:normal;color:var(--accent-ink);font-weight:600}
 .trophy{display:inline-block;margin-right:4px;animation:wiggle .8s var(--soft) .2s}
 @keyframes wiggle{30%{transform:rotate(-15deg) scale(1.3)}60%{transform:rotate(10deg) scale(1.2)}}
 
-
-/* ---------- Training: Timer, Aufwärmsätze, Ziele, Notizen ---------- */
-/* Einstellungen über den Übungen: Trainingsuhr, Pausenzeit, Aufwärmsätze an/aus */
-.sess-opts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 14px}
-.clock{margin-right:auto;padding:6px 12px;border-radius:999px;background:rgb(255 107 0 / .12);color:var(--accent-ink);font-size:14px;font-weight:700}
-.mini{display:flex;align-items:center;gap:8px;font-size:14px}
-.mini select{min-height:38px;width:auto;padding-left:10px}   /* Schrift bleibt 16px, sonst zoomt das iPhone beim Antippen heran */
+/* Schalter an / aus */
 .switch{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 .switch input{appearance:none;-webkit-appearance:none;width:42px;min-height:0;height:24px;padding:0;border-radius:999px;border:0;background:var(--dim);flex:none;position:relative;cursor:pointer;transition:background .25s}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .3s var(--soft)}
 .switch input:checked{background:var(--accent)}
 .switch input:checked::after{transform:translateX(18px)}
-
-.ex-acts{display:flex;align-items:center;gap:4px}
-.more-btn{font-size:22px;font-weight:800;transition:transform .3s var(--soft),background .2s}
-.more-btn.on{background:var(--card2);color:var(--accent-ink);transform:rotate(90deg)}
-.note{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:var(--card2);font-size:14px}
-.swap-note{margin:4px 0 0;color:var(--accent-ink);font-size:14px}
 .txt-btn{background:none;border:0;padding:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px}
-.goal{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 10px}
-.pill{padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute);font-size:13px;font-weight:700}
-/* Leuchten per Schatten-Ebene, die nur ein-/ausgeblendet wird (Durchsichtigkeit = günstig, Schatten verändern = teuer) */
-.up{position:relative;padding:3px 10px;border-radius:999px;background:rgb(255 107 0 / .15);color:var(--accent-ink);font-size:13px;font-weight:700}
-.up::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 14px -2px rgb(255 107 0 / .6);opacity:0;animation:glow 2s ease-in-out infinite;pointer-events:none}
-@keyframes glow{50%{opacity:1}}
-.set{cursor:pointer;gap:6px;transition:border-color .2s,background .2s}
-.set button{width:28px;height:28px}
-.set:hover{border-color:var(--dim)}
-.set.editing{border-color:var(--accent);background:rgb(255 107 0 / .12)}
-.set.warm{color:var(--mute);border-style:dashed}
-.set.warm i{background:var(--dim);color:var(--ink)}
 .chip.warm{color:var(--mute);border-style:dashed}
 .chip button{margin:-4px -6px -4px 4px;width:28px;height:28px;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;font-size:16px}
 .chip button:hover{color:var(--red)}
-.copy{width:100%;margin-bottom:10px;min-height:42px;font-size:15px}
-.warm-tg{display:block;cursor:pointer}
-.warm-tg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
-.warm-tg span{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;border:1.5px dashed var(--line);color:var(--mute);font-weight:800;font-size:15px;transition:all .2s}
-.warm-tg input:checked+span{border:1.5px solid var(--accent);background:rgb(255 107 0 / .15);color:var(--accent-ink)}
-.warm-tg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
-/* „⋯“-Bereich */
-.ex-opts{display:grid;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
-.opt-row{display:grid;gap:12px}
-@media(min-width:560px){.opt-row{grid-template-columns:1fr 1.2fr}}
+
+/* ---------- Trainingsmodus ----------
+   Kopfzeile, Bereiche und Fuß sind weg, eine Übung füllt den Bildschirm. Die Höhe kommt vom html-Element
+   (min-height weiter oben), jede Ebene darunter wächst mit. Nichts ist „fixed“ – sonst käme der schwarze Balken am iPhone zurück.
+   --gr = Höhe der großen Zahlen, wird mit der Bildschirmhöhe größer */
+html.modus{--gr:50px;--kn:50px;display:flex;flex-direction:column;overscroll-behavior:none}
+.modus body{flex:1 0 auto;display:flex;flex-direction:column;width:100%}
+.modus :is(.top,.foot),.modus body::before{display:none}
+.modus main{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:none;padding:0}
+.modus #v-einheit{flex:1 0 auto;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;
+  padding:calc(4px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(4px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+#v-einheit button{-webkit-tap-highlight-color:transparent}
+.nur-hoeren{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Oben: hinaus · Zeit · mehr und Raster */
+.tm-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;width:100%;max-width:560px;margin:0 auto;padding:0 8px}
+.tm-top button,.tm-nav button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0;border:0;border-radius:12px;background:none;color:var(--mute);cursor:pointer}
+.tm-top button:active,.tm-nav button:active{background:var(--card2)}
+.tm-top .tm-out{justify-self:start;gap:4px;padding:0 10px 0 6px;font-weight:600;font-size:15px}
+.tm-out svg{width:18px;height:18px}
+.tm-acts{justify-self:end;display:flex}
+.tm-acts svg{width:24px;height:24px;fill:currentColor}
+.tm-uhr{display:grid;place-items:center;color:var(--ink);font-size:17px;font-weight:700}
+.tm-top #sGo{gap:6px;padding:0 14px;color:var(--accent-ink);font-size:15px;font-weight:700}
+#sGo span{font-size:11px}
+
+/* Mitte: Seiten nebeneinander, das Wischen macht der Browser selbst (scroll-snap) */
+.tm-mitte{position:relative;flex:1 0 auto;display:flex;width:100%;max-width:560px;margin:0 auto}
+.tm-pages{flex:1 1 0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.tm-pages::-webkit-scrollbar{display:none}
+.tm-page{flex:0 0 100%;display:flex;scroll-snap-align:start;scroll-snap-stop:always}
+.tm-form{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:0 16px}
+.tm-form>*{flex:none}
+.tm-name{display:grid;align-content:center;height:78px;text-align:center}
+.tm-name small{color:var(--mute);font-size:13px;line-height:1.35;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-name h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-size:25px;line-height:1.15;text-wrap:balance}
+.tm-name h2.long{-webkit-line-clamp:3;font-size:17px}
+.tm-satz{display:grid;place-items:center;height:26px;margin:0;color:var(--accent-ink);font-size:17px;font-weight:700}
+.tm-satz button{height:44px;padding:0 14px;border:0;background:none;color:inherit;font-weight:700;cursor:pointer}
+.tm-satz button span{color:var(--mute);font-size:13px}
+
+/* Große Zahlen mit − / + */
+.tm-stage{display:grid;grid-template-columns:1fr 1fr;gap:10px;height:calc(var(--gr) + var(--kn) + 40px)}
+.tm-num{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:22px;background:var(--card);overflow:hidden}
+.tm-num:focus-within{border-color:var(--accent)}
+.tm-num label{flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:0;text-align:center;cursor:text}
+.tm-num input{user-select:text;-webkit-user-select:text;min-height:0;height:calc(var(--gr)*1.06);padding:0;border:0;border-radius:0;background:none;outline:none;color:var(--ink);text-align:center;font-weight:800;letter-spacing:-.02em;line-height:1;
+  font-size:min(var(--gr),calc((min(100vw,560px) - 60px) / 2 / (var(--z) * .66)))}
+.tm-num input::placeholder{color:var(--dim)}
+.tm-num small{color:var(--mute);font-size:13px;line-height:1.2}
+.tm-num div{display:grid;grid-template-columns:1fr 1fr;gap:1px;border-top:1px solid var(--line);background:var(--line)}
+.tm-num button{height:var(--kn);padding:0;border:0;background:var(--card);color:var(--accent-ink);font-size:28px;font-weight:500;line-height:1;cursor:pointer}
+.tm-num button:active{background:var(--card2)}
+/* Übung fertig: Haken statt Zahlen, gleiche Höhe */
+.tm-fertig{grid-template-columns:1fr;justify-items:center;align-content:center;gap:6px}
+.tm-fertig>span{display:grid;place-items:center;width:calc(var(--gr) + 12px);height:calc(var(--gr) + 12px);border-radius:50%;background:rgb(255 107 0 / .14);color:var(--accent-ink);font-size:calc(var(--gr)*.55);font-weight:800}
+.tm-fertig .txt-btn{height:44px;padding:0 16px;font-size:15px}
+/* Abschluss-Seite: offene Übungen */
+.tm-open{align-content:center;grid-auto-rows:minmax(44px,60px)}
+.tm-open button{padding:4px 10px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600;line-height:1.2;cursor:pointer}
+.tm-open span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.tm-open button:last-child:nth-child(odd){grid-column:1/-1}
+
+.tm-ok{flex-direction:column;gap:0;width:100%;min-height:0;height:calc(var(--kn) + 8px);border-radius:18px;font-size:19px;font-weight:800;line-height:1.2}
+.tm-ok small{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600}
+/* Sätze von heute in einer Zeile */
+.tm-sets{display:flex;justify-content:safe center;gap:6px;height:46px;overflow-x:auto;scrollbar-width:none}
+.tm-sets::-webkit-scrollbar{display:none}
+.tm-sets .btn{flex:0 1 190px;min-height:44px;font-size:15px}
+.tm-set{display:grid;align-content:center;justify-items:center;flex:0 0 auto;min-width:50px;height:46px;padding:0 7px;border:1px solid var(--line);border-radius:12px;background:var(--card);line-height:1.2;cursor:pointer}
+.tm-set b{font-size:15px;font-weight:700}
+.tm-set span{color:var(--mute);font-size:12.5px}
+.tm-set.warm{border-style:dashed;background:none;color:var(--mute)}
+/* Unten: letztes Mal und Ziel – hier legt sich während der Pause der Timer darüber */
+.tm-info,.tm-rest{height:62px}
+.tm-info{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 4px}
+.tm-info div{display:grid;line-height:1.35}
+.tm-info div:first-child{flex:1}
+.tm-info small{color:var(--mute);font-size:12.5px;font-weight:500}
+.tm-info span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}
+.tm-info .tm-goal{flex:none;text-align:right}
+.tm-info button{display:grid;flex:none;min-height:46px;align-content:center;padding:0 12px;border:1px solid rgb(255 107 0 / .45);border-radius:12px;background:none;color:var(--accent-ink);line-height:1.25;cursor:pointer}
+.tm-info button b{font-size:15px}
+.tm-rest{position:absolute;left:16px;right:16px;bottom:0;pointer-events:none}
+.tm-rest .pause{position:absolute;inset:0;width:auto;max-width:none;pointer-events:auto;box-shadow:none}
+.nach .tm-rest{display:none}
+
+/* Punkte: offen, angefangen, fertig – der breite ist die aktuelle Übung, der eckige der Abschluss */
+.tm-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;width:100%;max-width:560px;margin:0 auto;padding:0 8px}
+.tm-nav button{font-size:26px;line-height:1}
+.tm-nav button:disabled{opacity:.25;cursor:default}
+.tm-dots{display:flex;justify-content:center;gap:7px}
+.tm-dots i{flex:0 1 8px;height:8px;border-radius:4px;background:var(--dim)}
+.tm-dots .part{background:rgb(255 107 0 / .5)}
+.tm-dots .done{background:var(--accent)}
+.tm-dots .end{border-radius:2px}
+.tm-dots .on{flex-basis:22px;box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px var(--mute)}
+@media(min-height:640px){html.modus{--gr:60px;--kn:54px}}
+@media(min-height:740px){html.modus{--gr:74px;--kn:60px}.tm-name{height:104px}.tm-name h2{font-size:32px}.tm-name h2.long{font-size:23px}.tm-satz{margin-top:-18px;font-size:19px}}
+/* am Computer rechnet die Vergrößerung (--lupe) Höhe weg, deshalb wieder kleiner */
+@media(min-width:1000px) and (min-height:600px){html.modus{--gr:56px;--kn:50px}.tm-name{height:78px}.tm-name h2{font-size:27px}.tm-name h2.long{font-size:20px}}
+@media(hover:hover){.tm-top button:hover,.tm-nav button:hover:not(:disabled){background:var(--card2);color:var(--ink)}.tm-num button:hover,.tm-set:hover,.tm-open button:hover{background:var(--card2)}}
+
+/* Raster: kleine Kacheln aller Übungen */
+.sheet-head .hint{margin:2px 0 0}
+.grid-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.grid-tiles button{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:92px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);text-align:left;cursor:pointer}
+.grid-tiles button:active{transform:scale(.97)}
+.grid-tiles b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;font-size:13.5px;font-weight:700;line-height:1.2}
+.grid-tiles span{color:var(--mute);font-size:12.5px}
+.grid-tiles :is(.part,.done) span{color:var(--accent-ink);font-weight:600}
+.grid-tiles .done{background:rgb(255 107 0 / .1)}
+.grid-tiles i{font-style:normal;font-weight:800}
+.grid-tiles .cur{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.grid-tiles .add{align-items:center;justify-content:center;gap:0;border-style:dashed;color:var(--accent-ink)}
+.grid-tiles .add b{font-size:24px;font-weight:500}.grid-tiles .add span{color:inherit;font-weight:600}
+
+/* „⋯“ und Übungs-Auswahl */
+button.set-row,a.set-row{width:100%;border-width:1px 0 0;border-style:solid;border-color:var(--line);background:none;text-align:left;text-decoration:none}
+.sheet-head+.set-row{border-top:0}
+.set-row i{color:var(--mute);font-style:normal;font-size:20px}
+.ex-fields{display:grid;gap:14px;padding-top:14px;border-top:1px solid var(--line)}
 .goal-in .lbl{display:block;color:var(--mute);font-size:13px;font-weight:500;margin-bottom:4px}
 .goal-in div{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center}
 .goal-in input{text-align:center;padding:0 4px}
 .goal-in span{color:var(--mute)}
 textarea{font:inherit;font-size:16px;color:inherit;width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;resize:vertical}
 textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.swap-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.pick{height:min(calc(86vh / var(--lupe,1)),640px)}   /* feste Höhe: beim Suchen springt nichts */
+.pick[open]{display:flex;flex-direction:column}
+.pick>*{flex:none}
+.pick .set-row{border-top:0;font-size:15px}
+.pick .pick-list{flex:1;overflow-y:auto;overscroll-behavior:contain;margin:4px -6px 0;padding:0 6px}
+.pick-list button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px 2px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.pick-list b{font-weight:600;overflow-wrap:anywhere}
+.pick-list span{flex:none;color:var(--mute);font-size:13px}
+.pick-list .new,.pick-list .new span{color:var(--accent-ink)}
+.pick-list .new span{font-size:20px}
 
-/* Pausen-Timer unten am Bildschirm */
-.rest{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9;transform:translateX(-50%);
-  display:flex;align-items:center;gap:6px;padding:8px 8px 8px 10px;border-radius:20px;background:var(--pop);border:1px solid rgb(255 107 0 / .5);
-  box-shadow:0 16px 40px -12px var(--shade),0 0 30px -12px rgb(255 107 0 / .6);width:max-content;max-width:calc(100% - 24px)}
-.ring{width:42px;height:42px;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke:var(--line);stroke-width:3.5}
-.ring #restRing{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .25s linear}
-.rest-txt{display:grid;min-width:86px;line-height:1.1;margin:0 4px}
+/* Pausen-Timer: im Trainingsmodus auf seinem festen Platz (.tm-rest), sonst schwebend unten.
+   Heißt „pause“, weil „rest“ im Kalender schon der Ruhetag ist */
+.pause{position:fixed;left:0;right:0;margin:auto;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9;
+  display:flex;align-items:center;gap:6px;padding:8px 8px 10px 16px;border-radius:18px;background:var(--pop);border:1px solid rgb(255 107 0 / .5);
+  box-shadow:0 16px 40px -12px var(--shade);width:max-content;max-width:calc(100% - 24px);overflow:hidden}
+.rest-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--line)}
+.rest-bar i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform .25s linear}
+.rest-txt{display:grid;flex:1;min-width:96px;line-height:1.1}
 .rest-txt small{color:var(--mute);font-size:12px}
-.rest-txt b{font-size:22px;font-weight:800}
-.rest button{min-width:44px;height:40px;border:0;border-radius:12px;background:var(--card2);color:var(--ink);font-weight:700;cursor:pointer}
-.rest button:active{transform:scale(.94)}
-.rest.done{border-color:var(--accent);animation:ping .9s var(--soft) 3}
-.rest.done .rest-txt b{color:var(--accent-ink);font-size:18px}
-@keyframes ping{0%{box-shadow:0 0 0 0 rgb(255 107 0 / .8)}100%{box-shadow:0 0 0 18px rgb(255 107 0 / 0)}}
-body.resting .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+.rest-txt b{font-size:27px;font-weight:800}
+.pause button{min-width:46px;height:44px;border:0;border-radius:12px;background:var(--card2);color:var(--ink);font-weight:700;cursor:pointer}
+.pause button:active{transform:scale(.94)}
+.pause.done{border-color:var(--accent)}
+.pause.done .rest-txt b{color:var(--accent-ink);font-size:20px}
+.pause.done button:not([data-rest=x]){visibility:hidden}
+body.resting .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 body.resting .foot{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+/* Meldungen im Trainingsmodus oben, damit sie weder Knopf noch Pause verdecken */
+.modus .toast{top:calc(54px + env(safe-area-inset-top));bottom:auto;transform:translate(-50%,-20px)}
+.modus .toast.show{transform:translate(-50%,0)}
+.toast .txt-btn{min-height:44px;margin:-10px -6px -10px 8px;padding:0 6px;color:var(--accent-ink);font-weight:700}
 
-/* Fortschritt: Muskelgruppen und Körpergewicht */
-.mg-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.mg-nav{display:flex;align-items:center;gap:2px;color:var(--mute);font-size:14px;font-weight:700}
-.mg-nav span{min-width:110px;text-align:center}
-.mg-nav button:disabled{opacity:.3;cursor:default}
-.mg-row{display:grid;grid-template-columns:90px minmax(0,1fr) 32px;gap:10px;align-items:center;padding:5px 0;font-size:14px}
-.mg-row b{text-align:right}
-.mg-track{height:10px;border-radius:5px;background:var(--bg);overflow:hidden}
-.mg-track i{display:block;height:100%;width:var(--w);border-radius:0 5px 5px 0;background:linear-gradient(90deg,#e04e00,var(--accent));transform-origin:left}
-.mg-row.none{color:var(--mute)}.mg-row.none i{background:var(--dim)}
+/* Fortschritt: Körpergewicht */
 .bw-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin-top:12px}
 .bw-form .btn{grid-column:1/-1}
 @media(min-width:560px){.bw-form{grid-template-columns:1fr 1fr auto}.bw-form .btn{grid-column:auto}}
@@ -459,17 +511,6 @@ body.resting .foot{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .bw-list .chip{display:inline-flex;align-items:center}
 
 
-/* ---------- Training starten / läuft ---------- */
-.start-box{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;
-  background:radial-gradient(120% 160% at 100% 0%,rgb(255 107 0 / .2),transparent 60%),var(--card);border-color:rgb(255 107 0 / .4)}
-.start-box>div{flex:1 1 220px}
-.start-box b{font-size:18px}
-.start-box .hint{margin-top:2px}
-.start-btn{position:relative;min-height:52px;padding:0 22px;font-size:17px;box-shadow:0 10px 26px -10px rgb(255 107 0 / .8);animation:breathe 2.4s ease-in-out infinite}
-.start-btn::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 10px 34px -6px rgb(255 107 0 / .95);opacity:0;animation:glow 2.4s ease-in-out infinite;pointer-events:none}
-.start-btn span{font-size:13px}
-@keyframes breathe{50%{transform:scale(1.02)}}
-.clock{font-size:15px;letter-spacing:.02em}
 /* Hinweis auf der Startseite */
 .live{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);border-color:rgb(255 107 0 / .5);
   background:linear-gradient(100deg,rgb(255 107 0 / .18),var(--card) 70%)}
@@ -495,78 +536,6 @@ body.resting .foot{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .dbar.skip .dcol{box-shadow:inset 0 0 0 1.5px rgb(255 90 79 / .5)}
 .dbar.today .wd-name{color:var(--accent-ink)}
 .dbar.train .wd-tag{color:var(--accent-ink)}
-
-
-/* ---------- Muskel-Figur ---------- */
-.fig{display:block;width:100%;max-width:420px;height:auto;margin:10px auto 0}
-.fig.small{max-width:380px}
-.mus-ed .fig{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.fig .nb{fill:var(--f-nb)}
-.fig .mu{fill:var(--f-mu);transition:fill .35s ease-out}
-.fig .ln{fill:none;stroke:var(--card);stroke-width:1.3;stroke-linecap:round;opacity:.8;pointer-events:none}
-.fig-lbl{fill:var(--mute);font-size:12px;font-weight:700;font-family:inherit}
-/* Editor: leicht / stark */
-.mus-ed .mu{cursor:pointer}
-@media(hover:hover){.mus-ed .mu:hover{fill:var(--f-hov)}}
-.fig .mu.l1,.mus-key .k1{fill:var(--f-l1);background:var(--f-l1)}
-.fig .mu.l2,.mus-key .k2{fill:var(--accent);background:var(--accent)}
-@media(hover:hover){.mus-ed .mu.l1:hover,.mus-ed .mu.l2:hover{opacity:.85}}
-/* Woche: je mehr Sätze, desto kräftiger */
-.fig .mu.w1,.mus-key .w1{fill:var(--f-w1);background:var(--f-w1)}
-.fig .mu.w2,.mus-key .w2{fill:var(--f-w2);background:var(--f-w2)}
-.fig .mu.w3,.mus-key .w3{fill:var(--accent);background:var(--accent)}
-#musMap .mu{cursor:pointer}
-.fig .mu.sel{fill:var(--f-sel)}
-@media(hover:hover){#musMap .mu:not(.sel):hover{opacity:.85}}
-/* Schild „Beta“ (vorübergehend) */
-.beta{display:inline-flex;align-items:center;margin-left:8px;padding:1px 8px;border:1px solid rgb(255 107 0 / .5);border-radius:999px;
-  color:var(--accent-ink);font-size:11px;font-weight:800;letter-spacing:.04em;vertical-align:middle;text-transform:uppercase}
-.mus-head{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap}
-.mus-head .lbl{color:var(--mute);font-size:13px;font-weight:500}
-.mus-key{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;font-weight:700}
-.mus-key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-left:6px}
-.mus-ed{display:grid;gap:4px}
-.tap-hint{text-align:center;margin-top:0}
-.mus-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
-@media(min-width:620px){.mus-chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.mchip{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 10px 0 12px;border-radius:12px;border:1.5px solid var(--line);
-  background:var(--bg);color:var(--mute);font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,color .2s;-webkit-tap-highlight-color:transparent}
-.mchip span{line-height:1.2;padding:4px 0}
-.mchip i{display:flex;gap:3px;flex:none}
-.mchip i b{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .2s}
-.mchip.l1{color:var(--ink);border-color:rgb(255 107 0 / .45)}
-.mchip.l1 i b:first-child{background:var(--accent)}
-.mchip.l2{color:var(--ink);border-color:var(--accent);background:rgb(255 107 0 / .14)}
-.mchip.l2 i b{background:var(--accent)}
-.mchip:active{transform:scale(.96)}
-#musInfo{text-align:center;min-height:21px}
-#musInfo b{color:var(--ink)}
-#mgBars{margin-top:12px}
-button.mg-row{width:100%;border:0;background:none;color:inherit;text-align:left;cursor:pointer;border-radius:8px;padding:5px 4px}
-button.mg-row:hover,button.mg-row.sel{background:var(--card2)}
-.mg-row.w1 .mg-track i{background:rgb(255 107 0 / .45)}
-.mg-row.w2 .mg-track i{background:linear-gradient(90deg,rgb(255 107 0 / .6),rgb(255 107 0 / .85))}
-.mg-row{grid-template-columns:130px minmax(0,1fr) 36px}
-/* Pläne: Übung antippen → Muskeln */
-.pex-name{display:grid;text-align:left;background:none;border:0;padding:4px 0;color:var(--ink);cursor:pointer;min-width:0}
-.pex-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pex-name small{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pex-name:hover small,.pex-name.on small{color:var(--accent-ink)}
-.pex li.pmus{display:block;padding:8px 0 12px 12px;border-left-color:var(--accent)}
-
-
-/* Training: Muskel-Figur ein-/ausklappen */
-.mus-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;
-  background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .2s}
-.mus-toggle:hover,.mus-toggle.on{border-color:rgb(255 107 0 / .45)}
-.mt-txt{display:grid;min-width:0}
-.mt-txt b{font-size:14px}
-.mt-txt small{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mt-act{display:flex;align-items:center;gap:6px;flex:none;color:var(--accent-ink);font-size:13px;font-weight:700}
-.mt-act i{font-style:normal;font-size:18px;transition:transform .35s var(--soft)}
-.mus-toggle.on .mt-act i{transform:rotate(90deg)}
-.ex-opts .mus-head .lbl{display:none}
-.ex-opts .mus-head{justify-content:flex-end}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 

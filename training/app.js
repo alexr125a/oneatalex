@@ -58,13 +58,13 @@ function countTo(el,value,fmt){
 }
 // Kurze Meldung unten am Bildschirm
 let toastT;
-function toast(html){
+function toast(html,ms=2800){
   const t=$('toast');
   t.innerHTML=html;t.hidden=false;t.classList.remove('show');
   void t.offsetWidth;            // Trick: Browser „vergisst“ den alten Zustand → Animation startet neu
   t.classList.add('show');
   clearTimeout(toastT);
-  toastT=setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.hidden=true,350)},2800);
+  toastT=setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.hidden=true,350)},ms);
 }
 
 /* ---------- Vorlagen für neue Pläne ---------- */
@@ -84,18 +84,21 @@ const TEMPLATES={
    plans:     [{id, name, days:[{id, name, ex:[Übungs-ids]}]}]
    workouts:  ein Training an einem Datum {id, date, planId, dayId, planName, dayName}
    sets:      ein Satz {id, wid (welches Training), ex (Übungs-id), kg, reps, t (Reihenfolge)}
-   exercises bekommen dazu: muscles {muskel: 1 = leicht | 2 = stark} (siehe muscles.js), note (Notiz), target {sets, lo, hi} (Ziel z. B. 3 × 8–10)
+   exercises bekommen dazu: note (Notiz), target {sets, lo, hi} (Ziel z. B. 3 × 8–10).
+              muscles / group stammen von der früheren Muskel-Figur: werden nicht gezeigt, bleiben aber unverändert in den Daten
    sets:      warm:true = Aufwärmsatz – zählt nicht in Statistik, Volumen und Bestwert
    body:      Körpergewicht [{date, kg}]
-   settings:  {rest: Pausenzeit in Sekunden (0 = aus), warm: Aufwärmsätze tracken ja/nein, showMus: Muskel-Figur im Training offen,
-               wake: Bildschirm im Training anlassen, vib/sound: Vibration/Ton, step: kg pro Tipp auf − / +,
+   settings:  {rest: Pausenzeit in Sekunden (0 = aus), wake: Bildschirm im Training anlassen, vib/sound: Vibration/Ton, step: kg pro Tipp auf − / +,
                bkDays: an Sicherung erinnern nach X Tagen (0 = nie), bkSnooze: Erinnerung „später“ bis Datum}
    marks:     Tage ohne Training, von Hand festgelegt: {"2026-12-10":"rest" oder "skip"}
    since:     ab diesem Tag werden leere Tage automatisch als Ruhetag gezeigt (= erster Start)
-   workouts bekommen start/end (Zeitstempel), wenn das Training über „Training starten“ lief
-   session:   gerade geöffnetes Training {planId, dayId, date, start, swap:{alt:neu}, rest:{end,dur}} oder null */
+   workouts bekommen start/end (Zeitstempel), wenn die Trainingsuhr lief, dazu extra und swap (siehe session), falls an dem Tag vom Plan abgewichen wurde
+   session:   gerade geöffnetes Training oder null: {planId, dayId, date, start, rest:{end,dur}, cur (Übung auf dem Bildschirm),
+              swap:{alt:neu} (nur heute getauscht), extra:[{id, nach}] (nur heute dabei, hinter welcher Übung),
+              draft:{übung:{kg,reps,warm}} (geänderte Zahlen, noch nicht eingetragen)}
+   past:      vergangenes Training, das gerade nachgetragen oder bearbeitet wird – gleicher Aufbau, aber ohne Uhr und Pause */
 let state=blank();
-function blank(){return {exercises:[],plans:[],activePlan:null,workouts:[],sets:[],marks:{},since:today(),body:[],settings:{rest:90,warm:false,showMus:false,wake:true,vib:true,sound:true,step:2.5,bkDays:14,bkSnooze:''},session:null}}
+function blank(){return {exercises:[],plans:[],activePlan:null,workouts:[],sets:[],marks:{},since:today(),body:[],settings:{rest:90,wake:true,vib:true,sound:true,step:2.5,bkDays:14,bkSnooze:''},session:null,past:null}}
 const work=s=>!s.warm;   // Arbeitssatz = kein Aufwärmsatz
 
 
@@ -105,39 +108,11 @@ function exId(name){
   if(!name)return null;
   let e=state.exercises.find(x=>x.name.toLowerCase()===name.toLowerCase());
   // neue Übung: erster Buchstabe groß („dips“ → „Dips“)
-  if(!e){const n=name[0].toUpperCase()+name.slice(1);e={id:uid(),name:n,muscles:guessMuscles(n)};state.exercises.push(e)}
+  if(!e){const n=name[0].toUpperCase()+name.slice(1);e={id:uid(),name:n};state.exercises.push(e)}
   return e.id;
 }
 const exById=id=>state.exercises.find(e=>e.id===id);
 const isKnownEx=name=>state.exercises.some(e=>e.name.toLowerCase()===String(name).trim().toLowerCase());
-// Kurzbeschreibung „Brust, Trizeps“ – starke Muskeln zuerst
-const musSummary=m=>Object.entries(m||{}).sort((a,b)=>b[1]-a[1]).map(([k])=>MUSCLES[k]).join(', ');
-
-/* ---------- Muskel-Editor: Figur antippen → leicht → stark → aus ---------- */
-// Alle Muskeln als Knöpfe (am Handy leichter zu treffen als die Figur): Punkte zeigen die Stufe
-const musChips=m=>Object.keys(MUSCLES).map(k=>{const v=m[k]||0;
-  return `<button type="button" class="mchip l${v}" data-mu="${k}" aria-label="${MUSCLES[k]}: ${['aus','leicht','stark'][v]}"><span>${MUSCLES[k]}</span><i aria-hidden="true"><b></b><b></b></i></button>`}).join('');
-function musEditor(id){
-  const m=exById(id)?.muscles||{};
-  return `<div class="mus-ed" data-mus-ed="${id}">
-    <div class="mus-head"><span class="lbl">Trainierte Muskeln<span class="beta">Beta</span></span><span class="mus-key"><i class="k1"></i>leicht <i class="k2"></i>stark</span></div>
-    ${figureSVG(k=>'l'+(m[k]||0),{small:true,label:'Muskeln von '+exName(id)})}
-    <p class="hint tap-hint">Auf der Figur oder unten antippen: 1× leicht · 2× stark · 3× aus</p>
-    <div class="mus-chips">${musChips(m)}</div></div>`;
-}
-document.addEventListener('click',e=>{
-  const t=e.target.closest('.mus-ed [data-mu]');if(!t)return;
-  const box=t.closest('.mus-ed'), ex=exById(box.dataset.musEd);if(!ex)return;
-  const k=t.dataset.mu, m=ex.muscles=ex.muscles||{}, lv=(m[k]||0)+1;
-  if(lv>2)delete m[k];else m[k]=lv;
-  // nur diese Figur neu einfärben, nicht alles neu zeichnen
-  const els=box.querySelectorAll(`.mu[data-mu="${k}"]`);
-  els.forEach(el=>el.setAttribute('class','mu l'+(m[k]||0)));
-  musFlash(els);
-  box.querySelector('.mus-chips').innerHTML=musChips(m);
-  document.querySelectorAll(`[data-mus-sum="${ex.id}"]`).forEach(el=>el.textContent=musSummary(m)||'Muskeln eintragen');
-  buzz();save();
-});
 const exName=id=>exById(id)?.name??'Unbekannte Übung';
 function addPlan(tpl,name){
   const t=TEMPLATES[tpl];
@@ -188,11 +163,16 @@ const STATUS_TAG={rest:'Rest',auto:'Rest',skip:'Skip'};
 // Rückgängig: vor jeder Lösch-Aktion wird der Stand gemerkt
 let undoState=null;
 function snapshot(){undoState=JSON.stringify(state);$('undo').hidden=false;pop($('undo'))}
+// Nach einem neuen Satz gibt es kein Zurück mehr – sonst würde „Rückgängig“ diesen Satz mit wegnehmen
+function dropUndo(){undoState=null;$('undo').hidden=true;if($('toast').querySelector('[data-undo]'))$('toast').hidden=true}
 $('undo').addEventListener('click',()=>{
   if(!undoState)return;
   state=JSON.parse(undoState);undoState=null;$('undo').hidden=true;
   renderAll();save();
+  if(current==='einheit')geheZu(S().cur,false);   // die Übung von vorhin wieder zeigen
 });
+// „Rückgängig“ in einer kurzen Meldung (im Trainingsmodus ist die Kopfzeile ausgeblendet)
+$('toast').addEventListener('click',e=>{if(e.target.closest('[data-undo]')){$('toast').hidden=true;$('undo').click()}});
 
 /* ---------- Training: Woche, Plan und Tag wählen ---------- */
 function renderWeek(){
@@ -243,48 +223,73 @@ function renderHome(){
     return `<button class="list-row" type="button" data-cal="${w.date}"><b>${esc(w.dayName)}</b><span>${dayShort(w.date)} · ${plural(new Set(sets.map(s=>s.ex)).size,'Übung','Übungen')} · ${plural(sets.length,'Satz','Sätze')}</span><i aria-hidden="true">›</i></button>`;
   }).join(''):'<p class="hint pad">Hier erscheinen deine Trainings, sobald du den ersten Satz einträgst.</p>';
 }
+$('live').addEventListener('click',()=>{state.past=null;save()});
 $('planSel').addEventListener('change',()=>{state.activePlan=$('planSel').value;renderHome();rise($('dayTiles').children);save()});
 
 // kleines Bild für leere Zustände: die Hantel aus dem Symbol
 const EMPTY_ICO=`<div class="empty-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="10.8" width="10" height="2.4" rx=".8"/><rect x="4.4" y="6.5" width="3" height="11" rx="1.2"/><rect x="16.6" y="6.5" width="3" height="11" rx="1.2"/><rect x="2" y="9" width="2.4" height="6" rx="1"/><rect x="19.6" y="9" width="2.4" height="6" rx="1"/></svg></div>`;
 
-/* ---------- Einheit: die Übungen des Tages tracken ---------- */
-const curWorkout=()=>{const s=state.session;return s&&state.workouts.find(w=>w.date===s.date&&w.dayId===s.dayId&&w.planId===s.planId)};
-let freshSet=null;   // id des gerade gespeicherten Satzes → der wird animiert
-let editSet=null;    // id des Satzes, der gerade geändert wird
-let openOpts=null;   // Übung, deren „⋯“-Bereich offen ist
-// Übung für heute getauscht? → liefert die ursprüngliche Übung aus dem Plan
-const swapOf=id=>{const sw=state.session?.swap||{};return Object.keys(sw).find(k=>sw[k]===id)};
-
-function renderSession(){
-  const s=state.session, f=s&&findDay(s.planId,s.dayId);
-  if(!f||!f.d)return;
-  $('sTitle').textContent=f.d.name;
-  $('sPlan').textContent=f.p.name+' · '+(s.date===today()?'heute':dayLong(s.date));
-  $('sDate').value=s.date;
-  $('restSel').value=String(state.settings.rest);
-  $('warmTg').checked=state.settings.warm;
-  const w=curWorkout(), done=w?setsOfW(w.id):[];
-  // Übungen des Tages (heute getauschte ersetzt) + Übungen, die in diesem Training schon Sätze haben
-  const plan=f.d.ex.map(id=>s.swap?.[id]||id);
-  const ids=[...new Set([...plan,...done.map(x=>x.ex)])];
-  const all=datedSets();
-  // Fortschrittsbalken: wie viele Übungen haben schon mindestens einen Satz?
-  const started=ids.filter(id=>done.some(x=>x.ex===id)).length;
-  $('sBar').style.width=(ids.length?started/ids.length*100:0)+'%';
-  $('sProg').textContent=`${started}/${ids.length} Übungen · ${plural(done.filter(work).length,'Satz','Sätze')}`;
-  $('sList').innerHTML=ids.length?ids.map(id=>exCard(id,done.filter(x=>x.ex===id),all.filter(x=>x.ex===id&&x.date<s.date))).join('')
-    :`<div class="card empty">${EMPTY_ICO}<b>Noch keine Übungen</b><p>Füg unten die erste Übung zu „${esc(f.d.name)}“ hinzu.</p></div>`;
-  updateClock();
-  if(freshSet){
-    const chip=document.querySelector(`.set[data-set="${freshSet}"]`);
-    pop(chip);
-    // die ganze Karte leuchtet kurz orange auf
-    if(chip&&moving())chip.closest('.ex-card').animate([{boxShadow:'0 0 0 2px rgb(255 107 0 / .7)'},{boxShadow:'0 0 0 2px rgb(255 107 0 / 0)'}],{duration:900,easing:'ease-out'});
-    freshSet=null;
-  }
+/* ---------- Trainingsmodus: eine Übung pro Bildschirm ----------
+   Jede Übung ist eine Seite in einem waagerechten Scroll-Kasten (#tmPages), die letzte Seite ist der Abschluss.
+   Wischen, Pfeile, Pfeiltasten und das Raster führen alle über geheZu(). */
+const ENDE='ende';   // Kennung der letzten Seite (Übungs-ids sind immer länger)
+// Welche Einheit ist gerade offen? Ein nachgetragenes Training (past) liegt getrennt, das laufende bleibt dabei unberührt
+const S=()=>state.past||state.session;
+const isPast=()=>!!state.past;
+const curWorkout=()=>{const s=S();return s&&state.workouts.find(w=>w.date===s.date&&w.dayId===s.dayId&&w.planId===s.planId)};
+// Einheit öffnen – gibt es an dem Tag schon ein Training, kommen „nur heute“-Übungen und Tausch von dort mit
+function newSession(planId,dayId,date){
+  const w=state.workouts.find(x=>x.date===date&&x.dayId===dayId&&x.planId===planId);
+  return {planId,dayId,date,swap:{...w?.swap},extra:(w?.extra||[]).map(x=>({...x}))};
 }
+let editSet=null;          // id des Satzes, der gerade geändert wird
+let freshSet=null;         // id des gerade gespeicherten Satzes → der wird animiert
+let moreFor=null;          // Übung ist fertig, aber „Noch ein Satz“ wurde angetippt
+let tapLock=0;             // bis dahin zählt ein zweites Tippen nicht (sonst trägt ein Doppeltipp zwei Sätze ein)
+// Übung für heute getauscht? → liefert die ursprüngliche Übung aus dem Plan
+const swapOf=id=>{const sw=S()?.swap||{};return Object.keys(sw).find(k=>sw[k]===id)};
+const isExtra=id=>(S()?.extra||[]).some(x=>x.id===id);
 
+/* Übungen von heute in ihrer Reihenfolge: Plan (getauschte ersetzt), dazu die nur heute eingebauten
+   an ihrem Platz (nach = hinter welcher Übung) und alles, was in diesem Training schon Sätze hat */
+function todayList(){
+  const s=S(), f=s&&findDay(s.planId,s.dayId), ids=[];if(!f?.d)return ids;
+  const w=curWorkout(), done=w?setsOfW(w.id):[], sw=s.swap||{};
+  const put=(id,i=ids.length)=>{if(!ids.includes(id))ids.splice(i,0,id)};
+  f.d.ex.forEach(id=>{if(!sw[id]||done.some(x=>x.ex===id))put(id);if(sw[id])put(sw[id])});
+  (s.extra||[]).forEach(x=>{let i=ids.indexOf(sw[x.nach]);if(i<0)i=ids.indexOf(x.nach);put(x.id,i<0?undefined:i+1)});
+  done.forEach(x=>put(x.ex));
+  return ids;
+}
+// Letztes Training mit dieser Übung vor dem Datum der Einheit: {date, sets} – Aufwärmsätze getrennt
+let lastMem=new Map();   // schon gesuchte Übungen, wird bei jedem Neuzeichnen geleert (sonst ruckelt es bei vielen Trainings)
+function lastTime(id,warm=false){
+  const mem=lastMem.get(id+warm);if(mem)return mem;
+  const day=S().date, dates=new Map(state.workouts.filter(w=>w.date<day).map(w=>[w.id,w.date]));
+  const all=state.sets.filter(x=>x.ex===id&&!!x.warm===warm&&dates.has(x.wid));
+  const date=all.map(x=>dates.get(x.wid)).sort().pop();
+  const res={date,sets:all.filter(x=>dates.get(x.wid)===date).sort((a,b)=>a.t-b.t)};
+  lastMem.set(id+warm,res);
+  return res;
+}
+const todaySets=id=>{const w=curWorkout();return w?setsOfW(w.id).filter(x=>x.ex===id):[]};
+
+/* Vorschlag für den nächsten Satz: Satz n wie Satz n vom letzten Mal.
+   Heute beim vorigen Satz ein anderes Gewicht genommen als damals? Dann bleibt das heutige stehen. */
+function suggest(id,warm){
+  const old=lastTime(id,warm).sets, now=todaySets(id).filter(x=>!!x.warm===warm), n=now.length, prev=now[n-1];
+  const same=old[n]||old[old.length-1], before=old[n-1]||old[old.length-1];
+  if(same)return {kg:prev&&prev.kg!==before.kg?prev.kg:same.kg,reps:same.reps};
+  if(prev)return {kg:prev.kg,reps:prev.reps};
+  if(warm)return suggest(id,false);
+  return {kg:'',reps:exById(id)?.target?.lo??''};   // ganz neu: Gewicht leer, Wiederholungen aus dem Ziel
+}
+// Stand einer Übung: n Arbeitssätze, goal = geplante Anzahl (Ziel oder letztes Mal), st = open / part / done
+function progress(id){
+  const sets=todaySets(id), n=sets.filter(work).length, goal=exById(id)?.target?.sets||lastTime(id).sets.length||0;
+  const st=!sets.length?'open':n&&(goal?n>=goal:id!==S().cur)?'done':'part';
+  return {n,goal,st};
+}
 // Steigerung: Hast du letztes Mal beim schwersten Gewicht alle Ziel-Sätze mit der oberen Wiederholungszahl geschafft? → +2,5 kg
 function nextUp(e,last){
   const t=e?.target;if(!t||!last.length)return null;
@@ -292,150 +297,286 @@ function nextUp(e,last){
   return atTop.length>=t.sets&&atTop.every(x=>x.reps>=t.hi)?top+2.5:null;
 }
 const range=t=>t.lo===t.hi?t.lo:`${t.lo}–${t.hi}`;
+const deNum=v=>String(v).replace('.',',');
+// Sätze kurz: „50 kg × 8, 8 · 45 kg × 7“
+function setsShort(sets){
+  const g=[];
+  sets.forEach(x=>{const l=g[g.length-1];if(l&&l.kg===x.kg)l.r.push(x.reps);else g.push({kg:x.kg,r:[x.reps]})});
+  return g.map(x=>(x.kg?kgFmt.format(x.kg)+' kg × ':'')+x.r.join(', ')+(x.kg?'':' Wdh.')).join(' · ');
+}
 
-// Eine Karte pro Übung: Notiz, letztes Mal, Ziel, heutige Sätze, Eingabe für den nächsten Satz
-function exCard(id,sets,before){
-  const e=exById(id), orig=swapOf(id), t=e?.target;
-  const lastDate=before.map(x=>x.date).sort().pop();
-  const last=lastDate?before.filter(x=>x.date===lastDate).sort((a,b)=>a.t-b.t):[];
-  const workDone=sets.filter(work), up=nextUp(e,last);
-  const editing=sets.find(x=>x.id===editSet);
-  // Vorschlag für den nächsten Satz: wie der letzte Satz heute – sonst Steigerung oder der erste vom letzten Mal
-  const hint=editing||sets[sets.length-1]||(up!=null?{kg:up,reps:t.lo}:last[0]);
-  const warmOn=editing?editing.warm:!!sets[sets.length-1]?.warm;
-  let n=0;   // Nummer zählt nur Arbeitssätze, Aufwärmsätze heißen „A“
-  return `<div class="card ex-card${sets.length?' started':''}">
-    <div class="ex-top"><h3>${sets.length?'<span class="check" aria-hidden="true">✓</span>':''}${esc(exName(id))}</h3>
-      <div class="ex-acts"><a class="link" href="#fortschritt" data-prog="${id}">Verlauf ›</a>
-      <button class="icon-btn more-btn${openOpts===id?' on':''}" type="button" data-opts="${id}" aria-expanded="${openOpts===id}" aria-label="Einstellungen zu ${esc(exName(id))}">⋯</button></div></div>
-    ${orig?`<p class="swap-note">↔ Heute statt <b>${esc(exName(orig))}</b> · <button type="button" class="txt-btn" data-unswap="${orig}">zurücktauschen</button></p>`:''}
-    ${e?.note?`<p class="note">📝 ${esc(e.note)}</p>`:''}
-    <p class="last">${last.length?`Letztes Mal (${ago(lastDate)}): <span class="num">${last.map(setTxt).join(' · ')}</span>`:'Zum ersten Mal – viel Erfolg!'}</p>
-    ${t?`<p class="goal"><span class="pill">Ziel ${t.sets} × ${range(t)}</span>${up!=null&&!workDone.length?`<span class="up">💪 Ziel geschafft – heute ${kg(up)}!</span>`:''}</p>`:''}
-    ${sets.length?`<ol class="sets">${sets.map(x=>`<li class="set num${x.warm?' warm':''}${x.id===editSet?' editing':''}" data-set="${x.id}" title="Antippen zum Ändern"><i>${x.warm?'A':++n}</i>${setTxt(x)}<button type="button" data-del="${x.id}" aria-label="Satz löschen">×</button></li>`).join('')}</ol>`:''}
-    ${!sets.length&&last.length?`<button type="button" class="btn ghost copy" data-copy="${id}">↺ Sätze vom letzten Mal übernehmen</button>`:''}
-    <form class="set-form" data-ex="${id}"${editing?` data-edit-set="${editing.id}"`:''} autocomplete="off">
-      <div class="stp"><button type="button" data-stp="kg|-1" aria-label="Gewicht weniger">−</button>
-        <input name="kg" inputmode="decimal" placeholder="kg" aria-label="Gewicht in kg" value="${hint?String(hint.kg).replace('.',','):''}">
-        <button type="button" data-stp="kg|1" aria-label="Gewicht mehr">+</button></div>
-      <span class="x">×</span>
-      <div class="stp"><button type="button" data-stp="reps|-1" aria-label="Eine Wiederholung weniger">−</button>
-        <input name="reps" inputmode="numeric" placeholder="Wdh." aria-label="Wiederholungen" value="${hint?hint.reps:''}">
-        <button type="button" data-stp="reps|1" aria-label="Eine Wiederholung mehr">+</button></div>
-      <div class="sf-row">${state.settings.warm?`<label class="warm-tg" title="Aufwärmsatz"><input type="checkbox" name="warm"${warmOn?' checked':''}><span>A</span></label>`:''}
-        <button class="btn">${editing?'✓ Ändern':'＋ Satz'}</button></div>
-    </form>
-    ${openOpts===id?exOpts(id,e):''}
+/* ---------- Zeichnen ---------- */
+function renderSession(){
+  const s=S(), f=s&&findDay(s.planId,s.dayId);
+  if(!f?.d||current!=='einheit')return;
+  lastMem=new Map();
+  // gestern geöffnet, aber nie begonnen → gilt für heute
+  if(!isPast()&&!s.start&&s.date!==today()&&!curWorkout())s.date=today();
+  const ids=todayList(), box=$('tmPages');
+  if(!(ids.includes(s.cur)||s.cur===ENDE&&ids.length))s.cur=!isPast()&&ids.find(id=>!todaySets(id).length)||ids[0]||ENDE;
+  // Seiten nur neu anlegen, wenn sich die Übungen geändert haben – sonst bliebe der Scroll-Platz nicht stehen
+  const sig=ids.join('|'), fresh=box.dataset.sig!==sig;
+  if(fresh){box.innerHTML=[...ids,ENDE].map(id=>`<section class="tm-page" data-p="${esc(id)}"></section>`).join('');box.dataset.sig=sig}
+  [...box.children].forEach((p,i)=>{
+    const html=i<ids.length?pageHtml(ids[i],i,ids.length):endHtml(f,ids);
+    if(p._html===html)return;
+    const had=p.contains(document.activeElement);
+    p.innerHTML=p._html=html;
+    const row=p.querySelector('.tm-sets');row.scrollLeft=row.scrollWidth;   // viele Sätze: die neuesten zeigen
+    if(had)p.querySelector('.tm-ok')?.focus({preventScroll:true});   // Tastatur: Fokus nicht verlieren
+  });
+  renderNav();updateClock();
+  if(fresh)geheZu(s.cur,false);
+  if(freshSet){pop([...box.querySelectorAll('[data-set]')].find(b=>b.dataset.set===freshSet));freshSet=null}
+}
+// Eine Übung: Name, Satz, zwei große Zahlen, ein Knopf, Sätze von heute, unten „Letztes Mal“
+function pageHtml(id,i,count){
+  const e=exById(id), t=e?.target, name=exName(id), sets=todaySets(id), last=lastTime(id), {n,goal}=progress(id);
+  const ed=sets.find(x=>x.id===editSet), draft=S().draft?.[id]||{}, warm=ed?!!ed.warm:!!draft.warm;
+  const done=!ed&&!warm&&goal&&n>=goal&&moreFor!==id;
+  const v=ed||{...suggest(id,warm),...draft}, up=n?null:nextUp(e,last.sets), orig=swapOf(id);
+  const next=done&&nextOpen(id);
+  return `<form class="tm-form" data-ex="${esc(id)}"${ed?` data-edit-set="${esc(ed.id)}"`:''} autocomplete="off" novalidate>
+    <div class="tm-name"><small>Übung ${i+1} von ${count}${orig?` · statt ${esc(exName(orig))}`:isExtra(id)?' · nur heute':''}</small>
+      <h2${name.length>30?' class="long"':''}>${esc(name)}</h2></div>
+    <p class="tm-satz">${ed?`${warm?'Aufwärmsatz':'Satz '+(sets.filter(work).indexOf(ed)+1)} ändern`
+      :warm?'<button type="button" data-warm-off aria-label="Doch kein Aufwärmsatz">Aufwärmsatz <span aria-hidden="true">✕</span></button>'
+      :done?`${n} von ${goal} Sätzen`:`Satz ${n+1}${n<goal?' von '+goal:''}`}</p>
+    ${done?`<div class="tm-stage tm-fertig"><span aria-hidden="true">✓</span><button type="button" class="txt-btn" data-more="${esc(id)}">Noch ein Satz</button></div>
+    <button type="button" class="btn tm-ok" data-goto="${esc(next)}"><span>${next===ENDE?'Zum Abschluss':'Weiter'}</span>${next===ENDE?'':`<small>${esc(exName(next))}</small>`}</button>`
+    :`<div class="tm-stage">${numHtml('kg','kg','Gewicht',v.kg)}${numHtml('reps','Wdh.','Wiederholungen',v.reps)}</div>
+    <button class="btn tm-ok"><span>${ed?'Übernehmen':isPast()?'Satz eintragen':'Satz geschafft'}</span></button>`}
+    ${ed?`<div class="tm-sets"><button type="button" class="btn ghost danger" data-del="${esc(ed.id)}">Satz löschen</button><button type="button" class="btn ghost" data-set="${esc(ed.id)}">Abbrechen</button></div>`
+    :`<div class="tm-sets" role="group" aria-label="Sätze heute">${sets.map(x=>`<button type="button" class="tm-set num${x.warm?' warm':''}" data-set="${esc(x.id)}" aria-label="${x.warm?'Aufwärmsatz ':''}${setTxt(x)}, ändern">${x.kg?`<b>${kgFmt.format(x.kg)}</b><span>× ${x.reps}</span>`:`<b>${x.reps}</b><span>Wdh.</span>`}</button>`).join('')}</div>`}
+    <div class="tm-info"><div><small>${last.date?'Letztes Mal · '+ago(last.date):'Zum ersten Mal'}</small>${last.date?`<span class="num">${setsShort(last.sets)}</span>`:'<span>Viel Erfolg!</span>'}</div>
+      ${up!=null?`<button type="button" data-up="${up}"><small>Ziel geschafft</small><b class="num">${kg(up)}?</b></button>`
+      :t?`<div class="tm-goal"><small>Ziel</small><span class="num">${t.sets} × ${range(t)}</span></div>`:''}</div>
+  </form>`;
+}
+// Große Zahl mit − / + darunter. --z = wie viele Zeichen breit, daraus rechnet das CSS die Schriftgröße
+const numWidth=v=>Math.max(2,String(v).replace(/[.,]/,'').length+(/[.,]/.test(v)?.45:0));
+const numHtml=(name,unit,label,v)=>`<div class="tm-num" style="--z:${numWidth(v)}">
+  <label><input class="num" name="${name}" inputmode="${name==='kg'?'decimal':'numeric'}" maxlength="6" placeholder="–" aria-label="${label}" value="${esc(deNum(v))}"><small aria-hidden="true">${unit}</small></label>
+  <div><button type="button" data-stp="${name}|-1" aria-label="${label} weniger">−</button><button type="button" data-stp="${name}|1" aria-label="${label} mehr">+</button></div></div>`;
+// Letzte Seite: Was ist noch offen? Training beenden
+function endHtml(f,ids){
+  const w=curWorkout(), n=w?setsOfW(w.id).filter(work).length:0, open=ids.filter(id=>!todaySets(id).length), show=open.length>4?open.slice(0,3):open;
+  return `<div class="tm-form">
+    <div class="tm-name"><small>${esc(f.d.name)}</small><h2>${!ids.length?'Noch keine Übungen':open.length?'Noch offen':'Alles geschafft'}</h2></div>
+    <p class="tm-satz">${ids.length-open.length} von ${plural(ids.length,'Übung','Übungen')} · ${plural(n,'Satz','Sätze')}</p>
+    <div class="tm-stage ${open.length?'tm-open':'tm-fertig'}">${open.length?show.map(id=>`<button type="button" data-goto="${esc(id)}"><span>${esc(exName(id))}</span></button>`).join('')
+      +(open.length>4?`<button type="button" data-grid>+ ${open.length-3} weitere</button>`:''):ids.length?'<span aria-hidden="true">✓</span>':''}</div>
+    <button type="button" class="btn tm-ok" data-finish><span>${finishTxt()}</span></button>
+    <div class="tm-sets"><button type="button" class="btn ghost" data-add>＋ Übung</button></div>
+    <div class="tm-info"></div>
   </div>`;
 }
-
-/* Muskeln im Training: zusammengeklappt nur eine Zeile („Brust, Trizeps“), aufgeklappt die Figur.
-   Ob sie offen ist, merkt sich die App (settings.showMus). Neue Übungen zeigen sie immer. */
-let musForce=null;   // Übung, bei der die Figur gerade erzwungen offen ist (neu angelegt)
-function musToggle(id,e){
-  const on=state.settings.showMus||musForce===id;
-  return `<button type="button" class="mus-toggle${on?' on':''}" data-mustg="${id}" aria-expanded="${on}">
-      <span class="mt-txt"><b>Trainierte Muskeln<span class="beta">Beta</span></b><small data-mus-sum="${id}">${esc(musSummary(e?.muscles))||'Muskeln eintragen'}</small></span>
-      <span class="mt-act">${on?'Figur ausblenden':'Figur zeigen'}<i aria-hidden="true">›</i></span></button>
-    ${on?musEditor(id):''}`;
+const finishTxt=()=>isPast()?'Fertig':'Training beenden';
+// Nächste Übung ohne fertige Sätze: erst dahinter suchen, dann von vorne (so kommt eine übersprungene wieder dran)
+function nextOpen(id){
+  const ids=todayList(), i=ids.indexOf(id);
+  return [...ids.slice(i+1),...ids.slice(0,i)].find(x=>progress(x).st!=='done')||ENDE;
 }
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-mustg]');if(!b)return;
-  const id=b.dataset.mustg, on=state.settings.showMus||musForce===id;
-  state.settings.showMus=!on;musForce=null;save();renderSession();
-  if(!on)figIntro(document.querySelector('.ex-opts'));
+// Punkte und Pfeile unten; Seiten, die nicht zu sehen sind, kann man auch nicht antippen
+function renderNav(){
+  const s=S(), box=$('tmPages'), i=[...box.children].findIndex(p=>p.dataset.p===s.cur), end=box.children.length-1;
+  $('tmDots').innerHTML=[...box.children].map((p,j)=>`<i class="${j===end?'end':progress(p.dataset.p).st}${j===i?' on':''}"></i>`).join('');
+  [...box.children].forEach((p,j)=>p.inert=j!==i);
+  $('tmPrev').disabled=i<=0;$('tmNext').disabled=i>=end;
+  $('tmMore').style.visibility=s.cur===ENDE?'hidden':'';
+  $('tmMore').setAttribute('aria-label','Mehr zu '+(s.cur===ENDE?'':exName(s.cur)));
+}
+
+/* ---------- Von Übung zu Übung ---------- */
+let glide=false, glideT, pageW=0, scrollF=0;   // glide = Seite gleitet gerade von selbst zum Ziel
+const boxW=()=>$('tmPages').getBoundingClientRect().width;   // sichtbare Breite, am Computer samt Vergrößerung
+const pageLeft=i=>{const b=$('tmPages');return i*b.scrollWidth/b.children.length};
+function geheZu(id,smooth=true){
+  const box=$('tmPages'), i=[...box.children].findIndex(p=>p.dataset.p===id);if(i<0)return;
+  const far=Math.abs(pageLeft(i)-box.scrollLeft)>box.clientWidth*1.5;   // weiter Sprung: nicht durch alle Übungen gleiten
+  smooth=smooth&&moving();pageW=boxW();
+  setPage(id);
+  clearTimeout(glideT);glide=smooth&&!far;
+  if(glide)glideT=setTimeout(()=>{glide=false;readPage()},900);
+  box.scrollTo({left:pageLeft(i),behavior:glide?'smooth':'instant'});
+  if(smooth&&far)box.children[i].animate([{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],{duration:380,easing:SOFT});
+}
+function setPage(id){
+  const s=S();if(!s||s.cur===id)return;
+  s.cur=id;
+  if(editSet||moreFor){editSet=moreFor=null;renderSession()}else renderNav();
+  $('tmSay').textContent=id===ENDE?'Abschluss':exName(id);
+  save();
+}
+// Nach dem Wischen: Welche Seite liegt jetzt in der Mitte?
+function readPage(){
+  scrollF=0;
+  const box=$('tmPages');if(current!=='einheit'||glide||boxW()!==pageW||!box.children.length)return;
+  const p=box.children[Math.round(box.scrollLeft/(box.scrollWidth/box.children.length))];
+  if(p)setPage(p.dataset.p);
+}
+$('tmPages').addEventListener('scroll',()=>{if(!scrollF)scrollF=requestAnimationFrame(readPage)},{passive:true});
+$('tmPages').addEventListener('pointerdown',()=>{glide=false},{passive:true});
+// Fenster gedreht oder größer gezogen → auf derselben Übung bleiben
+const keepPage=()=>{if(current==='einheit'&&S()&&boxW()!==pageW)geheZu(S().cur,false)};
+new ResizeObserver(keepPage).observe($('tmPages'));window.addEventListener('resize',keepPage);
+function step(dir){
+  const box=$('tmPages'), i=[...box.children].findIndex(p=>p.dataset.p===S().cur), p=box.children[i+dir];
+  if(p)geheZu(p.dataset.p);
+}
+$('tmPrev').addEventListener('click',()=>step(-1));
+$('tmNext').addEventListener('click',()=>step(1));
+document.addEventListener('keydown',e=>{
+  if(current!=='einheit'||!/^Arrow(Left|Right)$/.test(e.key)||document.querySelector('dialog[open]')||e.target.matches?.('input,select,textarea'))return;
+  e.preventDefault();step(e.key==='ArrowRight'?1:-1);
 });
 
-// „⋯“-Bereich einer Übung: Muskeln, Ziel, Notiz, heute tauschen
-function exOpts(id,e){
-  const t=e?.target||{};
-  return `<div class="ex-opts" data-for="${id}">
-    ${musToggle(id,e)}
-    <div class="opt-row">
-      <div class="goal-in"><span class="lbl">Ziel (Sätze × Wdh. von–bis)</span>
-        <div><input data-goal="sets" inputmode="numeric" placeholder="3" value="${t.sets??''}" aria-label="Ziel: Anzahl Sätze"><span>×</span>
-        <input data-goal="lo" inputmode="numeric" placeholder="8" value="${t.lo??''}" aria-label="Ziel: Wiederholungen von"><span>–</span>
-        <input data-goal="hi" inputmode="numeric" placeholder="10" value="${t.hi??''}" aria-label="Ziel: Wiederholungen bis"></div></div>
-    </div>
-    <label>Notiz zur Übung<textarea data-note="${id}" maxlength="200" rows="2" placeholder="z. B. Sitz auf Stufe 4, Griff eng">${esc(e?.note||'')}</textarea></label>
-    <form class="swap-form" data-swap="${id}" autocomplete="off">
-      <label>Nur heute ersetzen durch<input name="ex" list="exNames" maxlength="60" placeholder="z. B. Hackenschmidt"></label>
-      <button class="btn ghost">Tauschen</button>
-    </form>
-  </div>`;
-}
-
+/* ---------- Sätze eintragen ---------- */
 // Neuen Satz anlegen (legt das Training an, falls es noch keins gibt)
 function addSet(ex,kgv,reps,warm,t=Date.now()){
-  const s=state.session, f=findDay(s.planId,s.dayId);
-  if(!s.start&&s.date===today())startTraining(true);   // erster Satz heute startet die Uhr automatisch
+  const s=S(), f=findDay(s.planId,s.dayId);
+  if(!isPast()&&!s.start&&s.date===today())startTraining();   // erster Satz heute startet die Uhr automatisch
   let w=curWorkout();
   if(!w){w={id:uid(),date:s.date,planId:f.p.id,dayId:f.d.id,planName:f.p.name,dayName:f.d.name};state.workouts.push(w)}
   if(s.start&&!w.start)w.start=s.start;
+  // Nachgetragen: direkt hinter den letzten Satz, sonst würde die Dauer des alten Trainings bis heute reichen
+  if(isPast()){const l=setsOfW(w.id).pop();if(l)t=l.t+1000}
   const set={id:uid(),wid:w.id,ex,kg:kgv,reps,t};
   if(warm)set.warm=true;
   state.sets.push(set);
   delete state.marks[s.date];   // an diesem Tag wurde trainiert → kein Ruhetag mehr
+  keepToday();dropUndo();
   return set;
 }
-
-// Satz speichern oder ändern (ein Empfänger für alle Übungs-Karten)
-document.addEventListener('submit',e=>{
-  const form=e.target.closest('.set-form');if(!form)return;
+// „Nur heute“-Übungen und Tausch auch beim Training merken, damit sie beim späteren Bearbeiten wieder da sind
+function keepToday(){
+  const s=S(), w=curWorkout();if(!w)return;
+  if(s.extra?.length)w.extra=s.extra.map(x=>({...x}));else delete w.extra;
+  if(Object.keys(s.swap||{}).length)w.swap={...s.swap};else delete w.swap;
+}
+// Getippte Zahlen merken, bis der Satz eingetragen ist (überlebt Wischen und Neuladen)
+function setDraft(id,o){const s=S();s.draft={...s.draft,[id]:{...s.draft?.[id],...o}}}
+function clearDraft(id){if(S().draft)delete S().draft[id]}
+function keepInput(inp){
+  const form=inp.form;inp.closest('.tm-num').style.setProperty('--z',numWidth(inp.value));
+  if(form.dataset.editSet)return;
+  const v=inp.value.trim().replace(',','.'), ex=form.dataset.ex;
+  if(v)setDraft(ex,{[inp.name]:v});else if(S().draft?.[ex])delete S().draft[ex][inp.name];   // leer → wieder der Vorschlag
+  form.parentElement._html=null;save();   // Seite weicht jetzt vom Gezeichneten ab → beim nächsten Mal sicher neu zeichnen
+}
+$('tmPages').addEventListener('submit',e=>{
   e.preventDefault();
-  const s=state.session, f=s&&findDay(s.planId,s.dayId);if(!f||!f.d)return;
-  const w8=num(form.kg.value), reps=parseInt(form.reps.value,10), warm=!!form.warm?.checked;
-  if(isNaN(w8)){shake(form.kg);return}
-  if(!(reps>=1&&reps<=200)){shake(form.reps);return}
+  const form=e.target, ex=form.dataset.ex;if(!ex||Date.now()<tapLock||!form.elements.kg)return;
+  const w8=num(form.elements.kg.value), reps=parseInt(form.elements.reps.value,10);
+  if(isNaN(w8)||w8>2000){shake(form.elements.kg);return}
+  if(!(reps>=1&&reps<=200)){shake(form.elements.reps);return}
+  tapLock=Date.now()+600;
   if(form.dataset.editSet){   // bestehenden Satz ändern
     const x=state.sets.find(y=>y.id===form.dataset.editSet);
-    if(x){x.kg=w8;x.reps=reps;if(warm)x.warm=true;else delete x.warm;freshSet=x.id}
+    if(x){x.kg=w8;x.reps=reps;freshSet=x.id;dropUndo()}
     editSet=null;renderAll();save();return;
   }
+  const warm=!!S().draft?.[ex]?.warm;
   // Neuer Bestwert? (nur Arbeitssätze, und nur wenn es schon frühere gab)
-  const prev=state.sets.filter(x=>x.ex===form.dataset.ex&&work(x));
+  const prev=state.sets.filter(x=>x.ex===ex&&work(x));
   const best=prev.length?Math.max(...prev.map(x=>x.kg)):null;
   const bodyOnly=prev.length&&best===0&&w8===0, bestReps=bodyOnly?Math.max(...prev.map(x=>x.reps)):null;   // z. B. Klimmzüge ohne Zusatzgewicht
-  const set=addSet(form.dataset.ex,w8,reps,warm);
-  freshSet=set.id;
+  const set=addSet(ex,w8,reps,warm);
+  freshSet=set.id;moreFor=null;clearDraft(ex);
   renderAll();save();
-  buzz();startRest();
-  if(!warm&&best!=null&&w8>best)toast(`<span class="trophy" aria-hidden="true">🏆</span> Neuer Bestwert bei <b>${esc(exName(set.ex))}</b>: ${kg(w8)}`);
-  else if(!warm&&bodyOnly&&reps>bestReps)toast(`<span class="trophy" aria-hidden="true">🏆</span> Neuer Bestwert bei <b>${esc(exName(set.ex))}</b>: ${reps} Wdh.`);
+  $('tmSay').textContent='Eingetragen: '+setTxt(set);
+  buzz();if(!isPast())startRest();
+  if(!warm&&best!=null&&w8>best)toast(`<span class="trophy" aria-hidden="true">🏆</span> Neuer Bestwert bei <b>${esc(exName(ex))}</b>: ${kg(w8)}`);
+  else if(!warm&&bodyOnly&&reps>bestReps)toast(`<span class="trophy" aria-hidden="true">🏆</span> Neuer Bestwert bei <b>${esc(exName(ex))}</b>: ${reps} Wdh.`);
 });
-// − / + neben kg und Wdh.: Gewicht in Schritten (Einstellungen, Standard 2,5 kg), Wiederholungen in 1er-Schritten
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-stp]');if(!b)return;
-  const [name,dir]=b.dataset.stp.split('|'), inp=b.closest('form').elements[name];
-  const step=name==='kg'?state.settings.step:1;
-  let v=name==='kg'?num(inp.value):parseInt(inp.value,10);if(isNaN(v))v=0;
-  v=Math.max(name==='kg'?0:1,Math.round((v+(+dir)*step)*100)/100);
-  inp.value=name==='kg'?String(v).replace('.',','):v;
-  if(moving())inp.animate([{transform:`translateY(${dir>0?-4:4}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:220,easing:SOFT});
-});
+// Zahl antippen: alles markiert, damit man gleich drüberschreiben kann
+$('tmPages').addEventListener('focusin',e=>{if(e.target.matches('input'))setTimeout(()=>e.target.select?.(),0)});
+$('tmPages').addEventListener('input',e=>keepInput(e.target));
+// Das iPhone schiebt die Seite für die Tastatur hoch und lässt sie manchmal so stehen
+$('tmPages').addEventListener('focusout',e=>{if(e.target.matches('input'))setTimeout(()=>{if(!document.activeElement?.matches('input'))window.scrollTo(0,0)},50)});
 // Falsche Eingabe: Feld wackelt kurz
 function shake(el){
   el.focus();
   if(moving())el.animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(-3px)'},{transform:'translateX(0)'}],{duration:320});
 }
-
-// Übung nur für heute tauschen (z. B. Gerät belegt) – der Plan bleibt, wie er ist
-document.addEventListener('submit',e=>{
-  const form=e.target.closest('.swap-form');if(!form)return;
-  e.preventDefault();
-  const s=state.session, cur=form.dataset.swap, orig=swapOf(cur)||cur, id=exId(form.ex.value);
-  if(!s||!id||id===cur){shake(form.ex);return}
-  s.swap={...s.swap};
-  if(id===orig)delete s.swap[orig];else s.swap[orig]=id;
-  openOpts=null;renderAll();save();
-  toast(`↔ Heute <b>${esc(exName(id))}</b> statt ${esc(exName(orig))}`);
+// Alle Knöpfe im Trainingsmodus
+$('v-einheit').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!e.target.closest('input,label'))document.activeElement?.matches('input')&&document.activeElement.blur();   // daneben getippt → Tastatur zu
+  if(!b)return;
+  const ds=b.dataset, id=S().cur;
+  if(ds.stp){   // − / +: Gewicht in Schritten (Einstellungen, Standard 2,5 kg), Wiederholungen einzeln
+    const [name,dir]=ds.stp.split('|'), inp=b.closest('form').elements[name], isKg=name==='kg';
+    let v=isKg?num(inp.value):parseInt(inp.value,10);if(isNaN(v))v=0;
+    v=Math.min(isKg?2000:200,Math.max(isKg?0:1,Math.round((v+(+dir)*(isKg?state.settings.step:1))*100)/100));
+    inp.value=deNum(v);keepInput(inp);
+    if(moving())inp.animate([{transform:`translateY(${dir>0?-4:4}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:220,easing:SOFT});
+  }
+  else if(ds.up){const inp=b.closest('form').elements.kg;if(inp){inp.value=deNum(ds.up);keepInput(inp);pop(inp)}}
+  else if(ds.set){editSet=editSet===ds.set?null:ds.set;renderSession()}   // Satz antippen = ändern
+  else if(ds.del){
+    editSet=null;snapshot();state.sets=state.sets.filter(x=>x.id!==ds.del);dropEmptyWorkouts();renderAll();save();
+    toast('Satz gelöscht <button type="button" class="txt-btn" data-undo>Rückgängig</button>',6000);
+  }
+  else if(ds.more){moreFor=ds.more;renderSession()}
+  else if(ds.warmOff!=null){clearDraft(id);renderSession();save()}
+  else if(ds.goto){if(Date.now()>=tapLock)geheZu(ds.goto)}
+  else if(ds.finish!=null)finishTraining();
+  else if(ds.add!=null)openPick('add');
+  else if(ds.grid!=null)openGrid();
+  else if(b.id==='tmMore')openMore();
+  else if(b.id==='sGo'){startTraining();save();updateClock();buzz();pop($('sClock'))}
+  else if(b.id==='tmOut'){if(isPast())finishTraining();else location.hash='#training'}
 });
 
-// Ziel und Notiz werden beim Verlassen des Feldes gespeichert
-$('sList').addEventListener('change',e=>{
-  const t=e.target, box=t.closest('.ex-opts');if(!box)return;
-  const ex=exById(box.dataset.for);if(!ex)return;
-  if(t.dataset.note!==undefined)ex.note=t.value.trim().slice(0,200);
+/* ---------- Raster: alle Übungen von heute auf einen Blick ---------- */
+function openGrid(){
+  const s=S(), f=findDay(s.planId,s.dayId), ids=todayList(), d=$('gridDlg');
+  const st=ids.map(progress), done=st.filter(x=>x.st==='done').length;
+  d.innerHTML=`<div class="sheet-head"><div><h2 id="gridTitle">${esc(f.d.name)}</h2><span class="hint">${done} von ${ids.length} fertig</span></div>
+      <button type="button" class="btn ghost sheet-x" data-close>Zurück</button></div>
+    <div class="grid-tiles">${ids.map((id,i)=>{const {n,goal:g,st:x}=st[i];
+      return `<button type="button" class="${x}${id===s.cur?' cur':''}" data-goto="${esc(id)}"${id===s.cur?' aria-current="true"':''}><b>${esc(exName(id))}</b>
+        <span class="num">${x==='done'?`<i aria-hidden="true">✓</i> ${plural(n,'Satz','Sätze')}`:x==='part'?(g?`${n} von ${g}`:plural(n,'Satz','Sätze')):'offen'}</span></button>`}).join('')}
+      <button type="button" class="add" data-add><b aria-hidden="true">＋</b><span>Übung</span></button></div>
+    <button type="button" class="btn ghost wide" data-finish>${finishTxt()}</button>`;
+  openDlg(d);
+}
+$('gridDlg').addEventListener('click',e=>{
+  const b=e.target.closest('[data-goto],[data-add],[data-finish]');if(!b)return;
+  closeDlg($('gridDlg'));
+  if(b.dataset.goto)geheZu(b.dataset.goto);
+  else if(b.dataset.add!=null)openPick('add');
+  else finishTraining();
+});
+
+/* ---------- „⋯“: alles Seltene zur aktuellen Übung ---------- */
+function openMore(){
+  const id=S().cur, e=exById(id), t=e?.target||{}, d=$('exDlg'), orig=swapOf(id), none=!todaySets(id).length;
+  const row=(act,txt,sub)=>`<button type="button" class="set-row" data-act="${act}"><span>${txt}${sub?`<small>${sub}</small>`:''}</span><i aria-hidden="true">›</i></button>`;
+  d.dataset.for=id;
+  d.innerHTML=`<div class="sheet-head"><h2 id="exTitle">${esc(exName(id))}</h2><button type="button" class="btn ghost sheet-x" data-close>Fertig</button></div>
+    ${row('warm','Aufwärmsatz eintragen','zählt nicht in Statistik und Bestwert')}
+    ${orig?row('unswap','Zurücktauschen',`wieder ${esc(exName(orig))}`):row('swap','Nur heute ersetzen','der Plan bleibt gleich')}
+    ${none&&lastTime(id).sets.length?row('copy','Alle Sätze vom letzten Mal eintragen',setsShort(lastTime(id).sets)):''}
+    ${none&&isExtra(id)?row('drop','Aus dem heutigen Training nehmen'):''}
+    <a class="set-row" href="#fortschritt" data-prog="${esc(id)}" data-close><span>Verlauf ansehen</span><i aria-hidden="true">›</i></a>
+    ${isPast()?'':`<label class="set-row"><span>Pause nach jedem Satz<small>gilt für alle Übungen</small></span><select id="exRest">${$('setRest').innerHTML}</select></label>`}
+    <div class="ex-fields">
+      <div class="goal-in"><span class="lbl">Ziel (Sätze × Wdh. von–bis)</span>
+        <div><input data-goal="sets" inputmode="numeric" placeholder="3" value="${t.sets??''}" aria-label="Ziel: Anzahl Sätze"><span>×</span>
+        <input data-goal="lo" inputmode="numeric" placeholder="8" value="${t.lo??''}" aria-label="Ziel: Wiederholungen von"><span>–</span>
+        <input data-goal="hi" inputmode="numeric" placeholder="10" value="${t.hi??''}" aria-label="Ziel: Wiederholungen bis"></div></div>
+      <label>Notiz<textarea data-note maxlength="200" rows="2" placeholder="z. B. Sitz auf Stufe 4, Griff eng">${esc(e?.note||'')}</textarea></label>
+    </div>`;
+  if($('exRest'))$('exRest').value=String(state.settings.rest);
+  openDlg(d);
+}
+// Ziel, Notiz und Pause werden beim Verlassen des Feldes gespeichert
+$('exDlg').addEventListener('change',e=>{
+  const t=e.target, box=$('exDlg'), ex=exById(box.dataset.for);if(!ex)return;
+  if(t.id==='exRest')state.settings.rest=+t.value;
+  else if(t.dataset.note!==undefined)ex.note=t.value.trim().slice(0,200);
   else if(t.dataset.goal){
     const v=k=>parseInt(box.querySelector(`[data-goal="${k}"]`).value,10);
     let [n,lo,hi]=[v('sets'),v('lo'),v('hi')];
@@ -444,50 +585,87 @@ $('sList').addEventListener('change',e=>{
     else if(!box.querySelector('[data-goal="sets"]').value&&isNaN(lo))delete ex.target;   // alles leer = kein Ziel
     else return;
   }else return;
-  save();   // die Karte zeigt die Änderung, sobald du „⋯“ wieder schließt
+  renderSession();save();
 });
-
-$('restSel').addEventListener('change',()=>{state.settings.rest=+$('restSel').value;save()});
-$('warmTg').addEventListener('change',()=>{state.settings.warm=$('warmTg').checked;renderSession();save()});
-$('sDate').addEventListener('change',()=>{if(state.session&&$('sDate').value){state.session.date=$('sDate').value;renderAll();save()}});
-
-// Übung dauerhaft zum Tag hinzufügen – gleicher Name = gleiche Übung, auch aus anderen Plänen
-$('sAdd').addEventListener('submit',e=>{
-  e.preventDefault();
-  const s=state.session, f=s&&findDay(s.planId,s.dayId), known=isKnownEx($('sAddName').value), id=exId($('sAddName').value);
-  if(!f||!f.d||!id){shake($('sAddName'));return}
-  const isNew=!f.d.ex.includes(id);
-  if(isNew)f.d.ex.push(id);
-  if(!known){openOpts=id;musForce=id}   // ganz neue Übung → gleich die Muskeln eintragen lassen
-  $('sAddName').value='';
+$('exDlg').addEventListener('click',e=>{
+  const act=e.target.closest('[data-act]')?.dataset.act, s=S(), id=$('exDlg').dataset.for;if(!act)return;
+  closeDlg($('exDlg'));
+  if(act==='swap'){openPick('swap');return}
+  if(act==='warm'){editSet=null;clearDraft(id);setDraft(id,{warm:true})}
+  if(act==='unswap'){const orig=swapOf(id);delete s.swap[orig];s.cur=orig;keepToday()}
+  if(act==='drop'){const l=todayList();s.cur=l[l.indexOf(id)-1]||l[1]||ENDE;const after=s.extra.find(x=>x.id===id).nach;
+    s.extra=s.extra.filter(x=>x.id!==id).map(x=>x.nach===id?{...x,nach:after}:x);keepToday()}
+  if(act==='copy'){   // die Arbeitssätze vom letzten Mal als heutige Sätze – danach einzeln antippen und anpassen
+    const list=lastTime(id).sets, t0=Date.now();
+    list.forEach((x,i)=>addSet(id,x.kg,x.reps,false,t0+i));clearDraft(id);
+    toast(`${plural(list.length,'Satz','Sätze')} eingetragen, antippen zum Ändern`);
+  }
   renderAll();save();
-  const card=document.querySelector(`.set-form[data-ex="${id}"]`)?.closest('.ex-card');
-  if(isNew)rise([card]);
-  if(!known){figIntro(card);card?.scrollIntoView({behavior:moving()?'smooth':'auto',block:'start'});toast('💪 Tipp auf der Figur an, welche Muskeln die Übung trainiert')}
 });
 
-/* Training starten: merkt sich die Startzeit → daraus wird die Dauer */
-function startTraining(quiet){
-  const s=state.session;if(!s||s.start)return;
-  s.start=Date.now();
-  const w=curWorkout();if(w&&!w.start)w.start=s.start;
-  if(quiet)return;
-  save();renderSession();buzz();
-  toast('▶ Training läuft – viel Erfolg!');
-  pop($('sClock'));
+/* ---------- Übung auswählen: dazunehmen oder nur heute ersetzen ---------- */
+let pickMode='add';
+function openPick(mode){
+  const f=findDay(S().planId,S().dayId);
+  pickMode=mode;
+  $('pickTitle').textContent=mode==='swap'?'Nur heute ersetzen':'Übung hinzufügen';
+  $('pickName').value='';$('pickKeep').checked=false;$('pickKeepRow').hidden=mode==='swap';
+  $('pickKeepTxt').textContent=`Auch dauerhaft in „${f.d.name}“ aufnehmen`;
+  renderPick();openDlg($('pickDlg'));$('pickList').scrollTop=0;
 }
-$('sGo').addEventListener('click',()=>startTraining());
-
-$('sDone').addEventListener('click',()=>{
-  const s=state.session, d=s?.date, w=curWorkout();
-  if(w&&s.start){w.start=w.start||s.start;w.end=Date.now()}
-  const sets=w?setsOfW(w.id).filter(work):[];
-  stopRest();state.session=null;editSet=openOpts=null;save();
-  if(d&&state.workouts.some(x=>x.date===d)){calSel=d;calMonth=new Date(parseDay(d).getFullYear(),parseDay(d).getMonth(),1);location.hash='#kalender'}
-  else location.hash='#training';
-  if(w&&sets.length)setTimeout(()=>showSummary(w),moving()?350:0);   // nach dem Seitenwechsel
-  updateWake();
+function renderPick(){
+  const q=$('pickName').value.trim(), today=todayList(), low=q.toLowerCase();
+  const list=state.exercises.filter(e=>e.name.toLowerCase().includes(low)&&!(pickMode==='swap'&&today.includes(e.id))).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  $('pickList').innerHTML=(q&&!isKnownEx(q)?`<button type="button" class="new" data-new><b>„${esc(q)}“ neu anlegen</b><span aria-hidden="true">＋</span></button>`:'')
+    +list.map(e=>`<button type="button" data-pick="${esc(e.id)}"><b>${esc(e.name)}</b><span>${today.includes(e.id)?'heute dabei':''}</span></button>`).join('')
+    ||'<p class="hint">Keine Übung gefunden. Tipp oben einen Namen ein.</p>';
+}
+$('pickName').addEventListener('input',renderPick);
+$('pickForm').addEventListener('submit',e=>{e.preventDefault();const id=exId($('pickName').value);if(id)picked(id);else shake($('pickName'))});
+$('pickList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pick],[data-new]');if(b)picked(b.dataset.pick||exId($('pickName').value));
 });
+function picked(id){
+  const s=S(), {d}=findDay(s.planId,s.dayId), cur=s.cur===ENDE?null:s.cur, here=todayList().includes(id);
+  if(pickMode==='add'){
+    if($('pickKeep').checked&&!d.ex.includes(id)){   // dauerhaft: im Plan hinter die aktuelle Übung (oder die letzte davor, die im Plan steht)
+      const l=todayList(), i=d.ex.indexOf(l.slice(0,l.indexOf(cur)+1).map(x=>swapOf(x)||x).filter(x=>d.ex.includes(x)).pop());
+      d.ex.splice(cur&&i>=0?i+1:d.ex.length,0,id);
+      s.extra=(s.extra||[]).filter(x=>x.id!==id);
+      toast(`<b>${esc(exName(id))}</b> steht jetzt in „${esc(d.name)}“`);
+    }else if(!here)s.extra=[...(s.extra||[]),{id,nach:swapOf(cur)||cur}];
+  }else if(!here){
+    const orig=swapOf(cur)||cur;
+    if(d.ex.includes(orig)){s.swap={...s.swap};if(id===orig)delete s.swap[orig];else s.swap[orig]=id}
+    else if(isExtra(cur)&&!todaySets(cur).length)s.extra=s.extra.map(x=>x.id===cur?{...x,id}:x.nach===cur?{...x,nach:id}:x);
+    else s.extra=[...(s.extra||[]),{id,nach:cur}];
+  }
+  if($('pickDlg').contains(document.activeElement))document.activeElement.blur();
+  closeDlg($('pickDlg'));
+  editSet=null;s.cur=id;keepToday();
+  renderAll();geheZu(id,false);save();
+  if(moving())[...$('tmPages').children].find(p=>p.dataset.p===id)?.animate([{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],{duration:380,easing:SOFT});
+}
+
+/* Training starten: merkt sich die Startzeit → daraus wird die Dauer.
+   Wird ein heute schon beendetes Training fortgesetzt, läuft die Uhr ab der bisherigen Dauer weiter */
+function startTraining(){
+  const s=state.session;if(!s||s.start)return;
+  const w=curWorkout();
+  s.start=Date.now()-(w?durMin(w)*6e4:0);
+  if(w&&!w.start)w.start=s.start;
+}
+function finishTraining(){
+  const s=S(), past=isPast(), w=curWorkout(), showDay=()=>{calSel=s.date;calMonth=new Date(parseDay(s.date).getFullYear(),parseDay(s.date).getMonth(),1);location.hash='#kalender'};
+  editSet=moreFor=null;
+  if(past){state.past=null;save();showDay();return}
+  if(w&&s.start){w.start=w.start||s.start;w.end=w.start+Date.now()-s.start}
+  stopRest();state.session=null;save();
+  if(w)Sicherung.sichern(true);   // jedes Training gleich sichern (tut nichts, wenn die automatische Sicherung aus ist)
+  if(w)showDay();else location.hash='#training';
+  if(w&&setsOfW(w.id).some(work))setTimeout(()=>showSummary(w),moving()?350:0);   // nach dem Seitenwechsel
+  updateWake();
+}
 
 /* Zusammenfassung nach „Training beenden“: Dauer, Sätze, Volumen, Vergleich mit dem letzten Mal desselben Tags, neue Bestwerte */
 function showSummary(w){
@@ -512,7 +690,11 @@ function showSummary(w){
 /* Fenster öffnen/schließen mit Animation – für Einstellungen und Zusammenfassung */
 function openDlg(d){
   d.classList.remove('out');d.showModal();
-  d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))closeDlg(d)};
+  d.tabIndex=-1;d.focus();   // sonst wählt das iPhone den ersten Knopf aus und malt einen dicken Rahmen darum
+  d.onclick=e=>{
+    const r=d.getBoundingClientRect(), out=e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);   // nur wirklich daneben, nicht der Innenrand
+    if(out||e.target.closest('[data-close]'))closeDlg(d);
+  };
   d.oncancel=e=>{e.preventDefault();closeDlg(d)};
 }
 function closeDlg(d){
@@ -521,16 +703,12 @@ function closeDlg(d){
   d.classList.add('out');setTimeout(()=>{d.close();d.classList.remove('out')},190);
 }
 
-// Trainingsuhr: läuft ab „Training starten“ (bzw. dem ersten Satz) sekundengenau mit
+// Trainingsuhr: läuft ab „Start“ (bzw. dem ersten Satz) sekundengenau mit. Beim Nachtragen steht dort das Datum
 function updateClock(){
-  const s=state.session, on=!!(s&&s.start);
-  const el=$('sClock');
-  el.hidden=!on;
-  if(on)el.textContent='⏱ '+clockTxt(Date.now()-s.start);
-  // Startknopf nur heute und solange das Training noch nicht läuft
-  $('sStart').hidden=!s||on||s.date!==today();
-  const lbl=on?'■ Training beenden':'Fertig';if($('sDone').textContent!==lbl)$('sDone').textContent=lbl;
-  $('sDone').classList.toggle('ghost',!on);
+  const s=state.session, on=!!(s&&s.start), past=isPast();
+  $('sClock').textContent=past?dayShort(state.past.date):on?clockTxt(Date.now()-s.start):'';
+  $('sGo').hidden=past||on||s?.date!==today();
+  $('tmOutTxt').textContent=past?'Kalender':'Zurück';
   // Hinweis auf der Startseite: „Training läuft“
   const live=$('live'), f=on&&findDay(s.planId,s.dayId);
   live.hidden=!f?.d;
@@ -555,7 +733,8 @@ async function updateWake(){
 }
 setInterval(()=>{if(current==='einheit'||current==='training')updateClock()},1000);
 
-/* ---------- Pausen-Timer ---------- */
+/* ---------- Pausen-Timer ----------
+   Im Trainingsmodus liegt er auf einem festen Platz (#tmRest, über „Letztes Mal“), sonst schwebt er unten am Bildschirm */
 const mmss=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+':'+pad(t%60)};
 let restT=null, restHide=null;
 function startRest(){
@@ -564,7 +743,7 @@ function startRest(){
   state.session.rest={end:Date.now()+sec*1000,dur:sec*1000};save();
   const el=$('rest'), wasHidden=el.hidden||el.classList.contains('done');
   tickRest();
-  if(wasHidden&&moving())el.animate([{opacity:0,transform:'translate(-50%,30px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:450,easing:SOFT});
+  if(wasHidden&&moving())el.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:450,easing:SOFT});
 }
 function tickRest(){
   const r=state.session?.rest, el=$('rest');
@@ -575,7 +754,7 @@ function tickRest(){
   el.hidden=false;el.classList.remove('done');document.body.classList.add('resting');
   $('restLbl').textContent='Pause';
   $('restTime').textContent=mmss(left);
-  $('restRing').style.strokeDashoffset=100*(1-left/r.dur);
+  $('restBar').style.transform=`scaleX(${left/r.dur})`;
   if(!restT)restT=setInterval(tickRest,250);
 }
 function finishRest(silent){
@@ -583,16 +762,17 @@ function finishRest(silent){
   clearInterval(restT);restT=null;
   if(silent){hideRest();return}
   const el=$('rest');
-  el.classList.add('done');$('restLbl').textContent='Pause vorbei';$('restTime').textContent='Los geht’s!';$('restRing').style.strokeDashoffset=0;
+  el.classList.add('done');$('restLbl').textContent='Pause vorbei';$('restTime').textContent='Los geht’s!';$('restBar').style.transform='none';
   buzz(3);beep();
   clearTimeout(restHide);restHide=setTimeout(hideRest,5000);
 }
 function hideRest(){
-  const el=$('rest');clearInterval(restT);restT=null;
+  const el=$('rest');clearInterval(restT);restT=null;clearTimeout(restHide);
   document.body.classList.remove('resting');
   if(el.hidden)return;
-  if(!moving()){el.hidden=true;el.classList.remove('done');return}
-  el.animate([{opacity:1,transform:'translate(-50%,0)'},{opacity:0,transform:'translate(-50%,30px)'}],{duration:300,easing:'ease-in'}).onfinish=()=>{el.hidden=true;el.classList.remove('done')};
+  const off=()=>{el.hidden=true;el.classList.remove('done')};
+  if(!moving()){off();return}
+  el.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(14px)'}],{duration:220,easing:'ease-in'}).onfinish=()=>{if(!restT)off()};
 }
 function stopRest(){if(state.session)state.session.rest=null;hideRest()}
 $('rest').addEventListener('click',e=>{
@@ -868,58 +1048,15 @@ function renderWoche(){
   }).join('');
   if(moving())$('woDays').querySelectorAll('.dcol i').forEach((el,i)=>el.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:700,delay:i*50,easing:SOFT,fill:'backwards'}));
 
-  renderMuscleMap(cur);
-
   // Trainings der Woche
   $('woList').innerHTML=cur.ws.length?cur.ws.map(w=>{
     const sets=setsOfW(w.id).filter(work), m=durMin(w);
     return `<button class="list-row" type="button" data-cal="${w.date}"><b>${esc(w.dayName)}</b><span>${dayShort(w.date)}${m>=1?' · ⏱ '+durTxt(m):''} · ${plural(sets.length,'Satz','Sätze')} · ${kg(sets.reduce((a,x)=>a+x.kg*x.reps,0))}</span><i aria-hidden="true">›</i></button>`;
   }).join(''):'<p class="hint pad">In dieser Woche kein Training.</p>';
 }
-/* Muskel-Übersicht: wie viele Sätze hat jeder Muskel diese Woche bekommen?
-   Stark trainiert = 1 Satz, leicht mittrainiert = ½ Satz */
-let musSel=null;   // angetippter Muskel
-const MUS_LVL=n=>n<=0?'w0':n<4?'w1':n<10?'w2':'w3';
-function muscleScores(sets){
-  const sc={}, by={};   // by[muskel][übung] = Punkte
-  sets.forEach(x=>Object.entries(exById(x.ex)?.muscles||{}).forEach(([k,v])=>{
-    const pt=v===2?1:.5;sc[k]=(sc[k]||0)+pt;
-    (by[k]=by[k]||{})[x.ex]=(by[k][x.ex]||0)+pt;
-  }));
-  return {sc,by};
-}
-function renderMuscleMap(cur){
-  const {sc,by}=muscleScores(cur.sets);
-  const cls=k=>MUS_LVL(sc[k]||0)+(k===musSel?' sel':'');
-  // Figur nur einmal zeichnen – danach nur die Farben ändern, damit sie weich überblenden
-  if(!$('musMap').querySelector('svg'))$('musMap').innerHTML=figureSVG(cls,{label:'Muskeln dieser Woche'});
-  else $('musMap').querySelectorAll('.mu').forEach(el=>el.setAttribute('class','mu '+cls(el.dataset.mu)));
-  const fmt=n=>kgFmt.format(n);
-  if(musSel){
-    const ex=Object.entries(by[musSel]||{}).sort((a,b)=>b[1]-a[1]);
-    $('musInfo').innerHTML=`<b>${MUSCLES[musSel]}</b>: ${fmt(sc[musSel]||0)} Sätze${ex.length?' · '+ex.map(([id,n])=>`${esc(exName(id))} ${fmt(n)}`).join(' · '):' – diese Woche nicht trainiert'}`;
-  }else $('musInfo').textContent='Tipp einen Muskel an, um zu sehen, welche Übungen ihn trainiert haben.';
-  // Liste: alle Muskeln mit Sätzen, darunter die nicht trainierten
-  const rows=Object.keys(MUSCLES).filter(k=>sc[k]>0).sort((a,b)=>sc[b]-sc[a]), mx=Math.max(10,...rows.map(k=>sc[k]));
-  const none=Object.keys(MUSCLES).filter(k=>!sc[k]);
-  $('mgBars').innerHTML=(rows.length?rows.map(k=>`<button type="button" class="mg-row ${MUS_LVL(sc[k])}${k===musSel?' sel':''}" data-musel="${k}"><span>${MUSCLES[k]}</span>
-    <div class="mg-track"><i style="--w:${sc[k]/mx*100}%"></i></div><b class="num">${fmt(sc[k])}</b></button>`).join('')
-    :'<p class="hint">In dieser Woche noch keine Sätze.</p>')
-    +(none.length&&rows.length?`<p class="hint">Nicht trainiert: ${none.map(k=>MUSCLES[k]).join(', ')}</p>`:'');
-  if(moving())$('mgBars').querySelectorAll('.mg-track i').forEach((el,i)=>el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:700,delay:i*50,easing:SOFT,fill:'backwards'}));
-}
-// Muskel antippen (auf der Figur oder in der Liste)
-document.addEventListener('click',e=>{
-  const t=e.target.closest('#musMap [data-mu], [data-musel]');if(!t)return;
-  const k=t.dataset.mu||t.dataset.musel;
-  musSel=musSel===k?null:k;
-  renderMuscleMap(weekData(weekStart(woOff)));
-  if(musSel)musFlash(document.querySelectorAll(`#musMap .mu[data-mu="${musSel}"]`));
-  if(musSel&&moving())$('musInfo').animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:300,easing:SOFT});
-});
 function woGo(dir){
   woOff+=dir;renderWoche();
-  if(moving())['woStats','woDays','musMap','mgBars'].forEach(id=>$(id).animate([{opacity:0,transform:`translateX(${dir*24}px)`},{opacity:1,transform:'none'}],{duration:420,easing:SOFT}));
+  if(moving())['woStats','woDays'].forEach(id=>$(id).animate([{opacity:0,transform:`translateX(${dir*24}px)`},{opacity:1,transform:'none'}],{duration:420,easing:SOFT}));
 }
 $('woPrev').addEventListener('click',()=>woGo(-1));
 $('woNext').addEventListener('click',()=>{if(woOff<0)woGo(1)});
@@ -1105,7 +1242,6 @@ $('aMetric').addEventListener('change',()=>renderProg());
 let resizeT;window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>renderProg(false),150)});
 
 /* ---------- Pläne bearbeiten ---------- */
-let openPMus=null;   // „Tag-id|Übungs-id“ – bei dieser Übung ist der Muskel-Editor offen
 function renderPlans(){
   $('plans').innerHTML=state.plans.map(p=>`<div class="card plan">
     <div class="plan-head"><label>Name des Plans<input value="${esc(p.name)}" data-pname="${p.id}" maxlength="40"></label>
@@ -1113,11 +1249,9 @@ function renderPlans(){
     ${p.days.map(d=>`<div class="pday">
       <div class="pday-head"><input value="${esc(d.name)}" data-dname="${p.id}|${d.id}" maxlength="30" aria-label="Name des Tages">
         <button class="icon-btn" type="button" data-ddel="${p.id}|${d.id}" aria-label="Tag ${esc(d.name)} löschen">×</button></div>
-      <ul class="pex">${d.ex.map((id,i)=>`<li><button type="button" class="pex-name${openPMus===d.id+'|'+id?' on':''}" data-pmus="${d.id}|${id}" aria-expanded="${openPMus===d.id+'|'+id}">
-          <span>${esc(exName(id))}</span><small data-mus-sum="${id}">${esc(musSummary(exById(id)?.muscles))||'Muskeln eintragen'}</small></button>
+      <ul class="pex">${d.ex.map((id,i)=>`<li><span>${esc(exName(id))}</span>
         ${i?`<button class="icon-btn" type="button" data-xup="${p.id}|${d.id}|${i}" aria-label="Nach oben">↑</button>`:'<span></span>'}
-        <button class="icon-btn" type="button" data-xdel="${p.id}|${d.id}|${i}" aria-label="${esc(exName(id))} entfernen">×</button></li>
-        ${openPMus===d.id+'|'+id?`<li class="pmus">${musEditor(id)}</li>`:''}`).join('')}</ul>
+        <button class="icon-btn" type="button" data-xdel="${p.id}|${d.id}|${i}" aria-label="${esc(exName(id))} entfernen">×</button></li>`).join('')}</ul>
       <form class="xadd" data-day="${p.id}|${d.id}" autocomplete="off"><input name="ex" list="exNames" maxlength="60" placeholder="Übung hinzufügen" aria-label="Übung zu ${esc(d.name)} hinzufügen"><button class="btn ghost">＋</button></form>
     </div>`).join('')}
     <button class="btn ghost" type="button" data-dadd="${p.id}">＋ Tag hinzufügen</button>
@@ -1146,16 +1280,14 @@ $('plans').addEventListener('change',e=>{
 $('plans').addEventListener('submit',e=>{
   const f=e.target.closest('.xadd');if(!f)return;
   e.preventDefault();
-  const key=f.dataset.day, {d}=planDay(key), known=isKnownEx(f.ex.value), id=exId(f.ex.value);
+  const key=f.dataset.day, {d}=planDay(key), id=exId(f.ex.value);
   if(!id){shake(f.ex);return}
   const isNew=!d.ex.includes(id);
   if(isNew)d.ex.push(id);
-  if(!known)openPMus=d.id+'|'+id;   // ganz neue Übung → Muskel-Editor gleich öffnen
   renderAll();save();
   const form=document.querySelector(`.xadd[data-day="${key}"]`);
-  if(isNew)rise([...form.previousElementSibling.querySelectorAll(`[data-pmus="${d.id}|${id}"], .pmus`)].map(el=>el.closest('li')),0,8);
-  if(known)form?.querySelector('input').focus(); // gleich die nächste eintippen
-  else{figIntro(document.querySelector('.pmus'));toast('💪 Tipp auf der Figur an, welche Muskeln die Übung trainiert')}
+  if(isNew)rise([form.previousElementSibling.lastElementChild],0,8);
+  form?.querySelector('input').focus();   // gleich die nächste eintippen
 });
 
 // Element erst weich ausblenden, dann die eigentliche Änderung ausführen
@@ -1189,49 +1321,34 @@ function ask({title,text='',ok='OK',danger=false,icon}){
 
 /* ---------- Ein Klick-Empfänger für alle Knöpfe in den Listen ---------- */
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-start],[data-del],[data-cal],[data-date],[data-edit],[data-wdel],[data-prog],[data-pdel],[data-ddel],[data-dadd],[data-xdel],[data-xup],[data-mark],[data-backfill],[data-set],[data-copy],[data-opts],[data-unswap],[data-bwdel],[data-pmus]');
+  const b=e.target.closest('[data-start],[data-cal],[data-date],[data-edit],[data-wdel],[data-prog],[data-pdel],[data-ddel],[data-dadd],[data-xdel],[data-xup],[data-mark],[data-backfill],[data-bwdel]');
   if(!b)return;
   const ds=b.dataset;
   if(ds.start){
-    if(state.session?.dayId!==ds.start||state.session?.date!==today()){
-      if(state.session?.start){
+    const plan=activePlan().id, now=state.session, fresh=()=>{stopRest();editSet=moreFor=null;state.session=newSession(plan,ds.start,today())};
+    state.past=null;
+    if(now?.dayId!==ds.start||now.date!==today()){
+      if(now?.start){
         ask({title:'Es läuft noch ein Training',text:'Trotzdem ein neues beginnen? Das laufende wird ohne Endzeit gespeichert.',ok:'Neu beginnen',icon:'⏱'})
-          .then(ok=>{if(ok){stopRest();editSet=openOpts=null;state.session={planId:activePlan().id,dayId:ds.start,date:today()};save();location.hash='#einheit'}});
+          .then(ok=>{if(ok){fresh();save();location.hash='#einheit'}});
         return}
-      stopRest();editSet=openOpts=null;state.session={planId:activePlan().id,dayId:ds.start,date:today()}}
+      fresh()}
     save();
     // Kachel leuchtet kurz auf und hebt sich, dann geht's ins Training
     if(moving()){b.classList.add('launch');setTimeout(()=>location.hash='#einheit',280)}else location.hash='#einheit';
     return;
   }
-  if(ds.pmus){openPMus=openPMus===ds.pmus?null:ds.pmus;renderPlans();
-    const ed=document.querySelector('.pmus');if(ed&&moving())ed.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:350,easing:SOFT});
-    figIntro(ed);return}
-  if(ds.set){editSet=editSet===ds.set?null:ds.set;renderSession();   // Satz antippen = ändern (nochmal antippen = abbrechen)
-    if(editSet)document.querySelector(`.set-form[data-edit-set="${editSet}"] [name=kg]`)?.focus();return}
-  if(ds.copy){
-    // die Arbeitssätze vom letzten Mal als heutige Sätze eintragen – danach einzeln antippen und anpassen
-    const all=datedSets().filter(x=>x.ex===ds.copy&&x.date<state.session.date);
-    const d=all.map(x=>x.date).sort().pop();if(!d)return;
-    const list=all.filter(x=>x.date===d).sort((a,b)=>a.t-b.t), t0=Date.now();
-    list.forEach((x,i)=>addSet(x.ex,x.kg,x.reps,false,t0+i));
-    renderAll();save();
-    document.querySelectorAll(`.set-form[data-ex="${ds.copy}"]`).forEach(f=>pop(f.closest('.ex-card').querySelector('.sets')));
-    toast(`↺ ${plural(list.length,'Satz','Sätze')} übernommen – antippen zum Anpassen`);return;
-  }
-  if(ds.opts){openOpts=openOpts===ds.opts?null:ds.opts;musForce=null;renderSession();
-    const box=document.querySelector('.ex-opts');if(box&&moving())box.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:350,easing:SOFT});
-    figIntro(box);return}
-  if(ds.unswap){delete state.session.swap?.[ds.unswap];renderAll();save();return}
   if(ds.bwdel){leave(b.closest('.chip'),()=>{snapshot();state.body=state.body.filter(x=>x.date!==ds.bwdel);renderAll();save()});return}
-  if(ds.del){if(editSet===ds.del)editSet=null;leave(b.closest('.set'),()=>{snapshot();state.sets=state.sets.filter(s=>s.id!==ds.del);dropEmptyWorkouts();renderAll();save()});return}
   if(ds.cal||ds.date){
     const old=calMonth;calSel=ds.cal||ds.date;const d=parseDay(calSel);calMonth=new Date(d.getFullYear(),d.getMonth(),1);
     if(ds.cal)location.hash='#kalender';
     else{renderCal(Math.sign(calMonth-old));rise($('calDetail').children,40,10)}
     return;
   }
-  if(ds.edit){const w=state.workouts.find(x=>x.id===ds.edit);stopRest();editSet=openOpts=null;state.session={planId:w.planId,dayId:w.dayId,date:w.date};save();location.hash='#einheit';return}
+  if(ds.edit){const w=state.workouts.find(x=>x.id===ds.edit), s=state.session;
+    // das laufende Training selbst? Dann einfach dorthin zurück
+    state.past=s?.start&&s.date===w.date&&s.dayId===w.dayId&&s.planId===w.planId?null:newSession(w.planId,w.dayId,w.date);
+    editSet=moreFor=null;save();location.hash='#einheit';return}
   if(ds.wdel){const w=state.workouts.find(x=>x.id===ds.wdel);
     ask({title:'Training löschen?',text:`„${w.dayName}“ vom ${dayShort(w.date)} mit allen Sätzen.`,ok:'Löschen',danger:true})
       .then(ok=>ok&&leave(b.closest('.card'),()=>{snapshot();state.sets=state.sets.filter(s=>s.wid!==w.id);dropEmptyWorkouts();renderAll();save()}));return}
@@ -1245,7 +1362,7 @@ document.addEventListener('click',e=>{
     if(before!==dayStatus(calSel,workoutsByDate()))pop(document.querySelector(`.cd[data-date="${calSel}"] .tag`));
     return;
   }
-  if(ds.backfill){stopRest();editSet=openOpts=null;state.session={planId:activePlan().id,dayId:ds.backfill,date:calSel};save();location.hash='#einheit';return}
+  if(ds.backfill){editSet=moreFor=null;state.past=newSession(activePlan().id,ds.backfill,calSel);save();location.hash='#einheit';return}
   if(ds.prog){progEx=ds.prog;return}   // der Link führt danach von selbst zu #fortschritt
   if(ds.pdel){const p=state.plans.find(x=>x.id===ds.pdel);
     ask({title:`Plan „${p.name}“ löschen?`,text:'Deine bisherigen Trainings und Daten bleiben erhalten.',ok:'Löschen',danger:true})
@@ -1278,7 +1395,7 @@ let current=null;
 function route(){
   let v=location.hash.slice(1);
   if(!VIEWS.includes(v))v='training';
-  if(v==='einheit'&&!(state.session&&findDay(state.session.planId,state.session.dayId)?.d))v='training';
+  if(v==='einheit'&&!(S()&&findDay(S().planId,S().dayId)?.d))v='training';
   VIEWS.forEach(n=>$('v-'+n).hidden=n!==v);
   TABS.forEach(n=>{if(TAB[v]===n)$('tab-'+n).setAttribute('aria-current','page');else $('tab-'+n).removeAttribute('aria-current')});
   // orange Fläche gleitet unter den gewählten Bereich
@@ -1286,20 +1403,24 @@ function route(){
   const prev=current;
   current=v;
   if(v==='training')renderHome();
-  if(v==='einheit')renderSession();
+  // Trainingsmodus: Kopfzeile und Fuß weg, die Pause bekommt dort ihren festen Platz
+  document.documentElement.classList.toggle('modus',v==='einheit');
+  document.documentElement.classList.toggle('nach',v==='einheit'&&isPast());
+  if(!state.session?.rest&&!$('rest').classList.contains('done'))$('rest').hidden=true;   // das Umhängen bricht das Ausblenden ab, sonst bliebe sie stehen
+  (v==='einheit'?$('tmRest'):document.body).append($('rest'));
+  if(v==='einheit'){renderSession();geheZu(S().cur,false)}
   if(v==='kalender')renderCal();
   if(v==='woche')renderWoche();
   if(v==='fortschritt')renderProg(true);
   if(prev===v)return;
   window.scrollTo(0,0);
-  if(v==='woche')figIntro($('musMap'));
   // Neuer Bereich: kommt aus der Richtung, in der er liegt; die Karten gleiten nacheinander herein
   const sec=$('v-'+v);
   if(prev&&moving()){
     const dx=VIEWS.indexOf(v)>VIEWS.indexOf(prev)?24:-24;
     sec.animate([{opacity:0,transform:`translateX(${dx}px)`},{opacity:1,transform:'none'}],{duration:480,easing:SOFT});
   }
-  rise(sec.querySelectorAll(':scope>.card, :scope>.sec, :scope>.plan-bar, :scope>.filters, .day-tile, .stat, #sList>.card, #calDetail>.card, #plans>.card, .sess-prog'));
+  rise(sec.querySelectorAll(':scope>.card, :scope>.sec, :scope>.plan-bar, :scope>.filters, .day-tile, .stat, #calDetail>.card, #plans>.card'));
 }
 window.addEventListener('hashchange',route);
 
@@ -1316,11 +1437,12 @@ function renderRemind(){
   let last=null;try{last=localStorage.getItem(LAST_KEY)}catch(err){}
   const since=last?Math.floor((Date.now()-new Date(last))/864e5):null;
   const due=days&&state.workouts.length>=(last?1:3)&&(since==null||since>=days)&&!(state.settings.bkSnooze>today());
-  el.hidden=!due;if(!due)return;
+  const auto=Sicherung.stand(), gesichert=auto&&!Sicherung.achtung(auto);   // läuft die automatische Sicherung, braucht es keine Erinnerung
+  el.hidden=!due||gesichert;if(el.hidden)return;
   el.innerHTML=`<span class="bk-ico" aria-hidden="true">💾</span>
     <div><b>${since==null?'Noch keine Sicherung':`Letzte Sicherung vor ${since} Tagen`}</b>
-    <span>Deine Trainings liegen nur auf diesem Gerät. Eine Sicherungsdatei schützt sie, falls etwas passiert.</span></div>
-    <div class="bk-acts"><button type="button" class="btn" data-backup-now>Jetzt sichern</button><button type="button" class="txt-btn" data-bk-later>Später</button></div>`;
+    <span>Deine Trainings liegen nur auf diesem Gerät. Einmal einschalten, dann sichert die App von selbst.</span></div>
+    <div class="bk-acts"><a class="btn" href="../sicherung/">Automatisch sichern</a><button type="button" class="txt-btn" data-bk-later>Später</button></div>`;
 }
 
 /* Sicherungsdatei ablegen.
@@ -1350,7 +1472,7 @@ const SAVED_MSG={
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(ok=>ok||navigator.storage.persist()).catch(()=>{});
 
 $('exportBtn').addEventListener('click',async()=>{
-  const {session,...data}=state;
+  const {session,past,...data}=state;
   const backup={app:'trainingstracker',version:2,exportiert:new Date().toISOString(),...data};
   const name=`training-${today()}.json`;
   const how=await saveFile(name,JSON.stringify(backup,null,2));
@@ -1366,9 +1488,10 @@ function cleanImport(b){
   const str=(v,n)=>String(v??'').trim().slice(0,n);
   const isDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(v);
   const exercises=b.exercises.filter(e=>e&&e.id&&str(e.name,60)).map(e=>{
-    const x={id:String(e.id),name:str(e.name,60),muscles:{}};
-    if(e.muscles&&typeof e.muscles==='object')Object.entries(e.muscles).forEach(([k,v])=>{if(MUSCLES[k]&&(v===1||v===2))x.muscles[k]=v});
-    else x.muscles=GROUP_TO_MUSCLES[e.group]?{...GROUP_TO_MUSCLES[e.group]}:guessMuscles(x.name);
+    const x={id:String(e.id),name:str(e.name,60)};
+    // Angaben der früheren Muskel-Figur unverändert mitnehmen (nur geprüft)
+    if(e.muscles&&typeof e.muscles==='object')x.muscles=Object.fromEntries(Object.entries(e.muscles).filter(([k,v])=>/^\w{1,20}$/.test(k)&&(v===1||v===2)));
+    if(typeof e.group==='string'&&str(e.group,30))x.group=str(e.group,30);
     if(str(e.note,200))x.note=str(e.note,200);
     const t=e.target,n=+t?.sets,lo=+t?.lo,hi=+t?.hi;
     if(n>=1&&n<=20&&lo>=1&&hi>=lo&&hi<=100)x.target={sets:n,lo,hi};
@@ -1377,21 +1500,27 @@ function cleanImport(b){
   const ex=new Set(exercises.map(e=>e.id));
   const plans=(b.plans||[]).filter(p=>p&&p.id).map(p=>({id:String(p.id),name:str(p.name,40)||'Plan',
     days:(p.days||[]).filter(d=>d&&d.id).map(d=>({id:String(d.id),name:str(d.name,30)||'Tag',ex:(d.ex||[]).map(String).filter(id=>ex.has(id))}))}));
+  // „nur heute“-Übungen und Tausch: nur Verweise auf Übungen, die es gibt
+  const deviations=w=>{
+    const extra=(Array.isArray(w.extra)?w.extra:[]).filter(x=>x&&ex.has(String(x.id))).map(x=>({id:String(x.id),nach:x.nach==null?null:String(x.nach)}));
+    const swap=Object.entries(w.swap&&typeof w.swap==='object'?w.swap:{}).filter(([k,v])=>ex.has(k)&&ex.has(String(v))).map(([k,v])=>[k,String(v)]);
+    return {...(extra.length?{extra}:{}),...(swap.length?{swap:Object.fromEntries(swap)}:{})};
+  };
   const workouts=b.workouts.filter(w=>w&&w.id&&isDay(w.date)).map(w=>({id:String(w.id),date:w.date,
     planId:String(w.planId??''),dayId:String(w.dayId??''),planName:str(w.planName,40),dayName:str(w.dayName,30)||'Training',
-    ...(+w.start>0&&+w.end>=+w.start?{start:+w.start,end:+w.end}:+w.start>0?{start:+w.start}:{})}));
+    ...(+w.start>0&&+w.end>=+w.start?{start:+w.start,end:+w.end}:+w.start>0?{start:+w.start}:{}),...deviations(w)}));
   const wids=new Set(workouts.map(w=>w.id));
   const sets=b.sets.map(s=>({id:String(s?.id||uid()),wid:String(s?.wid),ex:String(s?.ex),kg:num(s?.kg),reps:parseInt(s?.reps,10),t:+s?.t||0,...(s?.warm?{warm:true}:{})}))
     .filter(s=>wids.has(s.wid)&&ex.has(s.ex)&&!isNaN(s.kg)&&s.reps>=1);
   const body=[...new Map((b.body||[]).filter(x=>x&&isDay(x.date)&&num(x.kg)>0).map(x=>[x.date,{date:x.date,kg:num(x.kg)}])).values()];
   const r=parseInt(b.settings?.rest,10);
   const bs=b.settings||{}, def=blank().settings, bool=(k)=>typeof bs[k]==='boolean'?bs[k]:def[k];
-  const settings={rest:r>=0&&r<=600?r:90,warm:!!bs.warm,showMus:!!bs.showMus,wake:bool('wake'),vib:bool('vib'),sound:bool('sound'),
+  const settings={rest:r>=0&&r<=600?r:90,wake:bool('wake'),vib:bool('vib'),sound:bool('sound'),
     step:[1,1.25,2.5,5].includes(+bs.step)?+bs.step:2.5,bkDays:[0,7,14,30].includes(+bs.bkDays)?+bs.bkDays:14,bkSnooze:isDay(bs.bkSnooze)?bs.bkSnooze:''};
   const marks={};
   Object.entries(b.marks||{}).forEach(([d,m])=>{if(isDay(d)&&(m==='rest'||m==='skip'))marks[d]=m});
   const since=isDay(b.since)?b.since:(workouts.map(w=>w.date).sort()[0]||today());
-  return {exercises,plans,activePlan:plans.some(p=>p.id===b.activePlan)?b.activePlan:plans[0]?.id??null,workouts,sets,marks,since,body,settings,session:null};
+  return {exercises,plans,activePlan:plans.some(p=>p.id===b.activePlan)?b.activePlan:plans[0]?.id??null,workouts,sets,marks,since,body,settings,session:null,past:null};
 }
 $('importFile').addEventListener('change',async()=>{
   const file=$('importFile').files[0];$('importFile').value='';
@@ -1423,7 +1552,6 @@ $('setDlg').addEventListener('change',e=>{
   const k=el.dataset.setting;
   state.settings[k]=el.type==='checkbox'?el.checked:+el.value;
   save();
-  if(k==='warm'||k==='showMus'||k==='rest'){musForce=null;renderSession()}
   if(k==='bkDays')renderRemind();
   if(k==='wake')updateWake();
   if(k==='vib'&&el.checked)buzz();
@@ -1451,13 +1579,7 @@ function load(){
       // ältere Daten ohne „since“: ab dem ersten Training automatisch Ruhetage zeigen
       if(!saved.since)state.since=state.workouts.map(w=>w.date).sort()[0]||today();
       if(!saved.marks)state.marks={};
-      // ältere Daten: Muskelgruppe raten, Einstellungen ergänzen
-      // ältere Daten: Muskeln aus dem Namen (oder der früheren Muskelgruppe) ableiten
-      state.exercises.forEach(e=>{
-        if(!e.muscles){const g=guessMuscles(e.name);e.muscles=Object.keys(g).length?g:{...(GROUP_TO_MUSCLES[e.group]||{})}}
-        else Object.keys(e.muscles).forEach(k=>{if(!MUSCLES[k])delete e.muscles[k]});   // nicht mehr vorhandene Muskeln weg
-        delete e.group;
-      });
+      // ältere Daten: neue Einstellungen ergänzen
       state.settings={...blank().settings,...saved.settings};
       setS('');return true;
     }

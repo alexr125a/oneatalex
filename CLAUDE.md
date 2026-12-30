@@ -17,8 +17,9 @@ handy.css               Regeln fürs Handy, für alle Tools (Zoom aus, weicher R
 manifest.json, sw.js    EINE iPhone-App (PWA) für alle Tools, Offline-Start
 icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in der Mitte, Orange auf Schwarz
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
+sicherung.js            Automatische Sicherung für alle Tools (Kopf lesen), sicherung/ = Seite dazu mit Anleitung
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
-training/               Trainingstracker (index.html, style.css, app.js, muscles.js, logo.svg)
+training/               Trainingstracker (index.html, style.css, app.js, logo.svg)
 spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, online-runde.js, sichern.js, profil.js, profil-bilder.js, freunde.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
@@ -40,7 +41,6 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
   keine `backdrop-filter`-Unschärfe, keine SVG-Filter auf vielen Flächen, Dauer-Animationen nicht jede Sekunde neu bauen Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
 - **`:hover` nur in `@media(hover:hover)`**: Am iPhone bleibt es sonst nach dem Antippen hängen. Fürs Antippen `:active` benutzen. Muster einer Kachel nie als eigene Ebene mit `z-index:-1` dahinter legen, bei jeder Bewegung rutscht es sonst nach vorne (Kachel wird kurz dunkel)
 - Kachel-Schild „In Entwicklung“ (`.badge`) am Trainingstracker – vorübergehend, später in `index.html` löschen
-- Schild „Beta“ (`.beta`) an der Muskel-Figur – vorübergehend, später löschen in `training/index.html` (Karte „Muskeln“) und `training/app.js` (`musEditor`, „Trainierte Muskeln“)
 - Hintergrund: zwei schlichte Linienpaare aus `bg.svg` (je eine orange Welle + kaum sichtbare graue Begleitlinie), eingebunden per `body::before` am Ende jeder `style.css` (gehört zur Seite: `position:absolute`, nie `fixed`, dazu `html{position:relative;min-height:…}`, sonst bleibt in der iPhone-App unten ein schwarzer Balken) – in neue Tools mitkopieren (Pfad `../bg.svg`)
 - Fixkosten behält in seiner Überschrift sein eigenes Symbol `fixkosten/logo.png`
 
@@ -50,16 +50,24 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
 3. Kachel in der Start-`index.html` ergänzen
 4. Dateien des Tools in `FILES` in `sw.js` ergänzen
 5. Eigenen `localStorage`-Schlüssel wählen (z. B. `haushaltsbuch-v1`)
+6. Für die automatische Sicherung: eine Zeile in `TOOLS` (`sicherung.js`) und `../sicherung.js` vor `app.js` laden
 
 ## Wichtig: Daten
-- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (einzige Ausnahme: Online-Partien und Freundesliste, siehe Spielesammlung)
+- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (Ausnahmen: Online-Partien und Freundesliste, siehe Spielesammlung, und die verschlüsselte automatische Sicherung, wenn man sie einschaltet)
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
-  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `spiele-letztes-backup`, `oneatalex-theme` (gemeinsam)
+  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `spiele-letztes-backup`, `oneatalex-theme` (gemeinsam), `oneatalex-sicherung`, `oneatalex-geladen`
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
   kommen per Export → Import ins Toolkit
 - Jedes Tool speichert **nach jeder Änderung automatisch** und fordert beim Start dauerhaften Speicher an (`navigator.storage.persist()`)
 - „Speichern“ nutzt `saveFile()`: am Handy das Teilen-Menü („In Dateien sichern“ → iCloud Drive), am Computer normaler Download. In neue Tools mitkopieren
 - Service-Worker-Ablage heißt `alex-toolkit` (nicht `fixkosten-app`, das gehört der alten App)
+
+## Automatische Sicherung (`sicherung.js`, Seite `sicherung/`)
+- Freiwillig, ohne Konto: Man bekommt einmal einen **Code mit 24 Zeichen**. Daraus wird der Ablageort (`sicher/<64 Zeichen>` in derselben Firebase-Datenbank wie die Online-Spiele) und der Schlüssel berechnet (HKDF, AES-GCM). Der Code selbst verlässt das Handy nie; ist er weg, kommt niemand mehr an die Daten
+- Gesichert wird beim Öffnen, Verlassen und nach „Training beenden“, höchstens etwa einmal am Tag und nur bei Änderungen. Fächer: 7 Wochentage + 3 Monate (`m0` bis `m2`, der erste Stand im Monat bleibt stehen). Ein neuer Tag überschreibt nur das Fach desselben Wochentags
+- Es sichert immer nur **ein Gerät pro Code** (`g`); benutzt ein zweites denselben Code, pausiert das erste. Zurückholen ersetzt den Stand auf dem Gerät, andere offene Seiten laden sich neu (`oneatalex-geladen`)
+- Höchstens 1.000.000 Zeichen verschlüsselt (300 Trainings ≈ 122.000). Elemente mit `data-sicherung` zeigen den kurzen Status. Die Sicherungsdatei von Hand bleibt daneben bestehen
+- Tests in der echten Datenbank nur mit eigenen Einträgen, danach löschen
 
 ## Fixkosten Optimierer
 Funktionen siehe CLAUDE.md im alten Repository `Alex-fixkosten-optimierer`; Kurzform:
@@ -67,6 +75,10 @@ Fixkosten erfassen (monatlich/vierteljährlich/jährlich), Optimieren-Ansicht mi
 optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSON.
 
 ## Trainingstracker
+- **Trainingsmodus** (`#einheit`, Klasse `modus` am `<html>`): immer nur EINE Übung auf dem Bildschirm, Kopf und Fuß weg. Seiten nebeneinander in `#tmPages` (scroll-snap, `pageHtml`/`endHtml`), nächste Übung rechts; dazu Pfeile, Punkte und das **Raster** (`openGrid`) mit allen Übungen, „＋ Übung“ und „Training beenden“.
+  Gewicht und Wiederholungen stehen vom letzten Mal drin (`suggest`, angefangene Eingaben in `session.draft`), „Satz geschafft“ → Pause startet; Sätze erreicht → Knopf heißt „Weiter“. Seltenes steht unter „⋯“ (`openMore`). Eine neue Übung kommt direkt hinter die aktuelle, nur heute (`session.extra`) oder dauerhaft in den Plan.
+  Nachtragen und Bearbeiten laufen getrennt vom laufenden Training in `state.past` (`S()` liefert das richtige)
+- Klassenname `rest` gehört dem Ruhetag im Kalender, der Pausen-Timer (`#rest`) heißt `pause`
 - Bereiche: **Training** (`#training`), **Kalender** (`#kalender`), **Woche** (`#woche`), **Fortschritt** (`#fortschritt`); dazu `#einheit` (ein Training tracken) und `#plaene` (Pläne bearbeiten)
 - **Pläne** mit Tagen und Übungen; Vorlagen **Push Pull Legs** und **Upper Lower** (beim ersten Start beide angelegt, beim neuen Plan wählbar)
 - **Übungen gibt es nur einmal** (`exercises` mit id); Pläne/Tage verweisen nur auf die id → Daten zu einer Übung sind planübergreifend.
@@ -76,20 +88,14 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - Ruhetage: vergangene Tage ohne Training (ab `since`) gelten automatisch als Ruhetag; im Kalender änderbar auf „Ausgelassen“ (`marks`), dort auch „Training nachtragen“
 - Im Training: **Pausen-Timer** nach jedem Satz (Zeit wählbar, ±15 s; Ende = Vibration + Piepton – am iPhone nur per Schalter-Trick ab iOS 18 und nicht bei gesperrtem Bildschirm),
   **Trainingsuhr** ab dem ersten Satz, optionale **Aufwärmsätze** (`warm:true`, zählen nirgends in Statistik/Volumen/Bestwert),
-  Satz antippen = ändern, „Sätze vom letzten Mal übernehmen“, „⋯“ pro Übung: Muskeln, **Ziel** (Sätze × Wdh. von–bis → Hinweis +2,5 kg), **Notiz**, „Nur heute ersetzen“ (`session.swap`)
+  Satz antippen = ändern. Unter „⋯“ pro Übung: Aufwärmsatz, „Nur heute ersetzen“ (`session.swap`), alle Sätze vom letzten Mal eintragen, Verlauf, Pause, **Ziel** (Sätze × Wdh. von–bis → Hinweis +2,5 kg), **Notiz**
 - **Training starten**: Knopf in der Einheit (oder automatisch beim ersten Satz heute) → `session.start`; „Training beenden“ setzt `workout.start/end` → Dauer (`durMin`, ältere Trainings: erster bis letzter Satz). Läuft ein Training, zeigt die Startseite „Training läuft“
-- **Muskeln** (`muscles.js`): eigene stilisierte Figur vorne/hinten (SVG, linke Hälfte gezeichnet, rechte gespiegelt), 13 Muskelgruppen:
-  Obere Brust, Brust, Schultern, Latissimus (Ziehen – Latzug/Klimmzug), Oberer Rücken (Rudern), Unterer Rücken, Bizeps, Trizeps, Bauch, Po, Oberschenkel vorne/hinten, Waden.
-  Pro Übung `muscles:{schlüssel:1|2}` (1 = leicht mittrainiert, 2 = stark). Bekannte Namen werden per `MUSCLE_RULES` erkannt (erste passende Regel gilt).
-  Optik: weiche Kanten über EINE Maske (`figMask` in `muscles.js`: Filter wird einmal in ein Maskenbild gerechnet, liegt per CSS `mask` auf `.fig`) –
-  die Flächen selbst ohne Filter. Deshalb Muskeln nicht verschieben/vergrößern (passt sonst nicht zur Maske), Rückmeldung nur per Farbe/`musFlash`; Einblenden mit `figIntro` (ganze Figur)
-  Hauptsächlich für den Bereich „Woche“. Bearbeiten: Figur oder Knöpfe antippen (leicht → stark → aus) unter „Pläne bearbeiten“ (Übung antippen) und im Training über „⋯“ –
-  dort zugeklappt als Zeile „Trainierte Muskeln“, Figur ein-/ausblendbar (`settings.showMus`, wird gemerkt); neue Übungen öffnen die Figur automatisch
-- **Woche**: Wochen-Navigation, Kennzahlen mit Vergleich zur Vorwoche, Volumen pro Tag (Säulen), **Muskel-Figur** eingefärbt nach Sätzen (stark = 1 Satz, leicht = ½; unter 4 / 4–9 / ab 10), Muskel antippen → welche Übungen, Liste pro Muskel, Trainings der Woche
+- **Muskel-Figur ist ausgebaut** (seit 12/2026, Alex wollte sie erstmal weg). Schon eingetragene Muskeln (`exercises[].muscles`) bleiben unsichtbar in den Daten und in der Sicherung, nicht löschen
+- **Woche**: Wochen-Navigation, Kennzahlen mit Vergleich zur Vorwoche, Volumen pro Tag (Säulen), Trainings der Woche
 - Fortschritt zusätzlich: **Körpergewicht** mit Diagramm
 - **Einstellungen** (Zahnrad oben rechts, `<dialog class="sheet">`): Darstellung, Bildschirm anlassen (Wake Lock, nur während `session.start`), Pause, kg-Schritt für − / +,
-  Aufwärmsätze, Muskel-Figur, Vibration, Ton, Sicherungs-Erinnerung (`bkDays`, „Später“ = `bkSnooze` +3 Tage → Karte auf der Startseite)
-- Satz-Eingabe mit **− / +** (kg im Schritt aus den Einstellungen, Wdh. ±1); **Zusammenfassung** nach „Training beenden“ (Dauer, Sätze, Volumen, Vergleich mit dem letzten Mal desselben Tags, neue Bestwerte)
+  Vibration, Ton, Sicherungs-Erinnerung (`bkDays`, „Später“ = `bkSnooze` +3 Tage → Karte auf der Startseite)
+- Satz-Eingabe mit **− / +** oder Zahl antippen (kg im Schritt aus den Einstellungen, Wdh. ±1); **Zusammenfassung** nach „Training beenden“ (Dauer, Sätze, Volumen, Vergleich mit dem letzten Mal desselben Tags, neue Bestwerte)
 - **Übungen ohne Gewicht** (nur 0-kg-Sätze, z. B. Klimmzüge): Fortschritt/Bestwerte über Wiederholungen (Wert „Meiste Wiederholungen“)
 - Startansicht zeigt „Diese Woche“ (Mo–So mit Status, Trainings, Volumen); Bestwert → kurze Meldung (Toast)
 - Fortschritt: oben Zeitraum (4 Wochen / 3 Monate / 1 Jahr / Alles, gilt für die ganze Seite), dann **Überblick**:
@@ -98,7 +104,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Volumen pro Woche (letzte 12 Wochen, Säule antippen → Bereich Woche).
   Darunter „Einzelne Übung“: Übung / Wert (schwerster Satz, geschätztes Maximum nach Epley, Volumen), Kennzahlen, SVG-Liniendiagramm (keine Bibliothek)
 - Abfragen („Wirklich löschen?“) über `ask()` (eigenes `<dialog>` im App-Stil), nie `confirm()`
-- Daten (`training-v2`): `{exercises:[{id,name,muscles:{chest:2,upback:1,…},note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName,start?,end?}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,warm,showMus,wake,vib,sound,step,bkDays,bkSnooze}, session}`;
+- Daten (`training-v2`): `{exercises:[{id,name,muscles:{chest:2,upback:1,…},note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName,start?,end?}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,warm,wake,vib,sound,step,bkDays,bkSnooze}, session, past}`; `session` zusätzlich `cur` (Übung), `extra:[{id,nach}]`, `draft`, `swap`; `workouts` zusätzlich `extra`, `swap`;
   Trainings ohne Sätze werden entfernt; Plan/Tag löschen lässt Trainingsdaten stehen (Namen stehen im workout)
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
 

@@ -66,45 +66,27 @@
   <div class="card list" id="recent"></div>
 </section>
 
-<!-- ===== Einheit: die Übungen des gewählten Tages tracken ===== -->
+<!-- ===== Trainingsmodus: nur die aktuelle Übung, wischen zur nächsten (gezeichnet von app.js) ===== -->
 <section id="v-einheit" hidden>
-  <div class="sess-head">
-    <a class="btn ghost back" href="#training"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Tage</a>
-    <div class="sess-title">
-      <h2 id="sTitle">Training</h2>
-      <span id="sPlan"></span>
+  <div class="tm-top">
+    <button class="tm-out" id="tmOut" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="tmOutTxt">Zurück</span></button>
+    <!-- Trainingszeit; vor dem ersten Satz ein kleiner Startknopf (der erste Satz startet die Uhr auch von selbst) -->
+    <div class="tm-uhr"><span class="num" id="sClock"></span><button id="sGo" type="button" aria-label="Trainingsuhr starten"><span aria-hidden="true">▶</span> Start</button></div>
+    <div class="tm-acts">
+      <button id="tmMore" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <button data-grid type="button" aria-label="Alle Übungen von heute"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></button>
     </div>
-    <label class="sess-date">Datum<input type="date" id="sDate"></label>
   </div>
-
-  <!-- Fortschritt dieser Einheit: wie viele Übungen schon Sätze haben -->
-  <!-- Training starten: ab hier läuft die Uhr, „Training beenden“ hält sie an → Trainingsdauer -->
-  <div class="card start-box" id="sStart" hidden>
-    <div><b>Bereit?</b><p class="hint">Starte die Uhr, dann wird die Dauer deines Trainings gemessen. Der erste Satz startet sie auch automatisch.</p></div>
-    <button class="btn start-btn" id="sGo" type="button"><span aria-hidden="true">▶</span> Training starten</button>
+  <div class="tm-mitte">
+    <div class="tm-pages" id="tmPages"></div>
+    <div class="tm-rest" id="tmRest"></div><!-- fester Platz für die Pause -->
   </div>
-
-  <div class="sess-prog"><div class="track"><span id="sBar"></span></div><span id="sProg" class="num"></span></div>
-
-  <!-- Einstellungen fürs Training: Pausenzeit und ob Aufwärmsätze getrackt werden -->
-  <div class="sess-opts">
-    <span class="clock num" id="sClock" hidden></span>
-    <label class="mini">Pause<select id="restSel">
-      <option value="0">aus</option><option value="30">0:30</option><option value="45">0:45</option><option value="60">1:00</option>
-      <option value="90">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option>
-      <option value="240">4:00</option><option value="300">5:00</option></select></label>
-    <label class="switch"><input type="checkbox" id="warmTg"><span>Aufwärmsätze</span></label>
+  <div class="tm-nav">
+    <button id="tmPrev" type="button" aria-label="Vorherige Übung">‹</button>
+    <div class="tm-dots" id="tmDots" aria-hidden="true"></div>
+    <button id="tmNext" type="button" aria-label="Nächste Übung">›</button>
   </div>
-
-  <div id="sList"></div>
-
-  <!-- Übung dauerhaft zu diesem Tag hinzufügen -->
-  <form class="card add-ex" id="sAdd" autocomplete="off">
-    <label>Übung zu diesem Tag hinzufügen<input id="sAddName" list="exNames" maxlength="60" placeholder="z. B. Latziehen"></label>
-    <button class="btn ghost">Hinzufügen</button>
-  </form>
-
-  <button class="btn wide" id="sDone" type="button">Training beenden</button>
+  <p class="nur-hoeren" id="tmSay" role="status"></p><!-- nur für die Vorlesehilfe -->
 </section>
 
 <!-- ===== Kalender: vergangene Trainings ansehen ===== -->
@@ -133,16 +115,6 @@
   <div class="card">
     <h2>Volumen pro Tag</h2>
     <div class="day-bars" id="woDays"></div>
-  </div>
-
-  <!-- Muskel-Übersicht: Figur färbt sich nach den Sätzen pro Muskel -->
-  <div class="card mus-card">
-    <div class="mus-head"><h2>Muskeln <span class="beta">Beta</span><!-- „Beta“ später einfach löschen (auch in app.js bei „Trainierte Muskeln“) --></h2>
-      <span class="mus-key"><i class="w1"></i>unter 4 <i class="w2"></i>4–9 <i class="w3"></i>ab 10 Sätze</span></div>
-    <div id="musMap"></div>
-    <p class="hint" id="musInfo" aria-live="polite"></p>
-    <div id="mgBars"></div>
-    <p class="hint">Zählt Arbeitssätze: Wird ein Muskel stark trainiert, zählt der Satz voll, wird er leicht mittrainiert, zählt er halb. Welche Muskeln eine Übung trainiert, legst du im Training über „⋯“ oder unter „Pläne bearbeiten“ fest.</p>
   </div>
 
   <div class="card list" id="woList"></div>
@@ -274,23 +246,32 @@
   <label class="set-row"><span>Bildschirm anlassen<small id="wakeHint">solange ein Training läuft</small></span>
     <span class="switch"><input type="checkbox" data-setting="wake"></span></label>
   <label class="set-row"><span>Pause nach jedem Satz</span>
-    <select data-setting="rest">
+    <select data-setting="rest" id="setRest">
       <option value="0">aus</option><option value="30">0:30</option><option value="45">0:45</option><option value="60">1:00</option>
       <option value="90">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option>
       <option value="240">4:00</option><option value="300">5:00</option></select></label>
   <label class="set-row"><span>Gewicht bei − / +<small>Schritt pro Tipp</small></span>
     <select data-setting="step"><option value="1">1 kg</option><option value="1.25">1,25 kg</option><option value="2.5">2,5 kg</option><option value="5">5 kg</option></select></label>
-  <label class="set-row"><span>Aufwärmsätze mittracken</span><span class="switch"><input type="checkbox" data-setting="warm"></span></label>
-  <label class="set-row"><span>Muskel-Figur im Training zeigen<small>unter „⋯“ bei jeder Übung</small></span><span class="switch"><input type="checkbox" data-setting="showMus"></span></label>
 
   <h3 class="set-h">Pausenende &amp; Rückmeldung</h3>
   <label class="set-row"><span>Vibration</span><span class="switch"><input type="checkbox" data-setting="vib"></span></label>
   <label class="set-row"><span>Ton<small>nur hörbar, wenn das iPhone nicht stumm ist</small></span><span class="switch"><input type="checkbox" data-setting="sound"></span></label>
 
   <h3 class="set-h">Sicherung</h3>
-  <label class="set-row"><span>Erinnern, wenn keine Sicherung seit</span>
+  <a class="set-row" href="../sicherung/"><span>Automatische Sicherung<small data-sicherung></small></span><span aria-hidden="true">→</span></a>
+  <label class="set-row"><span>Erinnern, wenn keine Sicherung seit<small>nur ohne automatische Sicherung</small></span>
     <select data-setting="bkDays"><option value="0">nie erinnern</option><option value="7">1 Woche</option><option value="14">2 Wochen</option><option value="30">1 Monat</option></select></label>
   <button type="button" class="btn ghost wide" data-backup-now>Jetzt sichern</button>
+</dialog>
+
+<!-- Trainingsmodus: Raster aller Übungen · „⋯“ zur aktuellen Übung · Übung auswählen -->
+<dialog class="sheet" id="gridDlg" aria-labelledby="gridTitle"></dialog>
+<dialog class="sheet" id="exDlg" aria-labelledby="exTitle"></dialog>
+<dialog class="sheet pick" id="pickDlg" aria-labelledby="pickTitle">
+  <div class="sheet-head"><h2 id="pickTitle"></h2><button type="button" class="btn ghost sheet-x" data-close>Abbrechen</button></div>
+  <form id="pickForm" autocomplete="off"><input id="pickName" maxlength="60" enterkeyhint="done" placeholder="Suchen oder neuen Namen eintippen" aria-label="Übung suchen oder neuen Namen eintippen"></form>
+  <label class="set-row" id="pickKeepRow"><span id="pickKeepTxt"></span><span class="switch"><input type="checkbox" id="pickKeep"></span></label>
+  <div class="pick-list" id="pickList"></div>
 </dialog>
 
 <!-- Zusammenfassung nach „Training beenden“ -->
@@ -299,16 +280,16 @@
 <!-- kurze Meldung unten, z. B. bei einem neuen Bestwert -->
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<!-- Pausen-Timer: erscheint nach jedem Satz unten am Bildschirm -->
-<div class="rest" id="rest" role="timer" aria-live="off" hidden>
-  <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle id="restRing" cx="18" cy="18" r="15" pathLength="100"/></svg>
+<!-- Pausen-Timer: erscheint nach jedem Satz, im Trainingsmodus hängt app.js ihn an seinen festen Platz (#tmRest) -->
+<div class="pause" id="rest" role="timer" aria-live="off" hidden>
   <div class="rest-txt"><small id="restLbl">Pause</small><b class="num" id="restTime">0:00</b></div>
-  <button type="button" data-rest="-15">−15</button>
-  <button type="button" data-rest="15">+15</button>
-  <button type="button" data-rest="x" aria-label="Pause beenden">✕</button>
+  <button type="button" data-rest="-15" aria-label="15 Sekunden kürzer">−15</button>
+  <button type="button" data-rest="15" aria-label="15 Sekunden länger">+15</button>
+  <button type="button" data-rest="x" aria-label="Pause überspringen">✕</button>
+  <span class="rest-bar" aria-hidden="true"><i id="restBar"></i></span>
 </div>
 
-<script src="muscles.js"></script>
+<script src="../sicherung.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
