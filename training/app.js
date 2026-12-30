@@ -26,7 +26,7 @@ const ago=s=>{const d=Math.round((parseDay(today())-parseDay(s))/864e5);return d
 
 // Geschätztes Maximum für 1 Wiederholung (Epley-Formel): Gewicht × (1 + Wiederholungen ÷ 30)
 const orm=s=>s.reps<=1?s.kg:s.kg*(1+s.reps/30);
-const setTxt=s=>`${kgFmt.format(s.kg)} kg × ${s.reps}`;
+const setTxt=s=>`${s.reps} × ${kgFmt.format(s.kg)} kg`;   // überall erst Wiederholungen, dann Gewicht
 
 /* ---------- Animationen (aus, wenn am Gerät „Bewegung reduzieren“ eingestellt ist) ---------- */
 const SOFT='cubic-bezier(.22,1,.36,1)';   // zügig los, lange sanft auslaufen – wie im Fixkosten Optimierer
@@ -88,8 +88,8 @@ const TEMPLATES={
               muscles / group stammen von der früheren Muskel-Figur: werden nicht gezeigt, bleiben aber unverändert in den Daten
    sets:      warm:true = Aufwärmsatz – zählt nicht in Statistik, Volumen und Bestwert
    body:      Körpergewicht [{date, kg}]
-   settings:  {rest: Pausenzeit in Sekunden (0 = aus), wake: Bildschirm im Training anlassen, vib/sound: Vibration/Ton, step: kg pro Tipp auf − / +,
-               bkDays: an Sicherung erinnern nach X Tagen (0 = nie), bkSnooze: Erinnerung „später“ bis Datum}
+   settings:  {rest: Pausenzeit in Sekunden (0 = aus), step: kg pro Tipp auf − / +}
+   Trainingstage bekommen dazu: sup [[erste, zweite]] = Supersätze, je zwei Übungs-ids aus dem Plan
    marks:     Tage ohne Training, von Hand festgelegt: {"2026-12-10":"rest" oder "skip"}
    since:     ab diesem Tag werden leere Tage automatisch als Ruhetag gezeigt (= erster Start)
    workouts bekommen start/end (Zeitstempel), wenn die Trainingsuhr lief, dazu extra und swap (siehe session), falls an dem Tag vom Plan abgewichen wurde
@@ -98,7 +98,7 @@ const TEMPLATES={
               draft:{übung:{kg,reps,warm}} (geänderte Zahlen, noch nicht eingetragen)}
    past:      vergangenes Training, das gerade nachgetragen oder bearbeitet wird – gleicher Aufbau, aber ohne Uhr und Pause */
 let state=blank();
-function blank(){return {exercises:[],plans:[],activePlan:null,workouts:[],sets:[],marks:{},since:today(),body:[],settings:{rest:90,wake:true,vib:true,sound:true,step:2.5,bkDays:14,bkSnooze:''},session:null,past:null}}
+function blank(){return {exercises:[],plans:[],activePlan:null,workouts:[],sets:[],marks:{},since:today(),body:[],settings:{rest:90,step:2.5},session:null,past:null}}
 const work=s=>!s.warm;   // Arbeitssatz = kein Aufwärmsatz
 
 
@@ -202,7 +202,7 @@ function renderWeek(){
 }
 
 function renderHome(){
-  renderWeek();updateClock();renderRemind();
+  renderWeek();updateClock();
   const p=activePlan();
   $('planSel').innerHTML=state.plans.map(x=>`<option value="${x.id}"${x===p?' selected':''}>${esc(x.name)}</option>`).join('');
   if(!p){$('dayTiles').innerHTML=`<div class="card empty">${EMPTY_ICO}<b>Noch kein Plan</b><p>Leg unter „Pläne bearbeiten“ einen Plan an – z. B. aus einer Vorlage.</p></div>`}
@@ -259,7 +259,31 @@ function todayList(){
   f.d.ex.forEach(id=>{if(!sw[id]||done.some(x=>x.ex===id))put(id);if(sw[id])put(sw[id])});
   (s.extra||[]).forEach(x=>{let i=ids.indexOf(sw[x.nach]);if(i<0)i=ids.indexOf(x.nach);put(x.id,i<0?undefined:i+1)});
   done.forEach(x=>put(x.ex));
+  // Supersatz: die zweite Übung kommt direkt hinter die erste
+  (f.d.sup||[]).forEach(([a,b])=>{const x=sw[a]||a, y=sw[b]||b;
+    if(x!==y&&ids.includes(x)&&ids.includes(y)){ids.splice(ids.indexOf(y),1);ids.splice(ids.indexOf(x)+1,0,y)}});
   return ids;
+}
+/* ---------- Supersatz: zwei Übungen im Wechsel ----------
+   Steht am Trainingstag im Plan (sup) mit den ids aus dem Plan, damit er auch bei „Nur heute ersetzen“ gilt.
+   Nach einem Satz geht es ohne Pause zur anderen Übung, die Pause kommt erst nach beiden. */
+const planId=id=>swapOf(id)||id;
+const curDay=()=>{const s=S();return s&&findDay(s.planId,s.dayId)?.d};
+const pairOf=id=>curDay()?.sup?.find(x=>x.includes(planId(id)));
+function partner(id){   // die andere Übung im Supersatz, falls sie heute dabei ist
+  const x=pairOf(id);if(!x)return null;
+  const p=x[x[0]===planId(id)?1:0], heute=S().swap?.[p]||p;
+  return heute!==id&&todayList().includes(heute)?heute:null;
+}
+function unpair(d,...ids){if(d.sup){d.sup=d.sup.filter(x=>!x.some(i=>ids.includes(i)));if(!d.sup.length)delete d.sup}}
+// Alle geplanten Sätze geschafft? (ohne Ziel und ohne letztes Mal gibt es kein „fertig“)
+const satt=id=>{const {n,goal}=progress(id);return !!goal&&n>=goal};
+/* Wie geht es nach einem Satz im Supersatz weiter?
+   jetzt = sofort zur anderen Übung, ohne Pause; sonst Pause und danach (falls nötig) zurück zur anderen */
+function superNext(id){
+  const p=partner(id);if(!p)return null;
+  const mine=todaySets(id).filter(work).length, other=todaySets(p).filter(work).length;
+  return {p,jetzt:other<mine&&!satt(p),dann:!satt(p)};
 }
 // Letztes Training mit dieser Übung vor dem Datum der Einheit: {date, sets} – Aufwärmsätze getrennt
 let lastMem=new Map();   // schon gesuchte Übungen, wird bei jedem Neuzeichnen geleert (sonst ruckelt es bei vielen Trainings)
@@ -298,11 +322,11 @@ function nextUp(e,last){
 }
 const range=t=>t.lo===t.hi?t.lo:`${t.lo}–${t.hi}`;
 const deNum=v=>String(v).replace('.',',');
-// Sätze kurz: „50 kg × 8, 8 · 45 kg × 7“
+// Sätze kurz: „8, 8 × 50 kg · 7 × 45 kg“
 function setsShort(sets){
   const g=[];
   sets.forEach(x=>{const l=g[g.length-1];if(l&&l.kg===x.kg)l.r.push(x.reps);else g.push({kg:x.kg,r:[x.reps]})});
-  return g.map(x=>(x.kg?kgFmt.format(x.kg)+' kg × ':'')+x.r.join(', ')+(x.kg?'':' Wdh.')).join(' · ');
+  return g.map(x=>x.r.join(', ')+(x.kg?' × '+kgFmt.format(x.kg)+' kg':' Wdh.')).join(' · ');
 }
 
 /* ---------- Zeichnen ---------- */
@@ -321,7 +345,7 @@ function renderSession(){
     const html=i<ids.length?pageHtml(ids[i],i,ids.length):endHtml(f,ids);
     if(p._html===html)return;
     const had=p.contains(document.activeElement);
-    p.innerHTML=p._html=html;
+    p.textContent='';p.innerHTML=p._html=html;   // erst leeren, sonst übernimmt Safari die getippten Zahlen aus den alten Feldern
     const row=p.querySelector('.tm-sets');row.scrollLeft=row.scrollWidth;   // viele Sätze: die neuesten zeigen
     if(had)p.querySelector('.tm-ok')?.focus({preventScroll:true});   // Tastatur: Fokus nicht verlieren
   });
@@ -335,19 +359,19 @@ function pageHtml(id,i,count){
   const ed=sets.find(x=>x.id===editSet), draft=S().draft?.[id]||{}, warm=ed?!!ed.warm:!!draft.warm;
   const done=!ed&&!warm&&goal&&n>=goal&&moreFor!==id;
   const v=ed||{...suggest(id,warm),...draft}, up=n?null:nextUp(e,last.sets), orig=swapOf(id);
-  const next=done&&nextOpen(id);
+  const next=done&&nextOpen(id), p=partner(id);
   return `<form class="tm-form" data-ex="${esc(id)}"${ed?` data-edit-set="${esc(ed.id)}"`:''} autocomplete="off" novalidate>
-    <div class="tm-name"><small>Übung ${i+1} von ${count}${orig?` · statt ${esc(exName(orig))}`:isExtra(id)?' · nur heute':''}</small>
+    <div class="tm-name"><small>Übung ${i+1} von ${count}${p?' · Supersatz':''}${orig?` · statt ${esc(exName(orig))}`:isExtra(id)?' · nur heute':''}</small>
       <h2${name.length>30?' class="long"':''}>${esc(name)}</h2></div>
     <p class="tm-satz">${ed?`${warm?'Aufwärmsatz':'Satz '+(sets.filter(work).indexOf(ed)+1)} ändern`
       :warm?'<button type="button" data-warm-off aria-label="Doch kein Aufwärmsatz">Aufwärmsatz <span aria-hidden="true">✕</span></button>'
       :done?`${n} von ${goal} Sätzen`:`Satz ${n+1}${n<goal?' von '+goal:''}`}</p>
     ${done?`<div class="tm-stage tm-fertig"><span aria-hidden="true">✓</span><button type="button" class="txt-btn" data-more="${esc(id)}">Noch ein Satz</button></div>
     <button type="button" class="btn tm-ok" data-goto="${esc(next)}"><span>${next===ENDE?'Zum Abschluss':'Weiter'}</span>${next===ENDE?'':`<small>${esc(exName(next))}</small>`}</button>`
-    :`<div class="tm-stage">${numHtml('kg','kg','Gewicht',v.kg)}${numHtml('reps','Wdh.','Wiederholungen',v.reps)}</div>
-    <button class="btn tm-ok"><span>${ed?'Übernehmen':isPast()?'Satz eintragen':'Satz geschafft'}</span></button>`}
+    :`<div class="tm-stage">${numHtml('reps','Wdh.','Wiederholungen',v.reps)}${numHtml('kg','kg','Gewicht',v.kg)}</div>
+    <button class="btn tm-ok"><span>${ed?'Übernehmen':isPast()?'Satz eintragen':'Satz geschafft'}</span>${p&&!ed&&!warm&&!satt(p)?`<small>dann ${esc(exName(p))}</small>`:''}</button>`}
     ${ed?`<div class="tm-sets"><button type="button" class="btn ghost danger" data-del="${esc(ed.id)}">Satz löschen</button><button type="button" class="btn ghost" data-set="${esc(ed.id)}">Abbrechen</button></div>`
-    :`<div class="tm-sets" role="group" aria-label="Sätze heute">${sets.map(x=>`<button type="button" class="tm-set num${x.warm?' warm':''}" data-set="${esc(x.id)}" aria-label="${x.warm?'Aufwärmsatz ':''}${setTxt(x)}, ändern">${x.kg?`<b>${kgFmt.format(x.kg)}</b><span>× ${x.reps}</span>`:`<b>${x.reps}</b><span>Wdh.</span>`}</button>`).join('')}</div>`}
+    :`<div class="tm-sets" role="group" aria-label="Sätze heute">${sets.map(x=>`<button type="button" class="tm-set num${x.warm?' warm':''}" data-set="${esc(x.id)}" aria-label="${x.warm?'Aufwärmsatz ':''}${setTxt(x)}, ändern">${x.kg?`<b>${x.reps}</b><span>× ${kgFmt.format(x.kg)}</span>`:`<b>${x.reps}</b><span>Wdh.</span>`}</button>`).join('')}</div>`}
     <div class="tm-info"><div><small>${last.date?'Letztes Mal · '+ago(last.date):'Zum ersten Mal'}</small>${last.date?`<span class="num">${setsShort(last.sets)}</span>`:'<span>Viel Erfolg!</span>'}</div>
       ${up!=null?`<button type="button" data-up="${up}"><small>Ziel geschafft</small><b class="num">${kg(up)}?</b></button>`
       :t?`<div class="tm-goal"><small>Ziel</small><span class="num">${t.sets} × ${range(t)}</span></div>`:''}</div>
@@ -485,7 +509,12 @@ $('tmPages').addEventListener('submit',e=>{
   freshSet=set.id;moreFor=null;clearDraft(ex);
   renderAll();save();
   $('tmSay').textContent='Eingetragen: '+setTxt(set);
-  buzz();if(!isPast())startRest();
+  const weiter=warm?null:superNext(ex);
+  if(!isPast()&&!weiter?.jetzt)startRest();
+  if(weiter?.jetzt)stopRest();
+  if(weiter?.dann)setTimeout(()=>{   // kurz warten, damit man den eingetragenen Satz noch sieht
+    if(current==='einheit'&&S()?.cur===ex&&!editSet&&!document.querySelector('dialog[open]')){tapLock=Date.now()+500;geheZu(weiter.p)}
+  },moving()?450:0);
   if(!warm&&best!=null&&w8>best)toast(`<span class="trophy" aria-hidden="true">🏆</span> Neuer Bestwert bei <b>${esc(exName(ex))}</b>: ${kg(w8)}`);
   else if(!warm&&bodyOnly&&reps>bestReps)toast(`<span class="trophy" aria-hidden="true">🏆</span> Neuer Bestwert bei <b>${esc(exName(ex))}</b>: ${reps} Wdh.`);
 });
@@ -525,7 +554,7 @@ $('v-einheit').addEventListener('click',e=>{
   else if(ds.add!=null)openPick('add');
   else if(ds.grid!=null)openGrid();
   else if(b.id==='tmMore')openMore();
-  else if(b.id==='sGo'){startTraining();save();updateClock();buzz();pop($('sClock'))}
+  else if(b.id==='sGo'){startTraining();save();updateClock();pop($('sClock'))}
   else if(b.id==='tmOut'){if(isPast())finishTraining();else location.hash='#training'}
 });
 
@@ -536,7 +565,7 @@ function openGrid(){
   d.innerHTML=`<div class="sheet-head"><div><h2 id="gridTitle">${esc(f.d.name)}</h2><span class="hint">${done} von ${ids.length} fertig</span></div>
       <button type="button" class="btn ghost sheet-x" data-close>Zurück</button></div>
     <div class="grid-tiles">${ids.map((id,i)=>{const {n,goal:g,st:x}=st[i];
-      return `<button type="button" class="${x}${id===s.cur?' cur':''}" data-goto="${esc(id)}"${id===s.cur?' aria-current="true"':''}><b>${esc(exName(id))}</b>
+      return `<button type="button" class="${x}${id===s.cur?' cur':''}" data-goto="${esc(id)}"${id===s.cur?' aria-current="true"':''}>${partner(id)?'<em>Supersatz</em>':''}<b>${esc(exName(id))}</b>
         <span class="num">${x==='done'?`<i aria-hidden="true">✓</i> ${plural(n,'Satz','Sätze')}`:x==='part'?(g?`${n} von ${g}`:plural(n,'Satz','Sätze')):'offen'}</span></button>`}).join('')}
       <button type="button" class="add" data-add><b aria-hidden="true">＋</b><span>Übung</span></button></div>
     <button type="button" class="btn ghost wide" data-finish>${finishTxt()}</button>`;
@@ -558,6 +587,7 @@ function openMore(){
   d.innerHTML=`<div class="sheet-head"><h2 id="exTitle">${esc(exName(id))}</h2><button type="button" class="btn ghost sheet-x" data-close>Fertig</button></div>
     ${row('warm','Aufwärmsatz eintragen','zählt nicht in Statistik und Bestwert')}
     ${orig?row('unswap','Zurücktauschen',`wieder ${esc(exName(orig))}`):row('swap','Nur heute ersetzen','der Plan bleibt gleich')}
+    ${partner(id)?row('unsup','Supersatz auflösen',`mit ${esc(exName(partner(id)))}`):todayList().length>1?row('sup','Supersatz mit …','im Wechsel, Pause erst nach beiden'):''}
     ${none&&lastTime(id).sets.length?row('copy','Alle Sätze vom letzten Mal eintragen',setsShort(lastTime(id).sets)):''}
     ${none&&isExtra(id)?row('drop','Aus dem heutigen Training nehmen'):''}
     <a class="set-row" href="#fortschritt" data-prog="${esc(id)}" data-close><span>Verlauf ansehen</span><i aria-hidden="true">›</i></a>
@@ -590,7 +620,8 @@ $('exDlg').addEventListener('change',e=>{
 $('exDlg').addEventListener('click',e=>{
   const act=e.target.closest('[data-act]')?.dataset.act, s=S(), id=$('exDlg').dataset.for;if(!act)return;
   closeDlg($('exDlg'));
-  if(act==='swap'){openPick('swap');return}
+  if(act==='swap'||act==='sup'){openPick(act);return}
+  if(act==='unsup')unpair(curDay(),planId(id));
   if(act==='warm'){editSet=null;clearDraft(id);setDraft(id,{warm:true})}
   if(act==='unswap'){const orig=swapOf(id);delete s.swap[orig];s.cur=orig;keepToday()}
   if(act==='drop'){const l=todayList();s.cur=l[l.indexOf(id)-1]||l[1]||ENDE;const after=s.extra.find(x=>x.id===id).nach;
@@ -603,29 +634,53 @@ $('exDlg').addEventListener('click',e=>{
   renderAll();save();
 });
 
-/* ---------- Übung auswählen: dazunehmen oder nur heute ersetzen ---------- */
-let pickMode='add';
-function openPick(mode){
-  const f=findDay(S().planId,S().dayId);
-  pickMode=mode;
-  $('pickTitle').textContent=mode==='swap'?'Nur heute ersetzen':'Übung hinzufügen';
-  $('pickName').value='';$('pickKeep').checked=false;$('pickKeepRow').hidden=mode==='swap';
-  $('pickKeepTxt').textContent=`Auch dauerhaft in „${f.d.name}“ aufnehmen`;
+/* ---------- Übung suchen und auswählen: ein Fenster für alles ----------
+   add = ins heutige Training, swap = nur heute ersetzen, sup = Partner für den Supersatz,
+   plan = in einen Tag im Plan (bleibt offen, für mehrere), prog = im Fortschritt ansehen */
+let pickMode='add', pickDay=null;   // pickDay = Tag im Plan, zu dem hinzugefügt wird
+const PICK={add:'Übung hinzufügen',swap:'Nur heute ersetzen',sup:'Supersatz mit …',plan:'Übungen für ',prog:'Übung suchen'};
+const nurSuche=()=>pickMode==='sup'||pickMode==='prog';   // hier kann man nichts Neues anlegen
+function openPick(mode,day=null){
+  pickMode=mode;pickDay=day;
+  $('pickTitle').textContent=PICK[mode]+(mode==='plan'?`„${day.name}“`:'');
+  $('pickDlg').querySelector('[data-close]').textContent=mode==='plan'?'Fertig':'Abbrechen';
+  $('pickName').placeholder=nurSuche()?'Suchen':'Suchen oder neuen Namen eintippen';
+  $('pickName').value='';$('pickKeep').checked=false;$('pickKeepRow').hidden=mode!=='add';
+  if(mode==='add')$('pickKeepTxt').textContent=`Auch dauerhaft in „${curDay().name}“ aufnehmen`;
   renderPick();openDlg($('pickDlg'));$('pickList').scrollTop=0;
 }
+const glatt=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');   // „Schrag“ findet auch „Schräg“
 function renderPick(){
-  const q=$('pickName').value.trim(), today=todayList(), low=q.toLowerCase();
-  const list=state.exercises.filter(e=>e.name.toLowerCase().includes(low)&&!(pickMode==='swap'&&today.includes(e.id))).sort((a,b)=>a.name.localeCompare(b.name,'de'));
-  $('pickList').innerHTML=(q&&!isKnownEx(q)?`<button type="button" class="new" data-new><b>„${esc(q)}“ neu anlegen</b><span aria-hidden="true">＋</span></button>`:'')
-    +list.map(e=>`<button type="button" data-pick="${esc(e.id)}"><b>${esc(e.name)}</b><span>${today.includes(e.id)?'heute dabei':''}</span></button>`).join('')
-    ||'<p class="hint">Keine Übung gefunden. Tipp oben einen Namen ein.</p>';
+  const q=$('pickName').value.trim(), m=pickMode, here=m==='plan'?pickDay.ex:m==='prog'?progList:todayList();
+  const words=glatt(q).split(/\s+/), passt=e=>{const n=glatt(e.name);return words.every(w=>n.includes(w))};   // Reihenfolge der Wörter egal
+  const list=state.exercises.filter(e=>passt(e)&&(m==='swap'?!here.includes(e.id):m==='sup'?here.includes(e.id)&&e.id!==S().cur:m==='prog'?here.includes(e.id):true))
+    .sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  $('pickList').innerHTML=(q&&!nurSuche()&&!isKnownEx(q)?`<button type="button" class="new" data-new><b>„${esc(q)}“ neu anlegen</b><span aria-hidden="true">＋</span></button>`:'')
+    +list.map(e=>`<button type="button" data-pick="${esc(e.id)}"><b>${esc(e.name)}</b><span>${m==='add'&&here.includes(e.id)?'heute dabei':m==='plan'&&here.includes(e.id)?'✓ dabei':''}</span></button>`).join('')
+    ||`<p class="hint">Keine Übung gefunden.${nurSuche()?'':' Tipp oben einen Namen ein.'}</p>`;
 }
 $('pickName').addEventListener('input',renderPick);
-$('pickForm').addEventListener('submit',e=>{e.preventDefault();const id=exId($('pickName').value);if(id)picked(id);else shake($('pickName'))});
+$('pickForm').addEventListener('submit',e=>{e.preventDefault();
+  if(nurSuche()){$('pickName').blur();return}   // Tastatur zu, dann in der Liste antippen
+  const id=exId($('pickName').value);if(id)picked(id);else shake($('pickName'))});
 $('pickList').addEventListener('click',e=>{
   const b=e.target.closest('[data-pick],[data-new]');if(b)picked(b.dataset.pick||exId($('pickName').value));
 });
 function picked(id){
+  if(pickMode==='plan'){   // Antippen nimmt auf, nochmal antippen nimmt wieder heraus
+    const d=pickDay, da=d.ex.includes(id);
+    if(da&&$('pickName').value.trim()&&document.activeElement===$('pickName')){$('pickName').select();return}   // Name eingetippt, Übung steht schon drin
+    if(da){d.ex=d.ex.filter(x=>x!==id);unpair(d,id)}else d.ex.push(id);
+    $('pickName').value='';const top=$('pickList').scrollTop;
+    renderAll();save();renderPick();$('pickList').scrollTop=top;return;
+  }
+  if(pickMode==='prog'){progEx=id;closeDlg($('pickDlg'));renderProg();return}
+  if(pickMode==='sup'){
+    const d=curDay(), l=todayList(), a=S().cur, [x,y]=l.indexOf(a)<l.indexOf(id)?[a,id]:[id,a];
+    unpair(d,planId(a),planId(id));d.sup=[...(d.sup||[]),[planId(x),planId(y)]];
+    closeDlg($('pickDlg'));renderAll();geheZu(a,false);save();
+    toast(`Supersatz: <b>${esc(exName(x))}</b> und <b>${esc(exName(y))}</b>`);return;
+  }
   const s=S(), {d}=findDay(s.planId,s.dayId), cur=s.cur===ENDE?null:s.cur, here=todayList().includes(id);
   if(pickMode==='add'){
     if($('pickKeep').checked&&!d.ex.includes(id)){   // dauerhaft: im Plan hinter die aktuelle Übung (oder die letzte davor, die im Plan steht)
@@ -664,7 +719,6 @@ function finishTraining(){
   if(w)Sicherung.sichern(true);   // jedes Training gleich sichern (tut nichts, wenn die automatische Sicherung aus ist)
   if(w)showDay();else location.hash='#training';
   if(w&&setsOfW(w.id).some(work))setTimeout(()=>showSummary(w),moving()?350:0);   // nach dem Seitenwechsel
-  updateWake();
 }
 
 /* Zusammenfassung nach „Training beenden“: Dauer, Sätze, Volumen, Vergleich mit dem letzten Mal desselben Tags, neue Bestwerte */
@@ -685,7 +739,6 @@ function showSummary(w){
     ${prs.length?`<div class="sum-prs"><b>${prs.length===1?'Neuer Bestwert':plural(prs.length,'neuer Bestwert','neue Bestwerte')}</b>${prs.slice(0,4).map(p=>`<span>🏆 ${esc(exName(p.ex))} <i class="num">${prTxt(p)}</i></span>`).join('')}</div>`:''}
     <div class="ask-btns one"><button type="button" class="btn" data-close>Super!</button></div>`;
   openDlg(d);
-  if(prs.length)buzz(2);
 }
 /* Fenster öffnen/schließen mit Animation – für Einstellungen und Zusammenfassung */
 function openDlg(d){
@@ -717,19 +770,6 @@ function updateClock(){
     if(live.dataset.day!==s.dayId+s.start){live.dataset.day=s.dayId+s.start;live.innerHTML=`<span class="pulse" aria-hidden="true"></span><div><b>Training läuft · ${esc(f.d.name)}</b><span class="num">${clockTxt(Date.now()-s.start)}</span></div><i aria-hidden="true">Weiter ›</i>`;}
     else live.querySelector('.num').textContent=clockTxt(Date.now()-s.start);
   }else delete live.dataset.day;
-  updateWake();
-}
-/* Bildschirm anlassen, solange ein Training läuft (Einstellung „Bildschirm anlassen“).
-   Das iPhone gibt die Sperre selbst wieder frei, wenn die App in den Hintergrund geht – beim Zurückkommen holen wir sie neu. */
-let wakeLock=null, wakeBusy=false;
-async function updateWake(){
-  const want=!!(state.settings.wake&&state.session?.start&&!document.hidden);
-  if(!('wakeLock' in navigator)||wakeBusy)return;
-  if(want&&!wakeLock){
-    wakeBusy=true;
-    try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}catch(err){}
-    wakeBusy=false;
-  }else if(!want&&wakeLock){const l=wakeLock;wakeLock=null;l.release().catch(()=>{})}
 }
 setInterval(()=>{if(current==='einheit'||current==='training')updateClock()},1000);
 
@@ -739,7 +779,6 @@ const mmss=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+':'+pad(t%60)
 let restT=null, restHide=null;
 function startRest(){
   const sec=state.settings.rest;if(!sec||!state.session)return;
-  unlockAudio();
   state.session.rest={end:Date.now()+sec*1000,dur:sec*1000};save();
   const el=$('rest'), wasHidden=el.hidden||el.classList.contains('done');
   tickRest();
@@ -763,7 +802,6 @@ function finishRest(silent){
   if(silent){hideRest();return}
   const el=$('rest');
   el.classList.add('done');$('restLbl').textContent='Pause vorbei';$('restTime').textContent='Los geht’s!';$('restBar').style.transform='none';
-  buzz(3);beep();
   clearTimeout(restHide);restHide=setTimeout(hideRest,5000);
 }
 function hideRest(){
@@ -783,36 +821,6 @@ $('rest').addEventListener('click',e=>{
 });
 // App kommt aus dem Hintergrund zurück → Timer sofort aktualisieren
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tickRest();updateClock()}});
-
-/* Vibration: Android kann das direkt. Am iPhone (ab iOS 18) klappt nur ein Trick:
-   ein unsichtbarer Schalter wird „angetippt“ – das iPhone gibt dabei ein kurzes Klopfen. */
-function buzz(n=1){
-  if(!state.settings.vib)return;
-  if(navigator.vibrate&&!/iP(hone|ad)/.test(navigator.userAgent)){navigator.vibrate(n>1?[250,120,250,120,400]:25);return}
-  for(let i=0;i<n;i++)setTimeout(()=>{
-    const l=document.createElement('label'), c=document.createElement('input');
-    c.type='checkbox';c.setAttribute('switch','');l.style.display='none';l.setAttribute('aria-hidden','true');
-    l.appendChild(c);document.head.appendChild(l);l.click();l.remove();
-  },i*220);
-}
-// Ton am Ende der Pause: drei kurze Pieptöne (nur hörbar, wenn das Handy nicht stumm ist)
-let actx=null;
-function unlockAudio(){   // muss einmal bei einem Tipp passieren, sonst darf die Seite später keinen Ton abspielen
-  try{
-    if(navigator.audioSession)navigator.audioSession.type='transient';   // iPhone: Musik nur kurz leiser, nicht stoppen
-    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
-    if(actx.state==='suspended')actx.resume();
-  }catch(err){}
-}
-function beep(){
-  if(!actx||!state.settings.sound)return;
-  try{[0,.28,.56].forEach((d,i)=>{
-    const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+d;
-    o.frequency.value=i===2?1175:880;o.connect(g);g.connect(actx.destination);
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
-    o.start(t);o.stop(t+.22);
-  })}catch(err){}
-}
 
 /* ---------- Kalender ---------- */
 let calMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1), calSel=today();
@@ -873,10 +881,10 @@ $('calNext').addEventListener('click',()=>{calMonth=new Date(calMonth.getFullYea
 const METRIC={
   max:{name:'Schwerster Satz',hint:'Pro Training der schwerste Satz dieser Übung.'},
   orm:{name:'Geschätztes Maximum',hint:'Was du rechnerisch für 1 Wiederholung schaffen würdest: Gewicht × (1 + Wiederholungen ÷ 30), bester Satz des Tages. So lassen sich Sätze mit unterschiedlich vielen Wiederholungen vergleichen.'},
-  vol:{name:'Volumen',hint:'Pro Training alle Sätze dieser Übung zusammengezählt (Gewicht × Wiederholungen).'},
+  vol:{name:'Volumen',hint:'Pro Training alle Sätze dieser Übung zusammengezählt (Wiederholungen × Gewicht).'},
   reps:{name:'Meiste Wiederholungen',hint:'Übung ohne Gewicht: pro Training der Satz mit den meisten Wiederholungen.'}
 };
-let progEx=null;
+let progEx=null, progList=[];   // progList = alle Übungen mit Einträgen
 
 function renderExFilter(all){
   // nur Übungen mit Einträgen, die zuletzt trainierte zuerst
@@ -884,7 +892,7 @@ function renderExFilter(all){
   all.forEach(s=>{if(!last.has(s.ex)||s.date>last.get(s.ex))last.set(s.ex,s.date)});
   const list=[...last.keys()].sort((a,b)=>last.get(b).localeCompare(last.get(a)));
   if(!list.includes(progEx))progEx=list[0]||null;
-  $('aEx').innerHTML=list.map(id=>`<option value="${id}"${id===progEx?' selected':''}>${esc(exName(id))}</option>`).join('');
+  progList=list;$('aEx').textContent=progEx?exName(progEx):'–';$('aEx').disabled=!list.length;
 }
 
 // Ein Punkt pro Trainingstag: schwerster Satz, geschätztes Maximum und Volumen
@@ -1237,22 +1245,25 @@ function renderProg(anim=true){
   renderStats(all,chartPts,chartMetric);
   renderChart(anim);
 }
-$('aEx').addEventListener('change',()=>{progEx=$('aEx').value;renderProg()});
+$('aEx').addEventListener('click',()=>openPick('prog'));
 $('aMetric').addEventListener('change',()=>renderProg());
 let resizeT;window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>renderProg(false),150)});
 
 /* ---------- Pläne bearbeiten ---------- */
+// Kleiner Hinweis im Plan, wenn die Übung zu einem Supersatz gehört
+const supTxt=(d,id)=>{const x=d.sup?.find(x=>x.includes(id)&&x.every(i=>d.ex.includes(i)));return x?`<small>Supersatz mit ${esc(exName(x[x[0]===id?1:0]))}</small>`:''};
 function renderPlans(){
+  $('plans').textContent='';   // erst leeren, sonst übernimmt Safari getippte Namen aus den alten Feldern
   $('plans').innerHTML=state.plans.map(p=>`<div class="card plan">
     <div class="plan-head"><label>Name des Plans<input value="${esc(p.name)}" data-pname="${p.id}" maxlength="40"></label>
       <button class="btn ghost danger" type="button" data-pdel="${p.id}">Plan löschen</button></div>
     ${p.days.map(d=>`<div class="pday">
       <div class="pday-head"><input value="${esc(d.name)}" data-dname="${p.id}|${d.id}" maxlength="30" aria-label="Name des Tages">
         <button class="icon-btn" type="button" data-ddel="${p.id}|${d.id}" aria-label="Tag ${esc(d.name)} löschen">×</button></div>
-      <ul class="pex">${d.ex.map((id,i)=>`<li><span>${esc(exName(id))}</span>
+      <ul class="pex">${d.ex.map((id,i)=>`<li><span>${esc(exName(id))}${supTxt(d,id)}</span>
         ${i?`<button class="icon-btn" type="button" data-xup="${p.id}|${d.id}|${i}" aria-label="Nach oben">↑</button>`:'<span></span>'}
         <button class="icon-btn" type="button" data-xdel="${p.id}|${d.id}|${i}" aria-label="${esc(exName(id))} entfernen">×</button></li>`).join('')}</ul>
-      <form class="xadd" data-day="${p.id}|${d.id}" autocomplete="off"><input name="ex" list="exNames" maxlength="60" placeholder="Übung hinzufügen" aria-label="Übung zu ${esc(d.name)} hinzufügen"><button class="btn ghost">＋</button></form>
+      <button class="btn ghost xadd" type="button" data-xadd="${p.id}|${d.id}">＋ Übung</button>
     </div>`).join('')}
     <button class="btn ghost" type="button" data-dadd="${p.id}">＋ Tag hinzufügen</button>
   </div>`).join('')||`<div class="card empty">${EMPTY_ICO}<b>Keine Pläne</b><p>Leg unten einen neuen Plan an.</p></div>`;
@@ -1276,20 +1287,6 @@ $('plans').addEventListener('change',e=>{
   else return;
   renderHome();save();
 });
-// Übung zu einem Tag im Plan hinzufügen
-$('plans').addEventListener('submit',e=>{
-  const f=e.target.closest('.xadd');if(!f)return;
-  e.preventDefault();
-  const key=f.dataset.day, {d}=planDay(key), id=exId(f.ex.value);
-  if(!id){shake(f.ex);return}
-  const isNew=!d.ex.includes(id);
-  if(isNew)d.ex.push(id);
-  renderAll();save();
-  const form=document.querySelector(`.xadd[data-day="${key}"]`);
-  if(isNew)rise([form.previousElementSibling.lastElementChild],0,8);
-  form?.querySelector('input').focus();   // gleich die nächste eintippen
-});
-
 // Element erst weich ausblenden, dann die eigentliche Änderung ausführen
 function leave(el,done){
   if(!el||!moving())return done();
@@ -1321,7 +1318,7 @@ function ask({title,text='',ok='OK',danger=false,icon}){
 
 /* ---------- Ein Klick-Empfänger für alle Knöpfe in den Listen ---------- */
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-start],[data-cal],[data-date],[data-edit],[data-wdel],[data-prog],[data-pdel],[data-ddel],[data-dadd],[data-xdel],[data-xup],[data-mark],[data-backfill],[data-bwdel]');
+  const b=e.target.closest('[data-start],[data-cal],[data-date],[data-edit],[data-wdel],[data-prog],[data-pdel],[data-ddel],[data-dadd],[data-xdel],[data-xadd],[data-xup],[data-mark],[data-backfill],[data-bwdel]');
   if(!b)return;
   const ds=b.dataset;
   if(ds.start){
@@ -1373,7 +1370,8 @@ document.addEventListener('click',e=>{
     if(!d.ex.length){go();return}
     ask({title:`Tag „${d.name}“ löschen?`,text:'Der Tag verschwindet aus dem Plan. Deine Trainingsdaten bleiben erhalten.',ok:'Löschen',danger:true}).then(ok=>ok&&go());return}
   if(ds.xdel){const [pid,did,i]=ds.xdel.split('|'), {d}=planDay(pid+'|'+did);
-    leave(b.closest('li'),()=>{snapshot();d.ex.splice(+i,1);renderAll();save()});return}
+    leave(b.closest('li'),()=>{snapshot();unpair(d,d.ex[+i]);d.ex.splice(+i,1);renderAll();save()});return}
+  if(ds.xadd){openPick('plan',planDay(ds.xadd).d);return}
   if(ds.xup){const [pid,did,i]=ds.xup.split('|'), {d}=planDay(pid+'|'+did);[d.ex[i-1],d.ex[i]]=[d.ex[i],d.ex[i-1]];renderAll();save();
     const li=document.querySelector(`[data-dname="${pid}|${did}"]`)?.closest('.pday').querySelectorAll('.pex li')[i-1];
     if(li&&moving())li.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:350,easing:SOFT});
@@ -1382,7 +1380,6 @@ document.addEventListener('click',e=>{
 
 /* ---------- Alles neu zeichnen ---------- */
 function renderAll(){
-  $('exNames').innerHTML=state.exercises.map(e=>`<option value="${esc(e.name)}">`).join('');
   renderHome();renderSession();renderCal();renderPlans();renderBackup();renderProg(false);
   if(current==='woche')renderWoche();
 }
@@ -1431,20 +1428,6 @@ function renderBackup(){
   $('bkLast').textContent=last?new Date(last).toLocaleDateString('de-DE'):'noch nie';
 }
 
-// Erinnerung, wenn lange keine Sicherungsdatei angelegt wurde (Einstellungen → Sicherung)
-function renderRemind(){
-  const el=$('bkRemind'), days=state.settings.bkDays;
-  let last=null;try{last=localStorage.getItem(LAST_KEY)}catch(err){}
-  const since=last?Math.floor((Date.now()-new Date(last))/864e5):null;
-  const due=days&&state.workouts.length>=(last?1:3)&&(since==null||since>=days)&&!(state.settings.bkSnooze>today());
-  const auto=Sicherung.stand(), gesichert=auto&&!Sicherung.achtung(auto);   // läuft die automatische Sicherung, braucht es keine Erinnerung
-  el.hidden=!due||gesichert;if(el.hidden)return;
-  el.innerHTML=`<span class="bk-ico" aria-hidden="true">💾</span>
-    <div><b>${since==null?'Noch keine Sicherung':`Letzte Sicherung vor ${since} Tagen`}</b>
-    <span>Deine Trainings liegen nur auf diesem Gerät. Einmal einschalten, dann sichert die App von selbst.</span></div>
-    <div class="bk-acts"><a class="btn" href="../sicherung/">Automatisch sichern</a><button type="button" class="txt-btn" data-bk-later>Später</button></div>`;
-}
-
 /* Sicherungsdatei ablegen.
    iPhone/Handy: öffnet das Teilen-Menü → „In Dateien sichern“ → z. B. iCloud Drive.
    Computer: normaler Download in den Downloads-Ordner.
@@ -1453,7 +1436,8 @@ async function saveFile(name,text){
   const file=new File([text],name,{type:'application/json'});
   const touch=matchMedia('(pointer: coarse)').matches;
   if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:name});return 'geteilt'}
+    // nur die Datei, kein Titel: aus einem Titel macht das iPhone eine zweite Datei „Text.txt“
+    try{await navigator.share({files:[file]});return 'geteilt'}
     catch(err){if(err.name==='AbortError')return 'abgebrochen'}   // anderer Fehler → unten normal herunterladen
   }
   const url=URL.createObjectURL(file);
@@ -1478,7 +1462,7 @@ $('exportBtn').addEventListener('click',async()=>{
   const how=await saveFile(name,JSON.stringify(backup,null,2));
   if(how==='abgebrochen'){$('exportInfo').textContent='Sichern abgebrochen.';return}
   try{localStorage.setItem(LAST_KEY,new Date().toISOString())}catch(err){}
-  renderBackup();renderRemind();
+  renderBackup();
   $('exportInfo').textContent=SAVED_MSG[how](name);
 });
 $('importBtn').addEventListener('click',()=>$('importFile').click());
@@ -1498,8 +1482,9 @@ function cleanImport(b){
     return x;
   });
   const ex=new Set(exercises.map(e=>e.id));
+  const cleanSup=l=>{const sup=(Array.isArray(l)?l:[]).filter(x=>Array.isArray(x)&&x.length===2&&x[0]!==x[1]&&x.every(i=>ex.has(String(i)))).map(x=>x.map(String));return sup.length?{sup}:{}};
   const plans=(b.plans||[]).filter(p=>p&&p.id).map(p=>({id:String(p.id),name:str(p.name,40)||'Plan',
-    days:(p.days||[]).filter(d=>d&&d.id).map(d=>({id:String(d.id),name:str(d.name,30)||'Tag',ex:(d.ex||[]).map(String).filter(id=>ex.has(id))}))}));
+    days:(p.days||[]).filter(d=>d&&d.id).map(d=>({id:String(d.id),name:str(d.name,30)||'Tag',ex:(d.ex||[]).map(String).filter(id=>ex.has(id)),...cleanSup(d.sup)}))}));
   // „nur heute“-Übungen und Tausch: nur Verweise auf Übungen, die es gibt
   const deviations=w=>{
     const extra=(Array.isArray(w.extra)?w.extra:[]).filter(x=>x&&ex.has(String(x.id))).map(x=>({id:String(x.id),nach:x.nach==null?null:String(x.nach)}));
@@ -1514,9 +1499,7 @@ function cleanImport(b){
     .filter(s=>wids.has(s.wid)&&ex.has(s.ex)&&!isNaN(s.kg)&&s.reps>=1);
   const body=[...new Map((b.body||[]).filter(x=>x&&isDay(x.date)&&num(x.kg)>0).map(x=>[x.date,{date:x.date,kg:num(x.kg)}])).values()];
   const r=parseInt(b.settings?.rest,10);
-  const bs=b.settings||{}, def=blank().settings, bool=(k)=>typeof bs[k]==='boolean'?bs[k]:def[k];
-  const settings={rest:r>=0&&r<=600?r:90,wake:bool('wake'),vib:bool('vib'),sound:bool('sound'),
-    step:[1,1.25,2.5,5].includes(+bs.step)?+bs.step:2.5,bkDays:[0,7,14,30].includes(+bs.bkDays)?+bs.bkDays:14,bkSnooze:isDay(bs.bkSnooze)?bs.bkSnooze:''};
+  const settings={rest:r>=0&&r<=600?r:90,step:[1,1.25,2.5,5].includes(+b.settings?.step)?+b.settings.step:2.5};
   const marks={};
   Object.entries(b.marks||{}).forEach(([d,m])=>{if(isDay(d)&&(m==='rest'||m==='skip'))marks[d]=m});
   const since=isDay(b.since)?b.since:(workouts.map(w=>w.date).sort()[0]||today());
@@ -1533,35 +1516,27 @@ $('importFile').addEventListener('change',async()=>{
   const when=b.exportiert?` vom ${new Date(b.exportiert).toLocaleDateString('de-DE')}`:'';
   if(!await ask({title:'Gespeicherte Daten laden?',text:`Sicherung${when}: ${plural(next.plans.length,'Plan','Pläne')}, ${plural(next.workouts.length,'Training','Trainings')}.\nDeine aktuellen Daten werden dabei ersetzt.`,ok:'Laden',icon:'⤓'})){info.textContent='Laden abgebrochen – nichts geändert.';return}
   snapshot();state=next;dropEmptyWorkouts();renderAll();route();save();
-  info.textContent=`Daten aus „${file.name}“ geladen. Oben auf „Rückgängig“ tippen, um den vorherigen Stand zurückzuholen.`;
+  info.textContent='';closeDlg($('setDlg'));
+  toast('Daten geladen <button type="button" class="txt-btn" data-undo>Rückgängig</button>',8000);
 });
 
 /* ---------- Einstellungen (Zahnrad oben rechts) ---------- */
 function renderSettings(){
   const d=$('setDlg');
   d.querySelectorAll('[data-setting]').forEach(el=>{
-    const v=state.settings[el.dataset.setting];
-    if(el.type==='checkbox')el.checked=!!v;else el.value=String(v);
+    el.value=String(state.settings[el.dataset.setting]);
   });
   d.querySelectorAll('[data-theme-set]').forEach(b=>{const on=b.dataset.themeSet===getTheme();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  if(!('wakeLock' in navigator))$('wakeHint').textContent='wird von diesem Gerät/Browser leider nicht unterstützt';
 }
-$('setBtn').addEventListener('click',()=>{renderSettings();openDlg($('setDlg'))});
+$('setBtn').addEventListener('click',()=>{renderSettings();$('exportInfo').textContent='';openDlg($('setDlg'))});
 $('setDlg').addEventListener('change',e=>{
   const el=e.target.closest('[data-setting]');if(!el)return;
-  const k=el.dataset.setting;
-  state.settings[k]=el.type==='checkbox'?el.checked:+el.value;
+  state.settings[el.dataset.setting]=+el.value;
   save();
-  if(k==='bkDays')renderRemind();
-  if(k==='wake')updateWake();
-  if(k==='vib'&&el.checked)buzz();
 });
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-theme-set]');
   if(t){setTheme(t.dataset.themeSet);renderSettings();if(current==='fortschritt')renderProg(false);return}
-  if(e.target.closest('[data-backup-now]')){$('exportBtn').click();return}
-  if(e.target.closest('[data-bk-later]')){state.settings.bkSnooze=addDays(today(),3);save();
-    const el=$('bkRemind');if(moving())el.animate([{opacity:1},{opacity:0,transform:'scale(.97)'}],{duration:220}).onfinish=renderRemind;else renderRemind()}
 });
 
 /* ---------- Speichern im Browser (localStorage) ---------- */
@@ -1579,8 +1554,8 @@ function load(){
       // ältere Daten ohne „since“: ab dem ersten Training automatisch Ruhetage zeigen
       if(!saved.since)state.since=state.workouts.map(w=>w.date).sort()[0]||today();
       if(!saved.marks)state.marks={};
-      // ältere Daten: neue Einstellungen ergänzen
-      state.settings={...blank().settings,...saved.settings};
+      // nur die heutigen Einstellungen übernehmen (frühere wie Ton oder Vibration fallen weg)
+      const def=blank().settings;state.settings={rest:saved.settings?.rest??def.rest,step:saved.settings?.step??def.step};
       setS('');return true;
     }
     setS('');

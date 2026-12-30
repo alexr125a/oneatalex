@@ -7,7 +7,7 @@ const sicherDatum=()=>{try{const t=localStorage.getItem(SICHER_KEY);return t?new
 async function saveFile(name,text){
   const file=new File([text],name,{type:'application/json'});
   if(matchMedia('(pointer: coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:name});return 'geteilt'}
+    try{await navigator.share({files:[file]});return 'geteilt'}
     catch(e){if(e.name==='AbortError')return 'abgebrochen'}                   // anderer Fehler → unten normal herunterladen
   }
   const url=URL.createObjectURL(file), a=document.createElement('a');

@@ -48,10 +48,14 @@ const catOpts=sel=>CATS.map(c=>`<option value="${esc(c)}"${c===sel?' selected':'
 $('fCat').innerHTML=catOpts(CATS[0]);
 const ivOpts=sel=>Object.keys(IVL).map(k=>`<option value="${k}"${k===sel?' selected':''}>${IVL[k]}</option>`).join('');
 
+/* Kasten neu füllen. Erst leeren: Kommt derselbe Text noch einmal, übernimmt Safari sonst die getippten Zahlen
+   aus den alten Feldern (nach „Laden“ stand deshalb weiter der geänderte Betrag da, obwohl der richtige geladen war) */
+function fuelle(el,html){el.textContent='';el.innerHTML=html}
+
 function renderList(){
   const L=$('list');
   if(!state.items.length){L.innerHTML=emptyBox('Noch keine Fixkosten','Trag oben deine erste regelmäßige Ausgabe ein – oder schau dir das Tool erst mit Beispielen an.','<button class="btn ghost" id="sample" type="button">Beispiele laden</button>');return}
-  L.innerHTML=state.items.map(it=>`<div class="row" data-id="${esc(it.id)}">
+  fuelle(L,state.items.map(it=>`<div class="row" data-id="${esc(it.id)}">
     <span class="tag" style="background:${IVC[it.iv]}"></span>
     <input class="nm" data-f="name" value="${esc(it.name)}" aria-label="Bezeichnung">
     <input class="num" data-f="amt" inputmode="decimal" value="${esc(fmtIn(it.amt))}" aria-label="Betrag">
@@ -60,7 +64,7 @@ function renderList(){
     <button class="del" data-del aria-label="Löschen">×</button>
     ${it.iv!=='m'?`<div class="pm" data-pm>= ${eur.format(mon(it))} pro Monat</div>`:''}
   </div>`).join('')+`<div class="list-foot"><p class="hint">Vierteljährliche Beträge werden durch 3 geteilt, jährliche durch 12.</p>
-    <button class="btn ghost danger" id="clearAll" type="button">Alle Fixkosten löschen</button></div>`;
+    <button class="btn ghost danger" id="clearAll" type="button">Alle Fixkosten löschen</button></div>`);
   // Neue Posten gleiten von oben herein – bei mehreren leicht nacheinander
   if(moving())[...fresh].forEach((id,i)=>{
     const row=L.querySelector(`.row[data-id="${CSS.escape(id)}"]`);
@@ -88,12 +92,12 @@ function renderTotals(){
 function renderOpt(){
   const O=$('olist');
   if(!state.items.length){O.innerHTML=emptyBox('Noch nichts zum Optimieren','Erfasse zuerst deine Fixkosten – dann kannst du hier durchspielen, was sich sparen lässt.','<a class="btn" href="#erfassen">Zum Erfassen</a>')}
-  else O.innerHTML=state.items.map(it=>`<div class="orow${it.off?' off':''}" data-id="${esc(it.id)}">
+  else fuelle(O,state.items.map(it=>`<div class="orow${it.off?' off':''}" data-id="${esc(it.id)}">
     <label class="sw"><input type="checkbox" data-f="on"${it.off?'':' checked'} aria-label="${esc(it.name)} behalten"><span></span></label>
     <div><div class="nm2"><span class="ico" aria-hidden="true">${ICON[it.cat]||ICON.Sonstiges}</span>${esc(it.name)}</div><div class="meta">${eur.format(num(it.amt))} ${IVL[it.iv]}</div></div>
     <input class="num oi" data-f="opt" inputmode="decimal" placeholder="${esc(fmtIn(num(it.amt)))}" value="${esc(fmtIn(it.opt))}" aria-label="Neuer Betrag ${IVL[it.iv]}"${it.off?' disabled':''}>
     <div class="num sv" data-sv></div>
-  </div>`).join('');
+  </div>`).join(''));
   optTotals();
 }
 function optTotals(){
@@ -173,6 +177,8 @@ function renderCats(){
     ||'<li class="lbl">Noch keine Kosten</li>';
 }
 const find=id=>state.items.find(i=>i.id===id);
+// Betrag antippen: alles markiert, damit man gleich lostippen kann (sonst steht der Cursor am iPhone vor der Zahl)
+document.addEventListener('focusin',e=>{if(e.target.matches('input[inputmode=decimal]'))setTimeout(()=>e.target.select(),0)});
 function renderAll(){renderList();renderTotals();renderOpt();renderBackup()}
 
 /* Schalter „Kategorien“: ein = Kategorie-Felder + Diagramm, aus = alles ausgeblendet.
@@ -249,7 +255,8 @@ async function saveFile(name,text){
   const file=new File([text],name,{type:'application/json'});
   const touch=matchMedia('(pointer: coarse)').matches;
   if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:name});return 'geteilt'}
+    // nur die Datei, kein Titel: aus einem Titel macht das iPhone eine zweite Datei „Text.txt“
+    try{await navigator.share({files:[file]});return 'geteilt'}
     catch(err){if(err.name==='AbortError')return 'abgebrochen'}   // anderer Fehler → unten normal herunterladen
   }
   const url=URL.createObjectURL(file);

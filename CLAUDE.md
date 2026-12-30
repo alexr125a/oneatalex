@@ -8,6 +8,7 @@ damit man schnell an jedes Tool kommt. Erstes Tool: der **Fixkosten Optimierer**
 ## So arbeiten wir
 - Auf **Deutsch** antworten, jede Code-Änderung kurz und einsteigerfreundlich erklären (was und warum)
 - Kleine Schritte, nach jedem Schritt erklären und testen lassen, erst dann committen
+- Wünsche und Fehler erst **sammeln und gliedern**, umgesetzt wird nur auf ein klares Okay von Alex
 - **Pro Patch zusammenfassen**, nicht jede Kleinigkeit einzeln: ein Commit, ein Eintrag in `neues.js` (für die Freunde, einfache Worte) und eine kurze Zeile im Obsidian-Log mit demselben Inhalt. Nur dringende Fehler gehen einzeln raus
 
 ## Aufbau
@@ -62,7 +63,8 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
   kommen per Export → Import ins Toolkit
 - Jedes Tool speichert **nach jeder Änderung automatisch** und fordert beim Start dauerhaften Speicher an (`navigator.storage.persist()`)
-- „Speichern“ nutzt `saveFile()`: am Handy das Teilen-Menü („In Dateien sichern“ → iCloud Drive), am Computer normaler Download. In neue Tools mitkopieren
+- „Speichern“ nutzt `saveFile()`: am Handy das Teilen-Menü („In Dateien sichern“ → iCloud Drive), am Computer normaler Download. In neue Tools mitkopieren. Beim Teilen nur `files` angeben: Aus einem `title` macht das iPhone eine zweite Datei „Text.txt“
+- **Safari und `innerHTML`**: Setzt man denselben Text noch einmal ein, übernimmt Safari getippte Werte aus den alten Eingabefeldern (nach „Laden“ stand der alte Betrag nicht wieder da). Bei Kästen mit Eingabefeldern deshalb vorher `el.textContent=''` (Vorbild `fuelle` in `fixkosten/app.js`)
 - Service-Worker-Ablage heißt `alex-toolkit` (nicht `fixkosten-app`, das gehört der alten App)
 
 ## Automatische Sicherung (`sicherung.js`, Seite `sicherung/`)
@@ -81,6 +83,8 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Trainingsmodus** (`#einheit`, Klasse `modus` am `<html>`): immer nur EINE Übung auf dem Bildschirm, Kopf und Fuß weg. Seiten nebeneinander in `#tmPages` (scroll-snap, `pageHtml`/`endHtml`), nächste Übung rechts; dazu Pfeile, Punkte und das **Raster** (`openGrid`) mit allen Übungen, „＋ Übung“ und „Training beenden“.
   Gewicht und Wiederholungen stehen vom letzten Mal drin (`suggest`, angefangene Eingaben in `session.draft`), „Satz geschafft“ → Pause startet; Sätze erreicht → Knopf heißt „Weiter“. Seltenes steht unter „⋯“ (`openMore`). Eine neue Übung kommt direkt hinter die aktuelle, nur heute (`session.extra`) oder dauerhaft in den Plan.
   Nachtragen und Bearbeiten laufen getrennt vom laufenden Training in `state.past` (`S()` liefert das richtige)
+- **Reihenfolge überall Wiederholungen × Gewicht** („10 × 50 kg“, `setTxt`/`setsShort`), auch bei den Eingabefeldern: links Wdh., rechts kg. Die Zahlen stehen bewusst ohne Karte frei auf dem Hintergrund, darunter orange getönte Tasten (`.tm-stage`, Höhen über `--tk` und `--sh`)
+- Meldungen (`.toast`) sitzen im Trainingsmodus oben, sonst unten. Regeln für unten nur mit `html:not(.modus)`, sonst wird die Meldung über den ganzen Bildschirm gezogen
 - Klassenname `rest` gehört dem Ruhetag im Kalender, der Pausen-Timer (`#rest`) heißt `pause`
 - Bereiche: **Training** (`#training`), **Kalender** (`#kalender`), **Woche** (`#woche`), **Fortschritt** (`#fortschritt`); dazu `#einheit` (ein Training tracken) und `#plaene` (Pläne bearbeiten)
 - **Pläne** mit Tagen und Übungen; Vorlagen **Push Pull Legs** und **Upper Lower** (beim ersten Start beide angelegt, beim neuen Plan wählbar)
@@ -89,15 +93,16 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - Training: Plan wählen → „Welcher Tag ist heute?“ → pro Übung „Letztes Mal …“, Sätze, Eingabe (Vorschlag aus letztem Satz). Übung zum Tag hinzufügen geht direkt im Training
 - Kalender: Monatsansicht, Trainingstage orange mit Tagesname; Tag antippen → Sätze, Volumen, Bearbeiten/Löschen
 - Ruhetage: vergangene Tage ohne Training (ab `since`) gelten automatisch als Ruhetag; im Kalender änderbar auf „Ausgelassen“ (`marks`), dort auch „Training nachtragen“
-- Im Training: **Pausen-Timer** nach jedem Satz (Zeit wählbar, ±15 s; Ende = Vibration + Piepton – am iPhone nur per Schalter-Trick ab iOS 18 und nicht bei gesperrtem Bildschirm),
+- Im Training: **Pausen-Timer** nach jedem Satz (Zeit wählbar, ±15 s), am Ende nur eine Anzeige. Ton, Vibration und „Bildschirm anlassen“ hat Alex 12/2026 bewusst entfernt (am iPhone unzuverlässig), nicht wieder einbauen,
   **Trainingsuhr** ab dem ersten Satz, optionale **Aufwärmsätze** (`warm:true`, zählen nirgends in Statistik/Volumen/Bestwert),
   Satz antippen = ändern. Unter „⋯“ pro Übung: Aufwärmsatz, „Nur heute ersetzen“ (`session.swap`), alle Sätze vom letzten Mal eintragen, Verlauf, Pause, **Ziel** (Sätze × Wdh. von–bis → Hinweis +2,5 kg), **Notiz**
+- **Supersatz**: zwei Übungen im Wechsel, über „⋯“ → „Supersatz mit …“. Steht am Trainingstag im Plan (`days[].sup:[[erste,zweite]]`, ids aus dem Plan, gilt so auch bei „Nur heute ersetzen“). `todayList` stellt die zweite direkt hinter die erste, `superNext` entscheidet nach dem Satz: ohne Pause weiter zur anderen, Pause erst nach beiden. Aufwärmsätze zählen nicht mit
+- **Übung suchen**: ein Fenster (`openPick(mode)`) für alles: `add`, `swap`, `sup`, `plan` (bleibt offen, für mehrere), `prog` (Fortschritt)
 - **Training starten**: Knopf in der Einheit (oder automatisch beim ersten Satz heute) → `session.start`; „Training beenden“ setzt `workout.start/end` → Dauer (`durMin`, ältere Trainings: erster bis letzter Satz). Läuft ein Training, zeigt die Startseite „Training läuft“
 - **Muskel-Figur ist ausgebaut** (seit 12/2026, Alex wollte sie erstmal weg). Schon eingetragene Muskeln (`exercises[].muscles`) bleiben unsichtbar in den Daten und in der Sicherung, nicht löschen
 - **Woche**: Wochen-Navigation, Kennzahlen mit Vergleich zur Vorwoche, Volumen pro Tag (Säulen), Trainings der Woche
 - Fortschritt zusätzlich: **Körpergewicht** mit Diagramm
-- **Einstellungen** (Zahnrad oben rechts, `<dialog class="sheet">`): Darstellung, Bildschirm anlassen (Wake Lock, nur während `session.start`), Pause, kg-Schritt für − / +,
-  Vibration, Ton, Sicherungs-Erinnerung (`bkDays`, „Später“ = `bkSnooze` +3 Tage → Karte auf der Startseite)
+- **Einstellungen** (Zahnrad oben rechts, `<dialog class="sheet">`): Darstellung, Pause, kg-Schritt für − / +, automatische Sicherung, Speichern/Laden als Datei, Was ist neu?
 - Satz-Eingabe mit **− / +** oder Zahl antippen (kg im Schritt aus den Einstellungen, Wdh. ±1); **Zusammenfassung** nach „Training beenden“ (Dauer, Sätze, Volumen, Vergleich mit dem letzten Mal desselben Tags, neue Bestwerte)
 - **Übungen ohne Gewicht** (nur 0-kg-Sätze, z. B. Klimmzüge): Fortschritt/Bestwerte über Wiederholungen (Wert „Meiste Wiederholungen“)
 - Startansicht zeigt „Diese Woche“ (Mo–So mit Status, Trainings, Volumen); Bestwert → kurze Meldung (Toast)
@@ -107,7 +112,7 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Volumen pro Woche (letzte 12 Wochen, Säule antippen → Bereich Woche).
   Darunter „Einzelne Übung“: Übung / Wert (schwerster Satz, geschätztes Maximum nach Epley, Volumen), Kennzahlen, SVG-Liniendiagramm (keine Bibliothek)
 - Abfragen („Wirklich löschen?“) über `ask()` (eigenes `<dialog>` im App-Stil), nie `confirm()`
-- Daten (`training-v2`): `{exercises:[{id,name,muscles:{chest:2,upback:1,…},note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName,start?,end?}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,warm,wake,vib,sound,step,bkDays,bkSnooze}, session, past}`; `session` zusätzlich `cur` (Übung), `extra:[{id,nach}]`, `draft`, `swap`; `workouts` zusätzlich `extra`, `swap`;
+- Daten (`training-v2`): `{exercises:[{id,name,muscles:{chest:2,upback:1,…},note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids],sup?:[[id,id]]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName,start?,end?}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,step}, session, past}`; `session` zusätzlich `cur` (Übung), `extra:[{id,nach}]`, `draft`, `swap`; `workouts` zusätzlich `extra`, `swap`;
   Trainings ohne Sätze werden entfernt; Plan/Tag löschen lässt Trainingsdaten stehen (Namen stehen im workout)
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
 

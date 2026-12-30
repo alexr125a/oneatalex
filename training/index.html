@@ -49,9 +49,6 @@
   <!-- Läuft gerade ein Training? Dann oben ein Hinweis zum Weitermachen -->
   <a class="card live" id="live" href="#einheit" hidden></a>
 
-  <!-- Erinnerung: lange keine Sicherungsdatei mehr angelegt -->
-  <div class="card bk-remind" id="bkRemind" hidden></div>
-
   <div class="card week" id="week"></div>
 
   <div class="plan-bar">
@@ -147,7 +144,7 @@
 
   <h2 class="sec" id="exSec">Einzelne Übung</h2>
   <div class="filters">
-    <label>Übung<select id="aEx"></select></label>
+    <label>Übung<button type="button" class="wahl" id="aEx"></button></label>
     <label>Wert<select id="aMetric">
       <option value="max">Schwerster Satz</option>
       <option value="orm">Geschätztes Maximum</option>
@@ -201,25 +198,6 @@
 </section>
 </main>
 
-<!-- Liste aller bekannten Übungen – schlägt beim Tippen passende Namen vor -->
-<datalist id="exNames"></datalist>
-
-<!-- Ganz unten: Speichern & Laden (Backup als Datei) -->
-<footer class="wrap foot">
-  <div class="card backup">
-    <div>
-      <h2>Speichern &amp; Laden</h2>
-      <p class="hint">Dein Training wird automatisch auf diesem Gerät gespeichert. „Speichern“ legt zusätzlich eine Sicherungsdatei an – am iPhone am besten über „In Dateien sichern“ in iCloud Drive. Mit „Laden“ holst du sie zurück, auch auf einem anderen Gerät. Zuletzt gespeichert: <b id="bkLast">noch nie</b></p>
-    </div>
-    <div class="acts">
-      <button class="btn ghost" id="exportBtn" type="button">Speichern</button>
-      <button class="btn ghost" id="importBtn" type="button">Laden</button>
-      <input type="file" id="importFile" accept=".json,application/json" hidden>
-    </div>
-  </div>
-  <p class="hint" id="exportInfo" aria-live="polite"></p>
-</footer>
-
 <!-- Eigene Abfrage („Wirklich löschen?“) statt des grauen Browser-Fensters -->
 <dialog class="ask" id="ask" aria-labelledby="askTitle" aria-describedby="askText">
   <div class="ask-ico" id="askIco" aria-hidden="true"></div>
@@ -243,8 +221,6 @@
   </div>
 
   <h3 class="set-h">Training</h3>
-  <label class="set-row"><span>Bildschirm anlassen<small id="wakeHint">solange ein Training läuft</small></span>
-    <span class="switch"><input type="checkbox" data-setting="wake"></span></label>
   <label class="set-row"><span>Pause nach jedem Satz</span>
     <select data-setting="rest" id="setRest">
       <option value="0">aus</option><option value="30">0:30</option><option value="45">0:45</option><option value="60">1:00</option>
@@ -253,15 +229,12 @@
   <label class="set-row"><span>Gewicht bei − / +<small>Schritt pro Tipp</small></span>
     <select data-setting="step"><option value="1">1 kg</option><option value="1.25">1,25 kg</option><option value="2.5">2,5 kg</option><option value="5">5 kg</option></select></label>
 
-  <h3 class="set-h">Pausenende &amp; Rückmeldung</h3>
-  <label class="set-row"><span>Vibration</span><span class="switch"><input type="checkbox" data-setting="vib"></span></label>
-  <label class="set-row"><span>Ton<small>nur hörbar, wenn das iPhone nicht stumm ist</small></span><span class="switch"><input type="checkbox" data-setting="sound"></span></label>
-
   <h3 class="set-h">Sicherung</h3>
   <a class="set-row" href="../sicherung/"><span>Automatische Sicherung<small data-sicherung></small></span><span aria-hidden="true">→</span></a>
-  <label class="set-row"><span>Erinnern, wenn keine Sicherung seit<small>nur ohne automatische Sicherung</small></span>
-    <select data-setting="bkDays"><option value="0">nie erinnern</option><option value="7">1 Woche</option><option value="14">2 Wochen</option><option value="30">1 Monat</option></select></label>
-  <button type="button" class="btn ghost wide" data-backup-now>Jetzt sichern</button>
+  <div class="set-row set-datei"><span>Als Datei<small>zuletzt: <b id="bkLast">noch nie</b></small></span>
+    <span><button type="button" class="btn ghost" id="exportBtn">Speichern</button><button type="button" class="btn ghost" id="importBtn">Laden</button></span></div>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <p class="hint" id="exportInfo" aria-live="polite"></p>
 
   <h3 class="set-h">Über die App</h3>
   <a class="set-row" href="../neues/#training" data-neues><span><b>Was ist neu?</b><small>Die letzten Änderungen</small></span><span aria-hidden="true">→</span></a>
