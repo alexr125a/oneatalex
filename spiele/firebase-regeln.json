@@ -154,6 +154,33 @@
      }
     }
    }
+  },
+  "sicher": {
+   "$id": {
+    ".read": "$id.matches(/^[0-9a-f]{64}$/)",
+    "g": {
+     ".write": "$id.matches(/^[0-9a-f]{64}$/)",
+     ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{8}$/)"
+    },
+    "s": {
+     "$fach": {
+      ".write": "$id.matches(/^[0-9a-f]{64}$/)",
+      ".validate": "$fach.matches(/^([0-6]|m[0-2])$/) && newData.hasChildren(['z', 'd'])",
+      "z": {
+       ".validate": "newData.val() === now"
+      },
+      "d": {
+       ".validate": "newData.isString() && newData.val().length <= 1000000"
+      },
+      "$sonst": {
+       ".validate": false
+      }
+     }
+    },
+    "$sonst": {
+     ".validate": false
+    }
+   }
   }
  }
 }

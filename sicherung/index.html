@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de" data-sicherung-seite>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sicherung · One@Alex</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="One@Alex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<script src="../theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="../style.css"><!-- Farben, Hintergrund und Schrift wie auf der Startseite -->
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../desktop.css">
+<link rel="stylesheet" href="../handy.css">
+</head>
+<body>
+
+<header class="top wrap">
+  <a class="home-btn" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="../icon.svg" alt="" width="24" height="24">One@Alex</a>
+  <h1>Automatische Sicherung</h1>
+</header>
+
+<main class="wrap">
+  <!-- Hier zeichnet app.js den aktuellen Zustand: aus, Code zeigen, an, pausiert oder zurückholen -->
+  <section id="feld" aria-live="polite"></section>
+
+  <!-- Anleitung: fester Text, bei jedem Zustand sichtbar -->
+  <section class="anleitung">
+    <h2>Anleitung</h2>
+
+    <div class="karte">
+      <h3>Einmal einrichten</h3>
+      <ol class="schritte">
+        <li><b>Öffne diese Seite in der App</b><span>Am iPhone in der App vom Home-Bildschirm, nicht in Safari. Für das iPhone sind das zwei getrennte Geräte.</span></li>
+        <li><b>Tipp auf „Einschalten“</b><span>Du bekommst deinen Sicherungscode mit 24 Zeichen.</span></li>
+        <li><b>Bewahre den Code auf</b><span>Zum Beispiel in der Passwörter-App oder auf Papier. Er darf nicht nur auf diesem Handy liegen.</span></li>
+        <li><b>Fertig</b><span>Ab jetzt sichert die App von selbst.</span></li>
+      </ol>
+    </div>
+
+    <div class="karte">
+      <h3>Neues Handy oder App gelöscht</h3>
+      <ol class="schritte">
+        <li><b>Installiere One@Alex</b><span>Seite in Safari öffnen, dann „Teilen“ und „Zum Home-Bildschirm“.</span></li>
+        <li><b>Öffne in der App „Automatische Sicherung“</b><span>Du findest sie auf der Startseite unter den Tools.</span></li>
+        <li><b>Tipp auf „Ich habe schon einen Code“</b><span>Gib deinen Sicherungscode ein.</span></li>
+        <li><b>Wähl den neuesten Stand</b><span>Danach ist alles wieder da, und das neue Handy sichert von selbst weiter.</span></li>
+      </ol>
+    </div>
+
+    <div class="karte fragen">
+      <h3>Fragen</h3>
+      <details><summary>Wann wird gesichert?</summary><p>Höchstens einmal am Tag, wenn du ein Tool öffnest oder verlässt und sich etwas geändert hat. Zusätzlich nach jedem beendeten Training. Ohne Internet holt die App es später nach. Ist die App zu, passiert nichts.</p></details>
+      <details><summary>Was wird gesichert?</summary><p>Alles aus Fixkosten, Trainingstracker und Spielesammlung, dazu Hell oder Dunkel. Auch dein Freundescode ist dabei.</p></details>
+      <details><summary>Wie viele Stände gibt es?</summary><p>Einen für jeden der letzten sieben Wochentage und einen für jeden der letzten drei Monate. Hast du etwas gelöscht, das du doch brauchst, kommst du so an einen älteren Stand.</p></details>
+      <details><summary>Wer kann meine Daten lesen?</summary><p>Nur wer deinen Code hat. Die Daten werden schon auf deinem Handy verschlüsselt. Im Internet liegen sie bei Google Firebase, dort sieht man nur Zeichensalat. Gib den Code deshalb niemandem.</p></details>
+      <details><summary>Was ist, wenn ich den Code verliere?</summary><p>Solange dein Handy funktioniert, ist das kein Problem: Du kannst dir den Code hier jederzeit wieder anzeigen lassen. Sind Handy und Code weg, kommt niemand mehr an die Daten.</p></details>
+      <details><summary>Kann ich den Code auf zwei Geräten benutzen?</summary><p>Sichern kann immer nur ein Gerät, das zuletzt eingerichtete. Das andere pausiert, damit nichts Neues überschrieben wird. Die Geräte gleichen sich nicht laufend ab.</p></details>
+      <details><summary>Brauche ich die Sicherungsdatei noch?</summary><p>Nein, aber sie schadet nicht. „Speichern“ und „Laden“ in den Tools funktionieren weiter wie bisher, zum Beispiel als zweite Sicherung.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot"></footer>
+
+<script src="../sicherung.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

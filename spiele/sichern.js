@@ -45,10 +45,11 @@ function standTxt(d){
   return `${l===1?'1 Lektion':`${l} Lektionen`}, ${p===1?'1 Spiel':`${p} Spiele`}${e?`, Elo ${e}`:''}`;
 }
 
-const sicherKarte=()=>`<button type="button" class="card play-card si-karte" data-sichern><span class="g-txt"><b>Fortschritt sichern</b><span>${sicherDatum()?`Zuletzt am ${sicherDatum()}`:'Lektionen, Statistik und Elo als Datei speichern'}</span></span><span class="go" aria-hidden="true">→</span></button>`;
+const sicherKarte=()=>`<button type="button" class="card play-card si-karte" data-sichern><span class="g-txt"><b>Fortschritt sichern</b><span>${Sicherung.stand()?`Automatisch: ${Sicherung.kurzText()}`:sicherDatum()?`Zuletzt am ${sicherDatum()}`:'Lektionen, Statistik und Elo'}</span></span><span class="go" aria-hidden="true">→</span></button>`;
 function sicherFenster(){
   openDlg(`<div class="sheet-head"><h2>Fortschritt sichern</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
-    <p>Dein Stand liegt nur auf diesem Gerät: <b>${standTxt(store)}</b>. Mit einer Datei kannst du ihn aufheben oder auf ein anderes Gerät mitnehmen.${Profil.stand().ich?' Dein Freundescode steckt mit drin, gib die Datei deshalb nicht weiter.':''}</p>
+    <a class="card si-auto" href="../sicherung/"><span><b>Automatische Sicherung</b><small>${Sicherung.kurzText()}</small></span><span aria-hidden="true">→</span></a>
+    <p>Dein Stand: <b>${standTxt(store)}</b>. Mit einer Datei kannst du ihn zusätzlich aufheben oder auf ein anderes Gerät mitnehmen.${Profil.stand().ich?' Dein Freundescode steckt mit drin, gib die Datei deshalb nicht weiter.':''}</p>
     <button type="button" class="btn wide" id="siSpeichern">Speichern</button><button type="button" class="btn ghost wide" id="siLaden">Laden</button>
     <input type="file" id="siDatei" accept=".json,application/json" hidden><div id="siInfo" aria-live="polite"></div>`);
   const info=t=>{$('siInfo').innerHTML=`<p class="hint">${t}</p>`};

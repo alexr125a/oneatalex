@@ -116,6 +116,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .backup{display:flex;gap:16px 32px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .backup .hint{max-width:60ch;margin-top:6px}
 .backup .acts{margin-top:0}
+.sicher-link{color:var(--accent-ink);font-weight:700}
 
 /* ---------- Kategorien ---------- */
 /* Feste Farbe pro Kategorie (Reihenfolge wie in app.js → CATS). Geprüft auf

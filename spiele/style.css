@@ -378,6 +378,7 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .sheet:focus{outline:none}
 /* Fortschritt sichern */
 .si-karte{width:100%;margin-top:22px;text-align:left;font:inherit;cursor:pointer}
+.si-auto{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 16px;color:var(--accent-ink);text-decoration:none}.si-auto>span:first-child{display:grid;color:var(--ink)}.si-auto small{color:var(--mute);font-size:14px}
 #siInfo{margin-top:12px}
 .el-card{margin-top:14px}
 .el-card h3{margin:0 0 4px}
