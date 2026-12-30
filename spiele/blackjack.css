@@ -78,6 +78,9 @@
 .bj-chips{grid-column:1/-1;display:flex;justify-content:space-evenly;align-items:center}
 .bj-chip{padding:0;border:0;border-radius:50%;background:none;line-height:0;cursor:pointer;transition:transform .15s var(--soft)}
 .bj-chip .ca-chip{--c:48px}.bj-chip:active{transform:scale(.92)}
+/* „Alles“ bzw. „Max“: so groß wie ein Chip, aber nur ein Ring. Gibt es nur ohne oder mit hohem Limit */
+.bj-alles{display:grid;place-items:center;width:48px;height:48px;border:1.5px dashed var(--accent);color:var(--accent-ink);font:700 13px/1 var(--fun)}
+.bj-eigen{margin-top:10px;padding:4px 18px 14px}.bj-eigen .hint{min-height:42px;margin-top:0}.bj-aus-feld .set-row{opacity:.5;cursor:default}
 .bj-weiter{grid-column:1/-1}
 .bj-bilanz{grid-column:1/-1;align-self:center;color:var(--mute);text-align:center}.bj-bilanz b{margin-left:4px;color:var(--ink);font-size:20px}.bj-bilanz .bj-gut{color:var(--green)}
 

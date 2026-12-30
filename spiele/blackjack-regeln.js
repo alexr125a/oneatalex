@@ -2,7 +2,7 @@
    Karten wie überall: „H7“, „S14“ (11 Bube, 12 Dame, 13 König, 14 Ass).
 
    Stand g einer Partie:
-     R      Tisch: start (Chips am Anfang), ziel (0 = keins), min / max (Einsatz), runden, wahl (Chips zum Setzen)
+     R      Tisch: start (Chips am Anfang), ziel (0 = keins), min / max (Einsatz, max 0 = kein Limit), runden
      chips  deine Chips, ohne das, was gerade auf dem Tisch liegt · runde  1, 2, 3 …
      schuh  alle 312 Karten in gemischter Reihenfolge, pos = die nächste. Hände merken sich nur die PLATZNUMMER im Schuh:
             Bei 6 Kartenspielen gibt es jede Karte sechsmal, über die Nummer bleibt jede einzelne unterscheidbar
@@ -11,7 +11,19 @@
      phase  setzen → spielen → geber → ende (→ setzen …)   ·   over  null | 'ziel' | 'pleite' | 'runden' */
 const Blackjack=(()=>{
   const DECKS=6, MISCHEN=78;                                               // weniger als 78 Karten (ein Viertel) übrig: neu mischen
-  const WAHL=[10,50,100,500];
+  const WAHL=[10,50,100,500,1000,5000,10000,50000,100000,500000];
+  /* Tischlimit: Jeder Tisch hat sein eigenes (max unten). Man kann es ausschalten (0) oder selbst festlegen.
+     limit(wunsch, min) macht aus irgendeiner Zahl ein gültiges Limit: Zehnerschritte, nie unter dem Mindesteinsatz */
+  const LIMIT_MAX=100000;
+  const limit=(n,min)=>Math.min(LIMIT_MAX,Math.max(min,Math.floor((+n||0)/10)*10));
+  // Welche Chips liegen zum Setzen bereit? Höchstens vier. Wer viele Chips hat, bekommt größere
+  function auswahl(R,h){
+    const l=WAHL.filter(w=>w*10>=R.min&&(!R.max||w<=R.max));let n=l.length;
+    while(n>4&&l[n-1]>h/2)n--;
+    return l.slice(Math.max(0,n-4),n);
+  }
+  // Betrag in genau diese Chips zerlegen, große zuerst (was übrig bleibt, in kleinere)
+  function zerlege(n,l){const o=[];for(const w of [...WAHL].reverse())if(w<=Math.max(...l))while(n>=w){o.push(w);n-=w}return o}
   // Die Tische. runden 0 = ohne Grenze. Werte durch Simulation mit der Grundstrategie gefunden (je 10000 Partien):
   // Leicht gewinnt man etwa 64 von 100 Mal, Mittel 47, Schwer 20 bis 38 (wer mutiger setzt, schafft es öfter vor Runde 30)
   const TISCH={uebung:{start:1000,ziel:0,min:10,max:200,runden:10},
@@ -40,7 +52,7 @@ const Blackjack=(()=>{
   const karten=(g,k)=>k.map(i=>g.schuh[i]);
   const hand=(g,i=g.akt)=>karten(g,g.hands[i].k);
   const zieh=g=>g.pos++;
-  const hoechst=g=>Math.min(g.R.max,Math.floor(g.chips/10)*10);           // so viel darfst du gerade setzen
+  const hoechst=g=>Math.min(g.R.max||Infinity,Math.floor(g.chips/10)*10); // so viel darfst du gerade setzen (ohne Limit: alles)
   const einsatzOk=g=>{const s=summe(g.bet);return s>=g.R.min&&s<=hoechst(g)};
 
   function austeilen(g){
@@ -276,15 +288,17 @@ const Blackjack=(()=>{
       if(g.phase==='setzen'){
         const l=rang(g), ich=l.find(x=>x.p===p).d, rest=g.R.runden-g.runde;
         let b=[50,100,100,150,200][Math.floor(zufall()*5)];
-        if(stufe==='schwer'&&rest<3){const fehlt=l[0].d-ich;b=fehlt>0?fehlt+10:l.length>1&&ich-l[1].d>200?50:b}
+        // Ohne Limit oder mit hohem Limit: Wer viele Chips hat, setzt auch mehr (etwa ein Zehntel). Alles riskiert ein Computer höchstens in der letzten Runde
+        const weit=!g.R.max||g.R.max>1000, chips=g.sitze[p].chips;if(weit)b*=Math.max(1,Math.floor(chips/1000));
+        if(stufe==='schwer'&&rest<3){const fehlt=l[0].d-ich;b=fehlt>0?fehlt+10:l.length>1&&ich-l[1].d>200?50:b;if(weit&&rest)b=Math.min(b,Math.max(200,chips/3))}
         return {setz:Math.max(g.R.min,Math.min(max,Math.ceil(b/10)*10))};
       }
       const e=einer(g,p), l=hand(e), d=darf(e), n=zaehl(l).n, gut=rat(l,g.schuh[g.geber[0]],d).zug;
       if(zufall()<({leicht:.35,mittel:.1}[stufe]||0))return {zug:n<16?'ziehen':'stehen'};
       return {zug:d[gut]?gut:n<17?'ziehen':'stehen'};
     }
-    return {create,einer,grenze,erlaubt,gesetzt,apply,auto,schritt,plus,rang,drehen,computer};
+    return {MIN,create,einer,grenze,erlaubt,gesetzt,apply,auto,schritt,plus,rang,drehen,computer};
   })();
 
-  return {Tisch,TISCH,WAHL,wert,zaehl,istBJ,mischen,neu,summe,karten,hand,hoechst,einsatzOk,austeilen,darf,zug,geber,ueber,natur,bilanz,naechste,pruef,ev,risiko,geberUeber,rat};
+  return {Tisch,TISCH,WAHL,LIMIT_MAX,limit,auswahl,zerlege,wert,zaehl,istBJ,mischen,neu,summe,karten,hand,hoechst,einsatzOk,austeilen,darf,zug,geber,ueber,natur,bilanz,naechste,pruef,ev,risiko,geberUeber,rat};
 })();

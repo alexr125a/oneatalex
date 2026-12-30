@@ -7,6 +7,8 @@
    Jeder Eintrag lässt sich nur einmal schreiben: Sind zwei Handys gleichzeitig dran, gilt der erste, und das andere übernimmt ihn.
 
    onlineRunde({id, D, plaetze:[2,3,4], einst:[{k,text,klein?,werte:[[wert,Name],…],std}], figuren:[{name,zeichen},…], zaehlt:'Siege', game, …}) → {zeile, seite}
+     In einst geht auch eine selbst eingetippte Zahl: frei:{name:'Eigenes …', klein, sauber(n), text(n)}. sauber macht aus jeder Zahl eine gültige.
+       Das rechnet jedes Handy selbst, deshalb darf es nur von der Zahl abhängen
      Alles mit g arbeitet am Tisch-Stand: Platz 0 ist dort der, der den Raum geöffnet hat, NICHT „du“. rnd = Zufall mit fester Saat (Math.random ist währenddessen dasselbe)
      neu(e,n,w,rnd)      neuer Stand. e = Einstellungen, n = Plätze, w = wer anfängt bzw. gibt
      dran(g)             welcher Platz ist am Zug? -1 = keiner
@@ -43,7 +45,8 @@ const onlineRunde=(()=>{
     const senden=Online.ausgang(F,()=>anzeige);
 
     /* ---------- Raum prüfen: Alles kann vom anderen Handy kommen, deshalb nichts ungeprüft übernehmen ---------- */
-    const einstLesen=t=>{const l=Object.fromEntries(String(t||'').split(',').map(x=>x.split(':')));return Object.fromEntries(EINST.map(x=>[x.k,x.werte.some(([w])=>w===l[x.k])?l[x.k]:x.std]))};
+    const inListe=(x,w)=>x.werte.some(([y])=>y===w);
+    const einstLesen=t=>{const l=Object.fromEntries(String(t||'').split(',').map(x=>x.split(':')));return Object.fromEntries(EINST.map(x=>[x.k,inListe(x,l[x.k])?l[x.k]:x.frei&&/^\d{1,9}$/.test(l[x.k])?String(x.frei.sauber(+l[x.k])):x.std]))};
     const einstText=e=>EINST.map(x=>x.k+':'+e[x.k]).join(',');
     const sauber=(t,i)=>kurz(Profil.ohne(t).replace(/[<>&"'`]/g,''))||`Spieler ${i+1}`;   // so darf der Name überall stehen, auch in HTML
     function pruefe(r){
@@ -76,7 +79,8 @@ const onlineRunde=(()=>{
     function seite(){
       const link=lesen(location.hash.split('/')[2]);
       let alive=true, timer=null, lang=null, netz=null, r=null, ansicht='', nr=0;
-      let g=null, liste=[], schritt=0, warter=null, spielZu=null, botUhr=null, botBei=-1, fuehrt=null, meinBot=-1;   // g = Tisch-Stand · liste = schon ausgeführte Züge
+      let g=null, liste=[], schritt=0, warter=null, spielZu=null, botUhr=null, botBei=-1, fuehrt=null, meinBot=-1, freiAn='';   // g = Tisch-Stand · liste = schon ausgeführte Züge
+      // freiAn = bei dieser Einstellung ist „Eigenes …“ gewählt, das Zahlenfeld ist also zu sehen
       const wach=Online.wachbleiben(()=>!!F.code), wirt=()=>menschen(r)[0]===F.ich;      // Wirt = wer am weitesten vorne sitzt, darf den Tisch einstellen
       const zeichenVon=i=>r.n[i]===null?figur(i).zeichen:'@'+[...r.n[i]][0].toUpperCase()+Profil.lies(r.roh[i]).zeichen;   // für robo(): Mensch = '@', Buchstabe, Bild
       const abs=p=>(p+F.ich)%r.platz, rel=p=>(p-F.ich+r.platz)%r.platz;
@@ -257,21 +261,25 @@ const onlineRunde=(()=>{
       function warteraum(){
         const chef=wirt(), hoch=Math.max(...menschen(r))+1;
         const plaetze=r.n.slice(0,r.platz).map((t,i)=>`<li>${robo(false,false,undefined,zeichenVon(i))}<span>${t===null?`<i>${figur(i,r).name} (Computer)</i>`:`<b>${t}</b>${i===F.ich?' (du)':''}`}${o.platzText?`<small>${o.platzText(i)}</small>`:''}</span>${o.platzText&&t===null?`<button type="button" class="btn ghost" data-sitz="${i}" aria-label="Auf Platz ${i+1} setzen">Hierher</button>`:''}${chef&&t!==null&&i!==F.ich?`<button type="button" class="btn ghost" data-weg="${i}" aria-label="${t} entfernen">✕</button>`:''}</li>`).join('');
+        const frei=x=>x.frei&&(freiAn===x.k||!inListe(x,r.e[x.k]));         // Zahlenfeld zeigen?
         const html=`<div class="hero-d"><h2>Dein Raum</h2><p>${chef?'Schick deinen Freunden diesen Code:':`Gleich geht es los. Mit diesem Code kommen noch mehr dazu:`}</p></div>${Online.zeichen(F.code)}
           <button type="button" class="btn wide ${menschen(r).length>1?'ghost':''}" data-act="teilen">Einladung verschicken</button>
           <div class="card el-card"><h3>Am Tisch</h3><ul class="el-list on-sitze">${plaetze}</ul></div>
-          <div class="card el-card on-einst"><h3>Einstellungen</h3>${EINST.map(x=>chef?`<label class="set-row"><span>${x.text}${x.klein?`<small>${x.klein}</small>`:''}</span><select data-einst="${x.k}">${x.werte.map(([w,t])=>`<option value="${w}" ${w===r.e[x.k]?'selected':''} ${x.k==='n'&&+w<hoch?'disabled':''}>${t}</option>`).join('')}</select></label>`
-            :`<div class="set-row"><span>${x.text}</span><b>${x.werte.find(([w])=>w===r.e[x.k])[1]}</b></div>`).join('')}</div>
+          <div class="card el-card on-einst"><h3>Einstellungen</h3>${EINST.map(x=>chef?`<label class="set-row"><span>${x.text}${x.klein?`<small>${x.klein}</small>`:''}</span><select data-einst="${x.k}">${x.werte.map(([w,t])=>`<option value="${w}" ${w===r.e[x.k]&&!frei(x)?'selected':''} ${x.k==='n'&&+w<hoch?'disabled':''}>${t}</option>`).join('')}${x.frei?`<option value="frei" ${frei(x)?'selected':''}>${x.frei.name}</option>`:''}</select></label>${frei(x)?`<label class="set-row"><span>${x.frei.name}<small>${x.frei.klein}</small></span><input class="el-in" type="number" inputmode="numeric" data-einst="${x.k}" value="${r.e[x.k]}"></label>`:''}`
+            :`<div class="set-row"><span>${x.text}</span><b>${x.werte.find(([w])=>w===r.e[x.k])?.[1]??x.frei.text(+r.e[x.k])}</b></div>`).join('')}</div>
           ${chef?`<button type="button" class="btn wide" data-act="los">${menschen(r).length>1?'Spiel starten':'Starten (noch bist du allein)'}</button>`:`<p class="hint">${r.n[menschen(r)[0]]} startet das Spiel.</p>`}
           <p class="hint">Der Link öffnet das Spiel im Browser. Wer die App auf dem Home-Bildschirm hat, tippt den Code dort ein: ${games[o.id].name}, „Mit Freunden spielen“. Auch später kann noch jemand für einen Computer einsteigen.</p>
           <button type="button" class="btn ghost wide" data-act="zu">Raum verlassen</button>`;
         const erst=ansicht!=='warte';ansicht='warte';if(erst){leiste(false);closeDlg()}
-        if(erst||warteraum.html!==html){main.innerHTML=html;warteraum.html=html;if(erst)rise(main.children)}
+        if(erst||warteraum.html!==html){if(!erst&&main.querySelector('input[data-einst]')&&EINST.some(frei))umbau(html);else main.innerHTML=html;warteraum.html=html;if(erst)rise(main.children)}   // umbau: Wer gerade eine Zahl eintippt, verliert sie nicht
         main.onclick=klick;zeigStand();
       }
       main.onchange=e=>{
         const f=e.target.dataset.einst;if(!f||ansicht!=='warte')return;
-        r.e[f]=e.target.value;F.tisch=einstText(r.e);F.offen.push(['/o',F.tisch]);save();senden();neu();
+        const x=EINST.find(x=>x.k===f);let w=e.target.value;
+        if(e.target.matches('input'))e.target.value=w=w.trim()?String(x.frei.sauber(+w)):r.e[f];
+        else if(w==='frei'){freiAn=f;w=+r.e[f]?r.e[f]:x.std}else if(freiAn===f)freiAn='';
+        r.e[f]=w;F.tisch=einstText(r.e);F.offen.push(['/o',F.tisch]);save();senden();neu();
       };
       const los=()=>beschaeftigt(async()=>{
         const p={w:Math.floor(Math.random()*r.platz),s:neuerCode()+neuerCode(),o:einstText(r.e)}, code=F.code;

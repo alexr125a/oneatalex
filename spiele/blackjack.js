@@ -4,7 +4,7 @@
 const D=store.blackjack=Object.assign({done:{},help:true,level:'leicht',played:0,won:0,gut:0,alle:0,game:null},store.blackjack);
 const B=Blackjack;
 const NAME={ziehen:'Ziehen',stehen:'Stehen',doppel:'Verdoppeln',teilen:'Teilen'};
-const plus=n=>(n>0?'+':n<0?'−':'')+betrag(Math.abs(n));
+const plus=(n,kurz)=>(n>0?'+':n<0?'−':'')+(kurz?kurzBetrag(Math.abs(n),kurz):betrag(Math.abs(n)));   // kurz = ab diesem Betrag kurz schreiben (12,5k)
 // „Der Geber zeigt …“
 const zeigt=c=>{const w=B.wert(c);return w===11?'ein Ass':`eine ${w}`};
 const zahlTxt=l=>B.istBJ(l)?'BJ':B.zaehl(l).n;
@@ -137,14 +137,44 @@ function rules(){
     <h3>Der beste Zug</h3><p>Oben die offene Karte vom Geber, links deine Hand.</p>${tabelle()}
     <p class="bj-leg"><span class="bj-t-ziehen">Z</span> Ziehen <span class="bj-t-stehen">S</span> Stehen <span class="bj-t-doppel">V</span> Verdoppeln <span class="bj-t-teilen">T</span> Teilen</p>
     <p class="hint">Kannst du nicht mehr verdoppeln, dann zieh. Nur mit Ass und 7 bleibst du dann stehen.</p>
-    <h3>Mit Freunden</h3><p>Bis zu fünf Spieler sitzen an einem Tisch, jeder spielt für sich gegen denselben Geber. Wer nach der letzten Runde am meisten dazugewonnen hat, gewinnt.</p>
+    <h3>Tischlimit</h3><p>So viel darfst du pro Runde höchstens setzen. In der Übersicht unter „Dein Tisch“ kannst du es ausschalten oder selbst festlegen. Verdoppeln und Teilen geht auch über das Limit hinaus, wenn deine Chips dafür reichen.</p>
+    <h3>Mit Freunden</h3><p>Bis zu fünf Spieler sitzen an einem Tisch, jeder spielt für sich gegen denselben Geber. Wer nach der letzten Runde am meisten dazugewonnen hat, gewinnt. Das Limit stellt der Gastgeber im Warteraum ein, auch „Kein Limit“ geht.</p>
     <h3>Gut zu wissen</h3><p>Gespielt wird mit 6 gemischten Kartenspielen. In echten Casinos gibt es kleine Unterschiede, zum Beispiel beim Teilen. Manche zahlen für Blackjack nur 6 zu 5, das ist deutlich schlechter für dich. Und auf Dauer ist das Casino immer im Vorteil.</p>`);
+}
+
+/* ---------- Dein Tisch: Tischlimit (#blackjack/tisch) ----------
+   Gespeichert in D.tisch = {limit: 'stufe' | 'keins' | 'eigen', eigen: Zahl}. Gilt ab der nächsten Partie: Jede Partie merkt sich ihr Limit in g.R.max */
+const Z=D.tisch=Object.assign({limit:'stufe',eigen:500},D.tisch);
+const LIMIT=[['stufe','Wie die Stufe','Auf Leicht höchstens 200, auf Mittel 300, auf Schwer 500. Im Übungsspiel 200.'],
+  ['keins','Kein Limit','Du darfst in jeder Runde alle deine Chips setzen. Mehr Nervenkitzel, aber auch schneller vorbei.'],
+  ['eigen','Eigenes Limit','Du legst selbst fest, wie viel pro Runde erlaubt ist.']];
+const limitArt=()=>['keins','eigen'].includes(Z.limit)?Z.limit:'stufe', eigenes=()=>B.limit(Z.eigen,50);
+const limitTxt=()=>({stufe:'wie die Stufe',keins:'ausgeschaltet',eigen:`höchstens ${betrag(eigenes())}`})[limitArt()];
+// Tisch für eine neue Partie. Das eigene Limit liegt nie unter dem Mindesteinsatz der Stufe
+const tischFuer=stufe=>{const R=B.TISCH[stufe], a=limitArt();return {...R,max:a==='keins'?0:a==='eigen'?B.limit(eigenes(),R.min):R.max}};
+const tischZeile=()=>`<a class="card el-link" href="#blackjack/tisch"><span class="g-txt"><b>Dein Tisch</b><span>Tischlimit: ${limitTxt()}</span></span><span class="go" aria-hidden="true">→</span></a>`;
+function tischSeite(){
+  main.innerHTML=`<div class="hero-d"><h2>Dein Tisch</h2><p>Das Tischlimit ist der höchste Einsatz pro Runde. Es gilt für jede neue Partie gegen den Geber.${D.game||D.partie.game?' Dein laufendes Spiel behält sein Limit.':''}</p></div>
+    ${LIMIT.map(([a,n,t])=>`<button type="button" class="card rg-werk" data-limit="${a}"><i aria-hidden="true"></i><span class="g-txt"><b>${n}</b><span>${t}</span></span></button>`).join('')}
+    <div class="card rg bj-eigen"><label class="set-row"><span>Höchster Einsatz<small>50 bis ${betrag(B.LIMIT_MAX)}, in Zehnerschritten</small></span><input class="el-in" id="bjEigen" type="number" inputmode="numeric" min="50" max="${B.LIMIT_MAX}" step="10"></label><p class="hint" id="bjEigenTxt" aria-live="polite"></p></div>
+    <a class="btn wide" href="#blackjack/${D.partie.game?'partie':'stufen'}">${D.partie.game?'Partie fortsetzen':'Spielen'}</a><a class="btn ghost wide" href="#blackjack/spiel">${D.game?'Übungsspiel fortsetzen':'Übungsspiel mit Karlo'}</a>
+    <p class="hint">Mit Freunden stellt der, der den Raum geöffnet hat, das Limit dort im Warteraum ein.</p>`;
+  const zeig=()=>{
+    const a=limitArt(), n=eigenes();
+    main.querySelectorAll('[data-limit]').forEach(b=>{const an=b.dataset.limit===a;b.classList.toggle('an',an);b.setAttribute('aria-pressed',an)});
+    $('bjEigen').value=n;$('bjEigen').disabled=a!=='eigen';main.querySelector('.bj-eigen').classList.toggle('bj-aus-feld',a!=='eigen');
+    const hoeher=[['mittel','Mittel'],['schwer','Schwer']].filter(([s])=>B.TISCH[s].min>n);
+    $('bjEigenTxt').textContent=a!=='eigen'?'Wähle „Eigenes Limit“, um hier eine Zahl einzugeben.':hoeher.length?`Auf ${hoeher.map(([s,t])=>`${t} gilt ${B.TISCH[s].min}`).join(', auf ')}, denn so viel musst du dort mindestens setzen.`:'Gilt auf allen Stufen und im Übungsspiel.';
+  };
+  main.querySelectorAll('[data-limit]').forEach(b=>b.onclick=()=>{Z.limit=b.dataset.limit;save();zeig()});
+  $('bjEigen').onchange=e=>{if(e.target.value.trim())Z.eigen=B.limit(e.target.value,50);save();zeig()};
+  zeig();rise(main.children);
 }
 
 /* ---------- Übungsspiel und normales Spiel ---------- */
 function game(P){                                     // P: siehe Kopf von lernen.js
   // busy: gerade fliegt etwas, Knöpfe tun nichts. chips: Zahl oben links (wartet beim Gewinn, bis die Chips angekommen sind)
-  let g=P.game=B.pruef(P.game), timer=null, alive=true, busy=false, note='', tip=null, fehler='', chips=0, fertig=false, lastHead='', rede=['',''], gezeigt=0, eil=null;
+  let g=P.game=B.pruef(P.game), timer=null, alive=true, busy=false, note='', tip=null, fehler='', chips=0, fertig=false, lastHead='', rede=['',''], gezeigt=0, eil=null, vorAlles=null;   // vorAlles = was vor „Alles“ im Kreis lag
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
   // Knöpfe sperren, bis die Bewegung vorbei ist (auch ohne Animation kurz, gegen Doppeltipper). kurz = Antippen überspringt den Rest (eil)
   const sperre=(ms,fn,kurz)=>{
@@ -157,7 +187,7 @@ function game(P){                                     // P: siehe Kopf von lerne
 
   function start(){
     clearTimeout(timer);eil=null;
-    g=P.game=B.neu(B.TISCH[P.real?P.level:'uebung']);save();
+    g=P.game=B.neu(tischFuer(P.real?P.level:'uebung'));vorAlles=null;save();
     busy=fertig=false;note=fehler='';tip=null;lastHead='';chips=haben();draw(true);
   }
 
@@ -175,7 +205,7 @@ function game(P){                                     // P: siehe Kopf von lerne
   function coach(){
     if(g.phase==='setzen'){
       const s=setzt();
-      if(P.real)return [s?`Einsatz ${betrag(s)}`:'Dein Einsatz',`Mindestens ${betrag(g.R.min)}, höchstens ${betrag(B.hoechst(g))}.`];
+      if(P.real)return [s?`Einsatz ${betrag(s)}`:'Dein Einsatz',g.R.max?`Mindestens ${betrag(g.R.min)}, höchstens ${betrag(B.hoechst(g))}.`:`Mindestens ${betrag(g.R.min)}, nach oben kein Limit.`];
       return ['Wie viel setzt du?',g.runde>1&&s?'Dein letzter Einsatz liegt schon da. Du kannst ihn ändern oder gleich austeilen lassen.':'Tipp auf die Chips, dann auf „Austeilen“. Zum Üben reichen 50 völlig.'];
     }
     if(g.phase==='ende')return ergebnis();
@@ -200,9 +230,10 @@ function game(P){                                     // P: siehe Kopf von lerne
   // Leuchten der Zahl: ab 17 schwach, bei 21 voll
   const glut=n=>n>16&&n<22?(n-16)/5:0;
   const ERG={ueber:'Überkauft',blackjack:'Gewonnen',verloren:'Verloren',gewonnen:'Gewonnen',gleich:'Gleichstand'};
+  const geldTxt=n=>g.hands.length>2?kurzBetrag(n,1000):betrag(n);            // drei oder vier Hände: wenig Platz
   function handHtml(h,i){
-    const l=B.karten(g,h.k), {n}=B.zaehl(l), dran=g.phase==='spielen'&&i===g.akt, eng=g.hands.length>2;
-    const fuss=h.erg?`<span class="bj-erg ${h.erg.plus>0?'bj-plus':h.erg.plus<0?'bj-minus':''}">${eng?'':ERG[h.erg.art]+' '}<b>${h.erg.plus?plus(h.erg.plus):eng?'±0':''}</b></span>`:`<span class="bj-geld">${stapel(h.bet,4)}<b>${betrag(h.bet)}</b></span>`;
+    const l=B.karten(g,h.k), {n}=B.zaehl(l), dran=g.phase==='spielen'&&i===g.akt, eng=g.hands.length>2, lang=g.hands.length<2||!eng&&h.erg&&Math.abs(h.erg.plus)<10000;
+    const fuss=h.erg?`<span class="bj-erg ${h.erg.plus>0?'bj-plus':h.erg.plus<0?'bj-minus':''}">${lang?ERG[h.erg.art]+' ':''}<b>${h.erg.plus?plus(h.erg.plus,eng&&1000):eng?'±0':''}</b></span>`:`<span class="bj-geld">${stapel(h.bet,4)}<b>${geldTxt(h.bet)}</b></span>`;
     return `<div class="bj-hand ${dran&&g.hands.length>1?'bj-dran':''} ${g.phase==='spielen'&&!dran?'bj-ruht':''} ${h.dop&&g.hands.length<2?'bj-quer':''} ${n>21?'bj-aus':h.erg?.art==='verloren'?'bj-verl':''}" role="group" aria-label="Deine Hand${g.hands.length>1?' '+(i+1):''}: ${n}${h.erg?', '+ERG[h.erg.art]:''}">${blatt(h.k)}<b class="bj-zahl ${n>21?'bj-zu':B.natur(g,h)?'bj-nat':''}" style="--g:${glut(n)}">${B.natur(g,h)?'Blackjack':n}</b><span class="bj-fuss">${fuss}</span></div>`;
   }
   function tisch(){
@@ -217,7 +248,7 @@ function game(P){                                     // P: siehe Kopf von lerne
         :`<div class="bj-kreis ${s>=g.R.min?'bj-da':''}" role="img" aria-label="Dein Einsatz: ${betrag(s)}">${s?`${stapel(s)}<b>${betrag(s)}</b>`:'<span>Einsatz</span>'}</div>`}</div>`;
   }
   function knoepfe(){
-    if(g.phase==='setzen')return `<div class="bj-chips">${B.WAHL.filter(w=>w*10>=g.R.min&&w<=g.R.max).map(w=>`<button type="button" class="bj-chip" data-chip="${w}" aria-label="${w} Chips dazulegen">${chip(w)}</button>`).join('')}</div>
+    if(g.phase==='setzen')return `<div class="bj-chips">${B.auswahl(g.R,B.hoechst(g)).map(w=>`<button type="button" class="bj-chip" data-chip="${w}" aria-label="${betrag(w)} Chips dazulegen">${chip(w)}</button>`).join('')}${!g.R.max||g.R.max>1000?`<button type="button" class="bj-chip bj-alles" data-act="alles">${B.hoechst(g)===g.R.max?'Max':'Alles'}</button>`:''}</div>
       <button type="button" class="btn ghost" data-act="weg" ${g.bet.length?'':'disabled'}>Zurücknehmen</button><button type="button" class="btn" data-act="los">Austeilen</button>`;
     if(g.phase==='ende'){const n=B.bilanz(g);return `<p class="bj-bilanz">Diese Runde <b class="${n>0?'bj-gut':''}">${n?plus(n):'±0'}</b></p><button type="button" class="btn bj-weiter" data-act="weiter">${g.over?'Zum Ergebnis':'Nächste Runde'}</button>`}
     const d=B.darf(g);
@@ -387,17 +418,28 @@ function game(P){                                     // P: siehe Kopf von lerne
   /* ---------- Ablauf ---------- */
   function lege(w,el){
     const max=B.hoechst(g);
-    if(setzt()+w>max)return shake(el),coachNo(g.chips<g.R.max?`So viele Chips hast du nicht. Du kannst höchstens ${betrag(max)} setzen.`:`Mehr als ${betrag(max)} sind an diesem Tisch nicht erlaubt.`);
-    const alt=setzt();g.bet.push(w);save();chips=haben();draw();
+    if(setzt()+w>max)return shake(el),coachNo(!g.R.max||g.chips<g.R.max?`So viele Chips hast du nicht. Du kannst höchstens ${betrag(max)} setzen.`:`Mehr als ${betrag(max)} sind an diesem Tisch nicht erlaubt.`);
+    const alt=setzt();g.bet.push(w);vorAlles=null;save();chips=haben();draw();
     // Der Chip fliegt in den Kreis, erst dann wächst der Stapel
     const kreis=main.querySelector('.bj-kreis');
     flieg(chip(w),[[el,0],[kreis,300]],{hoch:26});
     huepf(kreis.querySelector('.ca-stapel'),270);anim(kreis.querySelector('i:last-child'),[{opacity:0},{opacity:0,offset:.98},{opacity:1}],280);
     rollen(kreis.querySelector('b'),alt,[[270,setzt(),180]],(e,n)=>{e.textContent=betrag(n)});
   }
+  // „Alles“: so viel wie erlaubt in den Kreis, in möglichst großen Chips. „Zurücknehmen“ macht es in einem Schritt rückgängig
+  function alles(){
+    const max=B.hoechst(g), alt=setzt();if(alt>=max)return;
+    vorAlles=g.bet;g.bet=B.zerlege(max,B.auswahl(g.R,max));save();chips=haben();draw();
+    const kreis=main.querySelector('.bj-kreis');
+    teile(max-alt,4).forEach((w,k)=>flieg(stapel(w),[[vorrat(),k*45],[kreis,320+k*45]],{hoch:24}));
+    huepf(kreis.querySelector('.ca-stapel'),330);
+    rollen(kreis.querySelector('b'),alt,[[290,max,260]],(e,n)=>{e.textContent=betrag(n)});
+  }
   function zurueck(){
     if(!g.bet.length)return;
-    const w=g.bet.pop(), kreis=main.querySelector('.bj-kreis');save();
+    const kreis=main.querySelector('.bj-kreis');
+    if(vorAlles){const n=setzt()-B.summe(vorAlles);g.bet=vorAlles;vorAlles=null;save();flieg(stapel(n,4),[[kreis,0],[vorrat(),300]]);chips=haben();return void draw()}
+    const w=g.bet.pop();save();
     flieg(chip(w),[[kreis,0],[main.querySelector(`[data-chip="${w}"]`)||vorrat(),300]]);chips=haben();draw();
   }
   function austeilen(){
@@ -418,7 +460,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     const t=draw(false,z!=='stehen'), h=g.hands[i];
     if(z==='doppel'){
       einsatz(h.bet/2,vorrat(),stoss(i));
-      rollen(fuss(i).querySelector('b'),h.bet/2,[[340,h.bet,200]],(e,n)=>{e.textContent=betrag(n)});
+      rollen(fuss(i).querySelector('b'),h.bet/2,[[340,h.bet,200]],(e,n)=>{e.textContent=geldTxt(n)});
     }
     if(z==='teilen')einsatz(h.bet,vorrat(),stoss(i+1),fuss(i+1));
     sperre(Math.max(350,t),weiter);
@@ -472,7 +514,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       ruecken(karten[i],.275,1,o);
     });
     if(orte.length)T.querySelectorAll('.bj-zahl,.bj-fuss').forEach(e=>e.animate([{opacity:1},{opacity:0}],{duration:140,fill:'both'}));
-    B.naechste(g);delete g.rund;save();
+    B.naechste(g);delete g.rund;vorAlles=null;save();
     sperre(360+karten.length*takt,()=>{
       note=g.neuGemischt?'Der Schuh war fast leer, es wurde neu gemischt.':'';tip=null;chips=haben();draw();
       const s=setzt();if(s)einsatz(s,vorrat(),main.querySelector('.bj-kreis .ca-stapel'));
@@ -496,9 +538,10 @@ function game(P){                                     // P: siehe Kopf von lerne
   function opts(){
     if(g.over)return;
     const neu=()=>{if(!busy&&!g.over&&alive)draw()};
-    if(P.real)return gameOpts({D:P,extra:`<p class="hint">Mach aus ${betrag(g.R.start)} Chips ${betrag(g.R.ziel)}. Einsatz ${betrag(g.R.min)} bis ${betrag(g.R.max)}${g.R.runden?`, höchstens ${g.R.runden} Runden`:''}.</p><h3>Kartendesign</h3>${blattWahl()}`,redraw:neu,start});
+    if(P.real)return gameOpts({D:P,extra:`<p class="hint">Mach aus ${betrag(g.R.start)} Chips ${betrag(g.R.ziel)}. Einsatz ${g.R.max?`${betrag(g.R.min)} bis ${betrag(g.R.max)}`:`ab ${betrag(g.R.min)}, kein Limit`}${g.R.runden?`, höchstens ${g.R.runden} Runden`:''}.</p><h3>Kartendesign</h3>${blattWahl()}`,redraw:neu,start});
     openDlg(`<div class="sheet-head"><h2>Übungsspiel</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
       <label class="set-row"><span>Hilfe vom Coach<small>erklärt deine Hand und sagt nach jedem Zug, ob er gut war</small></span><input type="checkbox" id="oHelp" ${P.help?'checked':''}></label>
+      <p class="hint">Tischlimit in diesem Spiel: ${g.R.max?`höchstens ${betrag(g.R.max)} pro Runde`:'keins'}. Ändern kannst du es für neue Spiele in der Übersicht unter „Dein Tisch“.</p>
       <h3>Kartendesign</h3>${blattWahl()}
       <button type="button" class="btn ghost wide" id="oNew">Neues Spiel beginnen</button><p class="hint" id="oSure" hidden>Das laufende Spiel wird beendet. Zum Bestätigen noch einmal tippen.</p>`);
     $('oHelp').onchange=e=>{P.help=e.target.checked;if(!P.help)note='';save();neu()};
@@ -515,6 +558,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(busy||fertig)return;
     if(g.phase==='setzen'){
       if(b.dataset.chip)lege(+b.dataset.chip,b);
+      else if(a==='alles')alles();
       else if(a==='weg')zurueck();
       else if(a==='los')austeilen();
     }else if(g.phase==='spielen'){
@@ -529,7 +573,7 @@ function game(P){                                     // P: siehe Kopf von lerne
 const runde=blackjackFreunde({D,NAME,plus,zeigt,rules});
 const T=B.TISCH, stufe=(s,mehr)=>`Aus ${betrag(T[s].start)} Chips ${betrag(T[s].ziel)} machen. Einsatz ab ${T[s].min}. ${mehr}`;
 addGame({id:'blackjack',...course({id:'blackjack',name:'Blackjack',D,lessons:LESSONS,get hero(){return card('S14')+card('H13')+chip(100,'bj-hero')},intro:'Das bekannteste Kartenspiel im Casino. Du lernst es Schritt für Schritt, nur mit Spiel-Chips und ohne echtes Geld.',
-    score:()=>D.alle?`${Math.round(D.gut/D.alle*100)} % gute Entscheidungen`:'mit Karlos Tipps',rules,game,kinds,whyNot,freunde:runde.zeile,seiten:{online:runde.seite},zusatz:blattZeile,view:s=>!s.zug&&!s.zahl&&(s.g||s.h)?mini(s):'',
+    score:()=>D.alle?`${Math.round(D.gut/D.alle*100)} % gute Entscheidungen`:'mit Karlos Tipps',rules,game,kinds,whyNot,freunde:runde.zeile,seiten:{tisch:tischSeite,online:runde.seite},zusatz:()=>tischZeile()+blattZeile(),view:s=>!s.zug&&!s.zahl&&(s.g||s.h)?mini(s):'',
     begonnen:g=>!!g&&(g.runde>1||g.phase!=='setzen'),frage:'Ohne Tipps und ohne Karlo. Der Geber spielt immer gleich, aber das Ziel wird schwerer.',
     stufen:{leicht:stufe('leicht','Ohne Rundengrenze.'),mittel:stufe('mittel','Ohne Rundengrenze.'),schwer:stufe('schwer',`Du hast nur ${T.schwer.runden} Runden Zeit.`)},
     fair:'Fair gemischt: Alle Karten kommen zufällig aus 6 Kartenspielen. Es sind nur Spiel-Chips, man kann nichts kaufen und nichts gewinnen.'})});

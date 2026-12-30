@@ -1,10 +1,15 @@
 /* Gemeinsames für Blackjack und Poker: Kartendesign (unten, auch für Durak) und Spiel-Chips (nur zum Spielen, kein echtes Geld).
    chip(100)      = ein Chip von oben, mit Zahl
    stapel(345)    = Chip-Stapel in Schrägansicht für einen Betrag (höchstens 8 Chips, große Werte unten)
-   betrag(12500)  = Zahl schön geschrieben: 12.500 */
+   betrag(12500)  = Zahl schön geschrieben: 12.500
+   kurzBetrag(12500) = kurz, wo wenig Platz ist: 12,5k (ab 10.000, mit ab=1000 schon früher) */
 const CHIP_ART=[[1000,'#e9b949','#1d1503'],[500,'#7d2433','#fff'],[100,'#4a5560','#fff'],[25,'#ff6b00','#1d1503'],[5,'#e8e2d4','#1d2023']];
 const chipArt=v=>CHIP_ART.find(a=>v>=a[0])||CHIP_ART[4];
 const betrag=n=>Math.round(n).toLocaleString('de-DE');
+const kurzBetrag=(n,ab=10000)=>{
+  const a=Math.abs(n);if(a<ab)return betrag(n);
+  const [t,z]=a<999500?[1000,'k']:[1e6,'M'], x=n/t;
+  return x.toLocaleString('de-DE',{maximumFractionDigits:Math.abs(x)<10?2:Math.abs(x)<100?1:0})+z};
 const chip=(v,cls='')=>{const [,f,t]=chipArt(v);
   return `<span class="ca-chip ${cls}" style="--cf:${f};--ct:${t}"><b>${v>=10000?Math.round(v/1000)+'k':betrag(v)}</b></span>`};
 function stapel(n,max=8){

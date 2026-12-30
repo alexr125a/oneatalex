@@ -9,13 +9,14 @@ const summe=B.summe;
 
 function game(P){
   const K=P.netz;
-  let g=P.game, alive=true, timer=null, zug=0, chips=[], bereit=false, fertig=false, seit=0, lastHead='';   // chips = was du gerade in den Kreis gelegt hast
+  let g=P.game, alive=true, timer=null, zug=0, chips=[], bereit=false, fertig=false, seit=0, lastHead='', vorAlles=null;   // chips = was du gerade in den Kreis gelegt hast, vorAlles = was vor „Alles“ dalag
   const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)};
   const nm=p=>p?K.name(p):'Du', ich=()=>g.sitze[0], karten=k=>k.map(i=>g.schuh[i]);
   const vorn=()=>g.schuh[g.geber[0]];
-  // Betrag in die Chips zerlegen, die es zum Setzen gibt
-  const zerlege=n=>{const l=[];for(const w of [...B.WAHL].reverse())while(n>=w&&l.length<12){l.push(w);n-=w}return l};
-  const vorschlag=()=>{chips=zerlege(Math.max(g.R.min,Math.min(T.grenze(g,0),ich().bet||100)));bereit=false};
+  // Chips, die zum Setzen bereitliegen, und ein Betrag aus genau diesen Chips
+  const kann=()=>B.hoechst({R:g.R,chips:ich().chips+(T.gesetzt(g,0)?ich().bet:0)});      // auch wenn der Einsatz schon liegt, sonst wechseln die Chips beim Warten
+  const wahl=()=>B.auswahl(g.R,kann()), zerlege=n=>B.zerlege(n,wahl()), hoch=()=>!g.R.max||g.R.max>1000;   // hoch = es gibt den Knopf „Alles“
+  const vorschlag=()=>{chips=zerlege(Math.max(g.R.min,Math.min(T.grenze(g,0),ich().bet||100)));bereit=false;vorAlles=null};
 
   /* ---------- Texte ---------- */
   function coach(){
@@ -23,7 +24,7 @@ function game(P){
     if(g.phase==='setzen'){
       if(T.gesetzt(g,0))return [`${wer} setzt gerade`,`Dein Einsatz: ${betrag(ich().bet)}`];
       if(bereit)return [`${betrag(summe(chips))} sind festgelegt`,`${wer} setzt gerade, dann kommst du.`];
-      return ['Dein Einsatz',ich().neu?'Deine Chips waren weg, du hast 1.000 neue bekommen.':dran?`Mindestens ${betrag(g.R.min)}, höchstens ${betrag(T.grenze(g,0))}.`:`${wer} setzt gerade. Leg deinen schon fest.`];
+      return ['Dein Einsatz',ich().neu?'Deine Chips waren weg, du hast 1.000 neue bekommen.':dran?g.R.max?`Mindestens ${betrag(g.R.min)}, höchstens ${betrag(T.grenze(g,0))}.`:`Mindestens ${betrag(g.R.min)}, nach oben kein Limit.`:`${wer} setzt gerade. Leg deinen schon fest.`];
     }
     if(g.phase==='geber')return ['Der Geber ist dran',g.offen?'Bis 16 muss er ziehen, ab 17 stehen.':'Er deckt seine zweite Karte auf.'];
     if(g.phase==='ende'){
@@ -39,20 +40,20 @@ function game(P){
   const karte=i=>card(g.schuh[i]).replace(/data-id="[^"]*"/,`data-id="k${i}"`);      // jede Karte gibt es sechsmal, deshalb zählt ihre Nummer im Schuh
   const blatt=(k,mehr='')=>`<span class="bj-reihe" style="--k:${k.length+(mehr?1:0)}">${k.map(karte).join('')}${mehr}</span>`;
   const zahl=(s,h)=>{const n=B.zaehl(karten(h.k)).n, bj=B.natur({hands:s.hands,schuh:g.schuh},h);return `<b class="bj-zahl ${n>21?'bj-zu':bj?'bj-nat':''}">${bj?'BJ':n}</b>`};
-  const ergHtml=(h,lang)=>`<span class="bj-erg ${h.erg.plus>0?'bj-plus':h.erg.plus<0?'bj-minus':''}">${lang?ERG[h.erg.art]+' ':''}<b>${h.erg.plus?plus(h.erg.plus):lang?'':'±0'}</b></span>`;
-  const geld=n=>`<span class="bj-geld">${stapel(n,4)}<b>${betrag(n)}</b></span>`;
+  const ergHtml=(h,lang,kurz)=>`<span class="bj-erg ${h.erg.plus>0?'bj-plus':h.erg.plus<0?'bj-minus':''}">${lang?ERG[h.erg.art]+' ':''}<b>${h.erg.plus?plus(h.erg.plus,kurz):lang?'':'±0'}</b></span>`;
+  const geld=(n,kurz)=>`<span class="bj-geld">${stapel(n,4)}<b>${kurz?kurzBetrag(n,kurz):betrag(n)}</b></span>`;   // kurz = ab diesem Betrag kurz schreiben (12,5k)
   const zustand=h=>B.zaehl(karten(h.k)).n>21?'bj-aus':h.erg?.art==='verloren'?'bj-verl':'';
   function handHtml(h,i){
     const s=ich(), dran=g.phase==='spielen'&&g.turn===0&&i===g.akt;
-    return `<div class="bj-hand ${dran?'bj-dran':g.phase==='spielen'&&g.turn===0?'bj-ruht':''} ${zustand(h)}" role="group" aria-label="Deine Hand">${blatt(h.k)}${zahl(s,h)}<span class="bj-fuss">${h.erg?ergHtml(h,s.hands.length<3):geld(h.bet)}</span></div>`;
+    return `<div class="bj-hand ${dran?'bj-dran':g.phase==='spielen'&&g.turn===0?'bj-ruht':''} ${zustand(h)}" role="group" aria-label="Deine Hand">${blatt(h.k)}${zahl(s,h)}<span class="bj-fuss">${h.erg?ergHtml(h,s.hands.length<2||s.hands.length<3&&Math.abs(h.erg.plus)<10000,s.hands.length>2&&1000):geld(h.bet,s.hands.length>2&&1000)}</span></div>`;
   }
   // Ein Mitspieler: Bild, Name und Chips, darunter seine Karten. Bei mehreren Händen liegt nur die offen da, die gerade dran ist
   function gast(p){
     const s=g.sitze[p], dran=g.turn===p, viele=s.hands.length>1, offen=dran?g.akt:-1;
-    const unten=!s.hands.length?T.gesetzt(g,p)?geld(s.bet):`<small>${dran?'setzt …':''}</small>`
+    const unten=!s.hands.length?T.gesetzt(g,p)?geld(s.bet,10000):`<small>${dran?'setzt …':''}</small>`
       :`<span class="bj-gh">${s.hands.map((h,i)=>viele&&i!==offen?zahl(s,h):`<span class="bj-gk ${zustand(h)}">${blatt(h.k)}${zahl(s,h)}</span>`).join('')}</span>
-        <span class="bj-gf">${g.phase==='ende'?ergHtml({erg:{plus:T.plus(g,p)}}):betrag(s.hands.reduce((a,h)=>a+h.bet,0))}</span>`;
-    return `<div class="bj-gast ${dran?'bj-gdran':''}" data-platz="${p}" role="group" aria-label="${nm(p)}, ${betrag(s.chips)} Chips"><div class="bj-gw">${robo(dran,false,FARBE[p],K.zeichen(p))}<span><b>${nm(p)}</b><small>${betrag(s.chips)}</small></span></div>${unten}</div>`;
+        <span class="bj-gf">${g.phase==='ende'?ergHtml({erg:{plus:T.plus(g,p)}},false,10000):kurzBetrag(s.hands.reduce((a,h)=>a+h.bet,0))}</span>`;
+    return `<div class="bj-gast ${dran?'bj-gdran':''}" data-platz="${p}" role="group" aria-label="${nm(p)}, ${betrag(s.chips)} Chips"><div class="bj-gw">${robo(dran,false,FARBE[p],K.zeichen(p))}<span><b>${nm(p)}</b><small>${kurzBetrag(s.chips)}</small></span></div>${unten}</div>`;
   }
   function tisch(){
     const G=karten(g.geber), n=g.offen?B.zaehl(G).n:G.length?B.wert(G[0]):0, s=ich(), da=T.gesetzt(g,0), e=da?s.bet:summe(chips);
@@ -67,7 +68,7 @@ function game(P){
   function knoepfe(){
     if(g.phase==='setzen'){
       const zu=T.gesetzt(g,0)||bereit;
-      return `<div class="bj-chips">${B.WAHL.filter(w=>w<=g.R.max).map(w=>`<button type="button" class="bj-chip" data-chip="${w}" ${zu?'disabled':''} aria-label="${w} Chips dazulegen">${chip(w)}</button>`).join('')}</div>
+      return `<div class="bj-chips">${wahl().map(w=>`<button type="button" class="bj-chip" data-chip="${w}" ${zu?'disabled':''} aria-label="${betrag(w)} Chips dazulegen">${chip(w)}</button>`).join('')}${hoch()?`<button type="button" class="bj-chip bj-alles" data-act="alles" ${zu?'disabled':''}>${kann()===g.R.max?'Max':'Alles'}</button>`:''}</div>
         ${bereit?'<button type="button" class="btn ghost" data-act="aendern">Ändern</button>':`<button type="button" class="btn ghost" data-act="weg" ${zu||!chips.length?'disabled':''}>Zurücknehmen</button>`}
         <button type="button" class="btn" data-act="los" ${zu?'disabled':''}>${zu?'Warte …':g.turn===0?'Setzen':'Festlegen'}</button>`;
     }
@@ -152,7 +153,7 @@ function game(P){
   }
   function opts(){
     if(fertig)return;
-    gameOpts({D:P,extra:`<p class="hint">Alle spielen gegen den Geber. Wer nach ${g.R.runden} Runden am meisten dazugewonnen hat, gewinnt. Gehen dir die Chips aus, bekommst du 1.000 neue, sie zählen aber gegen dich.</p><h3>Kartendesign</h3>${blattWahl()}`,redraw:()=>{if(alive&&!fertig)draw()}});
+    gameOpts({D:P,extra:`<p class="hint">Alle spielen gegen den Geber. Wer nach ${g.R.runden} Runden am meisten dazugewonnen hat, gewinnt. Höchster Einsatz: ${g.R.max?betrag(g.R.max):'kein Limit'}. Gehen dir die Chips aus, bekommst du 1.000 neue, sie zählen aber gegen dich.</p><h3>Kartendesign</h3>${blattWahl()}`,redraw:()=>{if(alive&&!fertig)draw()}});
   }
   main.onclick=e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
@@ -167,9 +168,10 @@ function game(P){
       const w=+b.dataset.chip;
       if(w){
         if(summe(chips)+w>T.grenze(g,0)){shake(b);return hinweis(`Mehr als ${betrag(T.grenze(g,0))} gehen hier nicht.`)}
-        chips.push(w);draw();return huepf();
+        chips.push(w);vorAlles=null;draw();return huepf();
       }
-      if(a==='weg'){chips.pop();return draw()}
+      if(a==='alles'){if(summe(chips)<T.grenze(g,0)){vorAlles=chips;chips=zerlege(T.grenze(g,0));draw();huepf()}return}
+      if(a==='weg'){if(vorAlles){chips=vorAlles;vorAlles=null}else chips.pop();return draw()}        // „Alles“ lässt sich in einem Schritt zurücknehmen
       if(a==='los'){
         if(!passt())return hinweis(`Leg mindestens ${betrag(g.R.min)} Chips in den Kreis.`);
         if(g.turn===0)return setze();
@@ -188,10 +190,11 @@ function game(P){
   return ()=>{alive=false;clearTimeout(timer);uhren.forEach(clearTimeout);main.onclick=null};
 }
 
-return onlineRunde({id:'blackjack',D,plaetze:[2,3,4,5],game,
+return onlineRunde({id:'blackjack',version:2,D,plaetze:[2,3,4,5],game,
   figuren:[{name:'Fuchs',zeichen:'C'},{name:'Resi',zeichen:'R'},{name:'Sepp',zeichen:'S'},{name:'Xaver',zeichen:'X'},{name:'Vroni',zeichen:'V'}],
   einst:[{k:'runden',text:'Runden',werte:[5,10,20].map(n=>[String(n),`${n} Runden`]),std:'10'},
-    {k:'max',text:'Höchster Einsatz',klein:'Mehr heißt: spannender bis zum Schluss',werte:[200,500,1000].map(n=>[String(n),betrag(n)]),std:'500'}],
+    {k:'max',text:'Höchster Einsatz',klein:'Mehr heißt: spannender bis zum Schluss',werte:[...[200,500,1000].map(n=>[String(n),betrag(n)]),['0','Kein Limit']],std:'500',
+      frei:{name:'Eigenes Limit',klein:`${T.MIN} bis ${betrag(B.LIMIT_MAX)}, in Zehnerschritten`,sauber:n=>B.limit(n,T.MIN),text:betrag}}],
   neu:(e,n,w,rnd)=>T.create({n,w,runden:+e.runden,max:+e.max},rnd),
   dran:g=>g.phase==='setzen'||g.phase==='spielen'?g.turn:-1,auto:T.auto,weiter:T.schritt,zug:T.apply,
   code:m=>m.setz?'setz '+m.setz:m.zug,lies:t=>t.startsWith('setz ')?{setz:+t.slice(5)}:{zug:t},
