@@ -13,7 +13,7 @@
   --glas:linear-gradient(165deg,#ffffffe6,#ffffff8c 50%,#ffffffb3);--kante:inset 0 1px 0 #fff;--fall:0 10px 22px -12px #0005;--fenster:rgb(250 249 246 / .7);
   --paper:#fffdf8;--felt:#2b6650;--rim:#b9b2a5;--limb:#1b1d1e;--eichel:#7b4a1c;--gras:#23803b;--schell:#8a5a00;--say-ink:#1b1d1e}
 *{box-sizing:border-box;min-width:0}
-html{overflow-x:hidden;overscroll-behavior-y:none}   /* kein Nachfedern am iPhone, wenn man über den Rand hinaus schiebt */
+html{overflow-x:hidden}
 /* Am Computer: Effekte, die kurz unten aus der Seite ragen (z. B. der Würfelbecher), dürfen sie nicht länger machen.
    Sonst blitzt der Scrollbalken auf und alles springt zur Seite */
 @media(hover:hover) and (pointer:fine){body{overflow:clip!important}}
@@ -51,6 +51,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 body:not([data-view=start]) .up-link{order:-1;height:40px;padding:0 16px 0 13px;border:1px solid var(--line);border-radius:999px;background:var(--glas)}
 body:not([data-view=start],[data-view=uebersicht]) .home-btn{display:none}
 body:not([data-view=start]) .home-btn svg{display:none}   /* rechts ohne Pfeil: „zurück“ steht links */
+/* Zahnrad: Einstellungen, nur auf der Startseite. Der goldene Punkt zeigt neue Patch Notes (neues.js) */
+.gear{position:relative;display:none;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--glas);color:var(--ink);cursor:pointer;transition:transform .4s var(--soft)}
+body[data-view=start] .gear{display:grid}
+.gear svg{width:21px;height:21px}
+.gear:active{transform:rotate(60deg) scale(.94)}
+.gear.neu::after{content:"";position:absolute;top:0;right:0;width:12px;height:12px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
 /* Während gespielt wird: EINE Leiste mit „‹ Spiel“, Regeln und ⋯ */
 .spielt .top-row{gap:0;border:1px solid var(--line);border-radius:22px;background:var(--glas);box-shadow:var(--kante)}
 body.spielt:not([data-view=start]) .up-link{height:100%;padding:0 18px 0 16px;border:0;background:none}
@@ -376,8 +382,14 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .rb-wahl .an{border-color:var(--accent);color:var(--accent-ink)}
 .talk.rb-coach{height:auto}.rb-coach .bubble{min-height:132px}   /* feste Mindesthöhe: beim Umschalten hüpft nichts */
 .sheet:focus{outline:none}
+/* Einstellungen */
+.ei-row{width:100%;padding:0;border-width:1px 0 0;border-style:solid;border-color:var(--line);background:none;color:inherit;text-align:left;text-decoration:none}
+.ei-row>i{color:var(--accent-ink);font-style:normal;font-size:20px}
+.ei-row.neu b::after{content:"Neu";margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:12px}
+.ei-farbe{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 18px}
+.ei-farbe button{min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--mute);font-weight:700;cursor:pointer}
+.ei-farbe .on{border-color:var(--accent);color:var(--ink)}
 /* Fortschritt sichern */
-.si-karte{width:100%;margin-top:22px;text-align:left;font:inherit;cursor:pointer}
 .si-auto{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 16px;color:var(--accent-ink);text-decoration:none}.si-auto>span:first-child{display:grid;color:var(--ink)}.si-auto small{color:var(--mute);font-size:14px}
 #siInfo{margin-top:12px}
 .el-card{margin-top:14px}
@@ -648,6 +660,6 @@ button.mc-can:active .mc-loch{transform:scale(.96)}
 @media(hover:hover){
   a.card:hover,.home-btn:hover{border-color:var(--accent)}.home-btn:hover svg{transform:translateX(-3px)}
   .btn:hover:not(:disabled),.chip:hover,.opt:hover{filter:brightness(1.12)}
-  .card.stufe:hover,.card.rg-werk:hover,.card.si-karte:hover{border-color:var(--accent)}
+  .card.stufe:hover,.card.rg-werk:hover{border-color:var(--accent)}
   #main>.hand button.pc:not(.off,.raus,.tipped):hover{transform:translateY(-10px)}
 }

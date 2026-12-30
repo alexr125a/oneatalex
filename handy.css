@@ -17,6 +17,9 @@
     --aus:var(--bg),color-mix(in srgb,var(--bg) 84%,transparent) 22%,color-mix(in srgb,var(--bg) 50%,transparent) 50%,color-mix(in srgb,var(--bg) 16%,transparent) 78%,transparent;
     background:linear-gradient(var(--aus)) top/100% 150px no-repeat,linear-gradient(to top,var(--aus)) bottom/100% 150px no-repeat}
 }
+/* 3. Kein „Überscrollen“: Die Seite federt oben und unten nicht mehr über den Rand hinaus */
+html{overscroll-behavior-y:none}
+
 /* Nur Firefox: Hängt der Hintergrund am html-Element, schrumpft er dort nicht mit, wenn eine Seite kürzer wird als die vorige
    (man konnte dann ins Leere scrollen). Am body hängend passt es. In allen anderen Browsern bleibt es wie bisher */
 @supports (-moz-appearance:none){body{position:relative;min-height:100vh;min-height:100svh}}

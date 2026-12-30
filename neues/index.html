@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Was ist neu? · One@Alex</title>
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="One@Alex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<script src="../theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="../style.css"><!-- Farben, Hintergrund und Schrift wie auf der Startseite -->
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../desktop.css">
+<link rel="stylesheet" href="../handy.css">
+</head>
+<body>
+
+<header class="top wrap">
+  <!-- Kommt man aus einem Tool (Adresse endet auf #spiele oder #training), führt der Knopf dorthin zurück -->
+  <a class="home-btn" id="zurueck" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="../icon.svg" alt="" width="24" height="24"><span>One@Alex</span></a>
+  <h1>Was ist neu?</h1>
+</header>
+
+<!-- Die Texte stehen in ../neues.js -->
+<main class="wrap" id="liste"></main>
+
+<footer class="wrap foot"></footer>
+
+<script src="../neues.js"></script>
+<script>
+  const woher={spiele:['../spiele/','Spielesammlung','../spiele/logo.svg'],training:['../training/','Trainingstracker','../training/logo.svg']}[location.hash.slice(1)];
+  if(woher){const k=document.getElementById('zurueck');[k.href,k.querySelector('span').textContent,k.querySelector('img').src]=woher}
+  document.getElementById('liste').innerHTML=Neues.LISTE.map((p,i)=>`<article class="patch"><p class="datum">${p.datum}${i||!Neues.neu()?'':'<b>Neu</b>'}</p><h2>${p.titel}</h2>
+    ${Object.entries(p.punkte).map(([tool,l])=>`<h3>${tool}</h3><ul>${l.map(t=>`<li>${t}</li>`).join('')}</ul>`).join('')}</article>`).join('');
+  Neues.gelesen();
+</script>
+</body>
+</html>

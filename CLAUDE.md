@@ -8,6 +8,7 @@ damit man schnell an jedes Tool kommt. Erstes Tool: der **Fixkosten Optimierer**
 ## So arbeiten wir
 - Auf **Deutsch** antworten, jede Code-Änderung kurz und einsteigerfreundlich erklären (was und warum)
 - Kleine Schritte, nach jedem Schritt erklären und testen lassen, erst dann committen
+- **Pro Patch zusammenfassen**, nicht jede Kleinigkeit einzeln: ein Commit, ein Eintrag in `neues.js` (für die Freunde, einfache Worte) und eine kurze Zeile im Obsidian-Log mit demselben Inhalt. Nur dringende Fehler gehen einzeln raus
 
 ## Aufbau
 ```
@@ -18,9 +19,10 @@ manifest.json, sw.js    EINE iPhone-App (PWA) für alle Tools, Offline-Start
 icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in der Mitte, Orange auf Schwarz
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 sicherung.js            Automatische Sicherung für alle Tools (Kopf lesen), sicherung/ = Seite dazu mit Anleitung
+neues.js                Patch Notes für alle Tools (Kopf lesen), neues/ = Seite „Was ist neu?“
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, logo.svg)
-spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, online-runde.js, sichern.js, profil.js, profil-bilder.js, freunde.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
+spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, online-runde.js, sichern.js, einstellungen.js, profil.js, profil-bilder.js, freunde.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -28,12 +30,13 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
 - Jedes Tool hat oben einen „← One@Alex“-Knopf (`class="home-btn"`, Pille mit `../icon.svg`, `href="../"`), meldet `../sw.js` an und nutzt `../manifest.json` und `../icon-*.png`
 - Gemeinsame Optik: Name **One@Alex**, Schrift Figtree, Standard **dunkel** (Schwarz `#0a0a0a`, Karten `#151515`), Akzentfarbe Orange `#ff6b00`
 - **Hell/Dunkel** für alle Tools: `theme.js` (im `<head>` jedes Tools, vor dem CSS) liest `oneatalex-theme` ('dark' Standard / 'light' / 'auto') und setzt `data-theme` am `<html>`;
-  jede `style.css` hat `:root[data-theme=light]{…}` – Farben deshalb immer als Variablen, nie fest eintragen. Umschalten im Trainingstracker unter Einstellungen
+  jede `style.css` hat `:root[data-theme=light]{…}` – Farben deshalb immer als Variablen, nie fest eintragen. Umschalten in den Einstellungen von Trainingstracker und Spielesammlung
 - **Große Bildschirme** (`desktop.css`, nach der eigenen `style.css` einbinden): ab 1000×600 fester Seitenrand und `zoom:var(--lupe)` in Stufen (1 bis 1.85) auf `.wrap`/`.sheet`; Fixkosten hat eigene Stufen (`--lupe-band`).
   In JavaScript `getBoundingClientRect()`-Werte vor `translate()`/`left`/`top` durch `lupe(el)` (`theme.js`) teilen, in den Spielen `kasten(el)` benutzen. Fensterhöhe im CSS = `100vh / var(--lupe)`. Seitenrand nie nur in `vw` (drückte den Inhalt am Mac zusammen)
 - **Firefox und `zoom`**: Firefox verrechnet sich bei zwei Dingen, sobald am PC vergrößert wird. `clipPath` in einem unsichtbaren SVG-Vorrat braucht dieselbe Vergrößerung wie die Seite (Klasse `lager` in `spiele/style.css`), sonst fehlt ein Teil des Bildes (halbe Avatare). `border-image` muss die Vergrößerung für sich aufheben (Vorbild `.ld-platte::after`). Neue Teile dieser Art in Firefox bei 1920×1000 ansehen. Außerdem hängt der Hintergrund dort am `body` (Ende von `handy.css`), sonst scrollt man auf kurzen Seiten ins Leere. Nur-Firefox-Regeln stehen in `@supports (-moz-appearance:none)`
 - **Handy** (`handy.css`, nach `desktop.css` einbinden): **Zoom aus** über `*{touch-action:pan-x pan-y}` (eigene Werte dürfen nur strenger sein, z. B. `pan-y`); Eingabefelder mindestens 16px Schrift, sonst zoomt das iPhone beim Antippen.
   `theme.js` schluckt den Klick, den Safari nach einer Zwei-Finger-Geste auslöst
+- **Kein Überscrollen** (Nachfedern am Rand): `overscroll-behavior-y:none` am `html` in `handy.css`, gilt für alle Tools
 - **Safari-Rand:** Safari füllt die Streifen hinter Uhrzeit und Seitenende mit der Hintergrundfarbe des `body` (`theme-color` zählt nicht mehr, ältere Versionen schon). Deshalb läuft der Hintergrund im Browser oben und unten in `--bg` aus (`body::after` in `handy.css`, nicht anderweitig benutzen), in der Home-Bildschirm-App nicht.
   `<meta name="theme-color">` = dunkles `--bg` der Seite, abweichendes helles `--bg` in `data-hell` (sonst `#f4f4f1`)
 - Animationen: Easing `cubic-bezier(.22,1,.36,1)`, immer `prefers-reduced-motion` beachten.
@@ -55,7 +58,7 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
 ## Wichtig: Daten
 - Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (Ausnahmen: Online-Partien und Freundesliste, siehe Spielesammlung, und die verschlüsselte automatische Sicherung, wenn man sie einschaltet)
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
-  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `spiele-letztes-backup`, `oneatalex-theme` (gemeinsam), `oneatalex-sicherung`, `oneatalex-geladen`
+  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `spiele-letztes-backup`, `oneatalex-theme` (gemeinsam), `oneatalex-sicherung`, `oneatalex-geladen`, `oneatalex-neues` (nr der zuletzt gelesenen Patch Notes)
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
   kommen per Export → Import ins Toolkit
 - Jedes Tool speichert **nach jeder Änderung automatisch** und fordert beim Start dauerhaften Speicher an (`navigator.storage.persist()`)
@@ -161,9 +164,9 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
   Bewertet mit `Schach.urteil` (erst alle Züge kurz, dann die auffälligen genauer, im Hintergrund über `denken`); Fehler ab 1,3 Bauern (`FEHLER`). Gespeichert unter `schach.letzte:{moves,me,erg,funde}`
 - **Vorab-Zug** (nur Schach online): Anschluss `vorab:{geplant,weg,los,stand,tipp}` in `partie(k)`, beschrieben im Kopf von `online.js`; Dame und Mancala haben ihn nicht. `Schach.vorab(s,f)` = alle Felder, die nach irgendeinem Zug des Gegners möglich wären. Der Plan bleibt auf dem eigenen Handy und geht erst beim Ausführen als normaler Zug raus. Neuladen und ein Angebot für Unentschieden heben ihn auf, Umwandlung immer zur Dame. Markierung `sc-vor`
 - **Material-Zähler** (`lost()` in `schach.js`): geschlagene Figuren in Grüppchen, dahinter „+3“ = Vorsprung nach dem, was auf dem Brett steht (`PUNKTE`). Verwandelte Bauern gelten nicht als geschlagen. `.lost` benutzt auch Dame, Regeln dafür deshalb nur mit `body[data-spiel=schach]`
-- **Fortschritt sichern** (`sichern.js`, Karte unten auf der Startseite): ganzes `store` als JSON (`app:"spielebeibringer", version:1`) speichern/laden. Die Kennung heißt absichtlich noch wie früher (Spielebeibringer), damit alte Sicherungen gültig bleiben. `pruefen()` übernimmt nur bekannte Spiele und passende Arten von Werten und entfernt `< > "`; danach wird neu geladen
+- **Einstellungen** (`einstellungen.js`, Zahnrad nur auf der Startseite): Darstellung, Fortschritt sichern, Was ist neu? (Punkt am Zahnrad = ungelesen, `data-neues`). Was nur ein Spiel betrifft, bleibt dort unter „⋯“
+- **Fortschritt sichern** (`sichern.js`, in den Einstellungen): ganzes `store` als JSON (`app:"spielebeibringer", version:1`) speichern/laden. Die Kennung heißt absichtlich noch wie früher (Spielebeibringer), damit alte Sicherungen gültig bleiben. `pruefen()` übernimmt nur bekannte Spiele und passende Arten von Werten und entfernt `< > "`; danach wird neu geladen
 - **Am Computer** (Ende von `spiele/style.css`): zwei Spalten, links Tisch/Brett und Handkarten, rechts Karlo, Text und Knöpfe; Auswahl dreispaltig, Übersicht mit Lernpfad rechts. Ein Spiel muss ab 1000×600 ohne Scrollen passen (`--hoch` = Platz unter der Kopfzeile)
-- **Kein Nachfedern:** `overscroll-behavior-y:none` am `html` in `spiele/style.css` (die iPhone-App federte sonst am Spieltisch; im Simulator geprüft)
 - **Am PC mit Maus** ist der `body` auf `overflow:clip` (`spiele/style.css`): Effekte ragen kurz unten hinaus, sonst blitzt der Scrollbalken auf und alles springt zur Seite
 - **Zu zweit an einem Handy** (Schach, Dame, Mancala; `#<spiel>/zuzweit`): gemeinsamer Baustein `zuZweit({id,D,farben,start,steine,partie(k)})` in `zuzweit.js` → `{zeile,seite}`; jedes Spiel liefert nur seinen Teil (`partie`).
   Ohne Computer, ohne Internet, zählt nicht für Elo und Statistik. Zwei Ansichten: `drehen` (Handy weitergeben, Brett dreht sich nach jedem Zug) und `tisch` (Handy liegt dazwischen, Gegenüber steht auf dem Kopf).

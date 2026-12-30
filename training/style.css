@@ -222,6 +222,11 @@ label{display:grid;gap:4px;font-size:13px;font-weight:500;color:var(--mute)}
 .gear:active{transform:rotate(60deg) scale(.94)}
 @media(hover:hover){.gear:hover{color:var(--accent-ink)!important;transform:rotate(30deg)}}
 
+/* Neue Patch Notes (neues.js): Punkt am Zahnrad, „Neu“ in den Einstellungen */
+.gear{position:relative}
+.gear.neu::after{content:"";position:absolute;top:-1px;right:-1px;width:12px;height:12px;border:2px solid var(--bg);border-radius:50%;background:var(--accent)}
+.set-row.neu b::after{content:"Neu";margin-left:8px;padding:1px 9px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:12px}
+
 /* Einstellungen: Blatt, das von unten hereinfährt (Handy) bzw. mittig schwebt (Computer) */
 .sheet{width:min(520px,100%);max-height:min(88vh,760px);margin:auto auto 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));border:1px solid var(--line);border-bottom:0;
   border-radius:22px 22px 0 0;background:var(--card);color:var(--ink);box-shadow:0 -20px 60px -20px var(--shade);overflow-y:auto;overscroll-behavior:contain}

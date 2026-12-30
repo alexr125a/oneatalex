@@ -27,7 +27,7 @@
     <!-- Zurück zur Startseite von One@Alex -->
     <a class="home-btn" href="../"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><img src="../icon.svg" alt="" width="24" height="24">One@Alex</a>
     <p class="status"><span id="saveState"></span><button id="undo" type="button" hidden>Rückgängig</button>
-      <button class="gear" id="setBtn" type="button" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></p>
+      <button class="gear" id="setBtn" type="button" data-neues aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></p>
   </div>
   <h1><img class="logo" src="logo.svg" alt="" width="44" height="44">Trainingstracker</h1>
 
@@ -262,6 +262,9 @@
   <label class="set-row"><span>Erinnern, wenn keine Sicherung seit<small>nur ohne automatische Sicherung</small></span>
     <select data-setting="bkDays"><option value="0">nie erinnern</option><option value="7">1 Woche</option><option value="14">2 Wochen</option><option value="30">1 Monat</option></select></label>
   <button type="button" class="btn ghost wide" data-backup-now>Jetzt sichern</button>
+
+  <h3 class="set-h">Über die App</h3>
+  <a class="set-row" href="../neues/#training" data-neues><span><b>Was ist neu?</b><small>Die letzten Änderungen</small></span><span aria-hidden="true">→</span></a>
 </dialog>
 
 <!-- Trainingsmodus: Raster aller Übungen · „⋯“ zur aktuellen Übung · Übung auswählen -->
@@ -290,6 +293,7 @@
 </div>
 
 <script src="../sicherung.js"></script>
+<script src="../neues.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

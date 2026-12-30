@@ -1,0 +1,12 @@
+/* Seite „Was ist neu?“ (Patch Notes). Farben, Schrift und Hintergrund kommen aus ../style.css */
+h1{margin:18px 0 0;font-size:clamp(26px,7vw,36px);font-weight:700}
+.home-btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none}
+.home-btn svg{width:14px;height:14px;color:var(--mute)}.home-btn img{width:24px;height:24px;border-radius:7px}
+.home-btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{display:grid;gap:14px;padding-top:20px;padding-bottom:20px}
+.patch{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:inset 0 1px 0 var(--hi)}
+.datum{display:flex;align-items:center;gap:10px;margin:0;color:var(--mute);font-size:14px}
+.datum b{padding:1px 9px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:12px}
+h2{margin:2px 0 0;font-size:21px;line-height:1.25;font-weight:800;letter-spacing:-.01em}
+h3{margin:16px 0 4px;color:var(--accent-ink);font-size:15px;font-weight:700}
+ul{display:grid;gap:6px;margin:0;padding-left:18px}li::marker{color:var(--accent-ink)}

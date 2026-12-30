@@ -1,5 +1,5 @@
 /* Fortschritt sichern: alles aus der Spielesammlung (Lektionen, Statistik, Elo, laufende Spiele) als Datei speichern und wieder laden.
-   Der Knopf dazu steht unten auf der Startseite (renderStart in app.js). */
+   Der Knopf dazu steht in den Einstellungen (einstellungen.js). */
 const SICHER_KEY='spiele-letztes-backup';                                     // nur das Datum der letzten Sicherung
 const sicherDatum=()=>{try{const t=localStorage.getItem(SICHER_KEY);return t?new Date(t).toLocaleDateString('de-DE'):null}catch(e){return null}};
 
@@ -45,7 +45,6 @@ function standTxt(d){
   return `${l===1?'1 Lektion':`${l} Lektionen`}, ${p===1?'1 Spiel':`${p} Spiele`}${e?`, Elo ${e}`:''}`;
 }
 
-const sicherKarte=()=>`<button type="button" class="card play-card si-karte" data-sichern><span class="g-txt"><b>Fortschritt sichern</b><span>${Sicherung.stand()?`Automatisch: ${Sicherung.kurzText()}`:sicherDatum()?`Zuletzt am ${sicherDatum()}`:'Lektionen, Statistik und Elo'}</span></span><span class="go" aria-hidden="true">→</span></button>`;
 function sicherFenster(){
   openDlg(`<div class="sheet-head"><h2>Fortschritt sichern</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
     <a class="card si-auto" href="../sicherung/"><span><b>Automatische Sicherung</b><small>${Sicherung.kurzText()}</small></span><span aria-hidden="true">→</span></a>
@@ -57,7 +56,6 @@ function sicherFenster(){
     const d=new Date(), tag=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, name=`spielesammlung-${tag}.json`;
     const wie=await saveFile(name,JSON.stringify({app:'spielebeibringer',version:1,saved:d.toISOString(),data:store},null,2));
     if(wie!=='abgebrochen')try{localStorage.setItem(SICHER_KEY,d.toISOString())}catch(e){}
-    if(document.querySelector('.si-karte'))document.querySelector('.si-karte').outerHTML=sicherKarte();
     if($('siInfo'))info(wie==='abgebrochen'?'Sichern abgebrochen.':wie==='geteilt'?'Gesichert. Tipp: Leg die Datei in „Dateien“ unter iCloud Drive ab, dann bleibt sie auch bei einem neuen iPhone erhalten.':`Gespeichert als „${name}“, zu finden in deinen Downloads.`);
   };
   $('siLaden').onclick=()=>$('siDatei').click();

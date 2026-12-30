@@ -103,11 +103,11 @@ function renderStart(){
           <span class="bar" role="img" aria-label="${p.done} von ${p.all} Lektionen geschafft"><i style="transform:scaleX(${p.done/p.all})"></i></span>
           <small>${p.done?`${p.done} von ${p.all} Lektionen geschafft`:g.umfang||`${p.all} kurze Lektionen, Übungsspiel und 3 Stufen`}</small></span>
         <span class="go" aria-hidden="true">→</span></a>`}).join('')}
-    </div>${sicherKarte()}`;
+    </div>`;
   main.querySelector('.lead').insertAdjacentHTML('afterend',Profil.karte());
-  main.onclick=e=>{if(e.target.closest('[data-sichern]'))sicherFenster()};leave=()=>{main.onclick=main.onpointerdown=null};
+  leave=()=>{main.onpointerdown=null};
   main.onpointerdown=e=>{const k=e.target.closest('.g-card');if(k)ladeSpiel(k.dataset.thema).catch(()=>{})};   // schon beim Berühren anfangen zu laden
-  rise(main.querySelectorAll('.lead,.pf-karte,.g-card,.si-karte'));
+  rise(main.querySelectorAll('.lead,.pf-karte,.g-card'));
   hop(main.querySelector('.karlo'));
 }
 
