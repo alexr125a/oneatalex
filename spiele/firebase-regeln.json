@@ -92,6 +92,68 @@
      ".validate": false
     }
    }
+  },
+  "leute": {
+   "$code": {
+    ".read": "$code.matches(/^[A-Z2-9]{8}$/)",
+    ".validate": "newData.hasChild('k')",
+    "k": {
+     ".write": "$code.matches(/^[A-Z2-9]{8}$/) && !data.exists() && newData.exists()",
+     ".validate": "newData.isString() && newData.val().matches(/^04[0-9a-f]{128}$/)"
+    },
+    "t": {
+     ".write": "newData.exists()",
+     ".validate": "newData.val() === now"
+    },
+    "a": {
+     "$i": {
+      ".write": "!data.exists() || !newData.exists()",
+      ".validate": "$i.matches(/^1?[0-9]$/) && newData.hasChildren(['c', 'n'])",
+      "c": {
+       ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{8}$/)"
+      },
+      "n": {
+       ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+      },
+      "$sonst": {
+       ".validate": false
+      }
+     }
+    },
+    "$sonst": {
+     ".validate": false
+    }
+   }
+  },
+  "paare": {
+   "$paar": {
+    ".read": "$paar.matches(/^[0-9a-f]{64}$/)",
+    "$seite": {
+     ".write": "$paar.matches(/^[0-9a-f]{64}$/) && $seite.matches(/^[01]$/)",
+     ".validate": "newData.hasChild('n')",
+     "n": {
+      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+     },
+     "e": {
+      ".validate": "newData.hasChildren(['s', 'c', 'z'])",
+      "s": {
+       ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3,20}$/)"
+      },
+      "c": {
+       ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{6}$/)"
+      },
+      "z": {
+       ".validate": "newData.val() === now"
+      },
+      "$sonst": {
+       ".validate": false
+      }
+     },
+     "$sonst": {
+      ".validate": false
+     }
+    }
+   }
   }
  }
 }

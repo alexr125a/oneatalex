@@ -50,6 +50,9 @@
   <h1 id="title"><img class="logo" src="logo.svg" alt="" width="44" height="44">Alex’ Spielesammlung</h1>
 </header>
 
+<!-- Einladungen von Freunden (freunde.js) -->
+<div class="wrap" id="post"></div>
+
 <!-- Der Inhalt jeder Ansicht wird von app.js / durak.js hier hineingeschrieben -->
 <main class="wrap" id="main"></main>
 
@@ -67,6 +70,6 @@
 <script src="profil-bilder.js"></script>
 <script src="profil.js"></script>
 <!-- Die Spiele selbst stehen in liste.js und werden erst beim Antippen geladen (ladeSpiel in app.js) -->
-<script>route()</script>
+<script>route();Profil.start()</script>
 </body>
 </html>

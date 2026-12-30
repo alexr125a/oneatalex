@@ -33,7 +33,7 @@ function pruefen(datei){
     for(const x of [n,n.partie])if(x&&x.game!=null&&!istObj(x.game))x.game=null;
   }
   if(!Object.keys(out).length)return null;
-  out.profil=Profil.pruefen(datei.data.profil??store.profil);   // Münzen, Bilder und Freunde. Ältere Sicherungen haben noch keine: dann bleiben die jetzigen
+  out.profil=Profil.laden(datei.data.profil);   // Münzen, Bilder und Freunde. Ältere Sicherungen haben noch keine: dann bleiben die jetzigen
   out.blatt=typeof datei.data.blatt==='string'&&Object.hasOwn(BLAETTER,datei.data.blatt)?datei.data.blatt:blatt();   // Kartendesign: nur bekannte Namen
   return out;
 }
@@ -48,7 +48,7 @@ function standTxt(d){
 const sicherKarte=()=>`<button type="button" class="card play-card si-karte" data-sichern><span class="g-txt"><b>Fortschritt sichern</b><span>${sicherDatum()?`Zuletzt am ${sicherDatum()}`:'Lektionen, Statistik und Elo als Datei speichern'}</span></span><span class="go" aria-hidden="true">→</span></button>`;
 function sicherFenster(){
   openDlg(`<div class="sheet-head"><h2>Fortschritt sichern</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
-    <p>Dein Stand liegt nur auf diesem Gerät: <b>${standTxt(store)}</b>. Mit einer Datei kannst du ihn aufheben oder auf ein anderes Gerät mitnehmen.</p>
+    <p>Dein Stand liegt nur auf diesem Gerät: <b>${standTxt(store)}</b>. Mit einer Datei kannst du ihn aufheben oder auf ein anderes Gerät mitnehmen.${Profil.stand().ich?' Dein Freundescode steckt mit drin, gib die Datei deshalb nicht weiter.':''}</p>
     <button type="button" class="btn wide" id="siSpeichern">Speichern</button><button type="button" class="btn ghost wide" id="siLaden">Laden</button>
     <input type="file" id="siDatei" accept=".json,application/json" hidden><div id="siInfo" aria-live="polite"></div>`);
   const info=t=>{$('siInfo').innerHTML=`<p class="hint">${t}</p>`};

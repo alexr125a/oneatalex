@@ -88,7 +88,7 @@ const onlineRunde=(()=>{
       /* ---------- Raum öffnen oder beitreten ---------- */
       function start(fehler='',code=link){
         ansicht='start';leiste(false);
-        main.innerHTML=`<div class="hero-d"><h2>Online spielen</h2><p>${anzahl}, jeder am eigenen Handy. Einer öffnet einen Raum, die anderen geben den Code ein.</p></div>
+        main.innerHTML=`<div class="hero-d"><h2>Online spielen</h2><p>${anzahl}, jeder am eigenen Handy. Einer öffnet einen Raum, die anderen geben den Code ein.</p></div>${Online.fr()?.gastHtml(o.id)||''}
           <p class="on-fehler" role="alert" ${fehler?'':'hidden'}>${fehler}</p>
           ${Online.nameKarte(F.name)}
           <div class="card el-card"><h3>Raum öffnen</h3><p>Danach stellst du den Tisch ein und lädst Freunde ein.</p>
@@ -106,11 +106,11 @@ const onlineRunde=(()=>{
         try{await fn()}catch(e){if(alive){if(ansicht==='start')fehler(NETZ);else pille(NETZ,4000)}}
         b.forEach(x=>x.disabled=false);
       }
-      const meinName=i=>{F.name=kurz(Profil.ohne($('oName').value));save();return mitBild(F.name||`Spieler ${i+1}`)};
+      const meinName=i=>mitBild(Online.nameLesen(F)||`Spieler ${i+1}`);
       function hinein(code,ich,raum,als){
         if(!alive)return;
         Object.assign(F,{code,ich,raum,als,offen:[],gez:0,st:{}});nr=0;fuehrt=null;save();
-        history.replaceState(null,'',`#${o.id}/online`);verbinden();neu();scrollTo(0,0);
+        history.replaceState(null,'',`#${o.id}/online`);verbinden();neu();scrollTo(0,0);Online.fr()?.raumOffen(o.id,code);
       }
       const oeffnen=()=>beschaeftigt(async()=>{
         const name=meinName(0);
@@ -152,7 +152,7 @@ const onlineRunde=(()=>{
       }
       // Verlassen: den eigenen Platz frei machen, der Computer spielt weiter. Der letzte Mensch löscht den ganzen Raum
       async function verlassen(){
-        const code=F.code, ich=F.ich, als=F.als;raus();
+        const code=F.code, ich=F.ich, als=F.als;raus();Online.fr()?.zurueck(code);
         for(let i=0;i<4;i++)try{
           const n=(await hole(code))?.n;if(n?.[ich]!==als)return;
           const letzter=Object.keys(n).filter(x=>n[x]!==null).length<2;
@@ -263,7 +263,7 @@ const onlineRunde=(()=>{
         const plaetze=r.n.slice(0,r.platz).map((t,i)=>`<li>${robo(false,false,undefined,zeichenVon(i))}<span>${t===null?`<i>${figur(i,r).name} (Computer)</i>`:`<b>${t}</b>${i===F.ich?' (du)':''}`}${o.platzText?`<small>${o.platzText(i)}</small>`:''}</span>${o.platzText&&t===null?`<button type="button" class="btn ghost" data-sitz="${i}" aria-label="Auf Platz ${i+1} setzen">Hierher</button>`:''}${chef&&t!==null&&i!==F.ich?`<button type="button" class="btn ghost" data-weg="${i}" aria-label="${t} entfernen">✕</button>`:''}</li>`).join('');
         const frei=x=>x.frei&&(freiAn===x.k||!inListe(x,r.e[x.k]));         // Zahlenfeld zeigen?
         const html=`<div class="hero-d"><h2>Dein Raum</h2><p>${chef?'Schick deinen Freunden diesen Code:':`Gleich geht es los. Mit diesem Code kommen noch mehr dazu:`}</p></div>${Online.zeichen(F.code)}
-          <button type="button" class="btn wide ${menschen(r).length>1?'ghost':''}" data-act="teilen">Einladung verschicken</button>
+          <button type="button" class="btn wide ${menschen(r).length>1?'ghost':''}" data-act="teilen">Einladung verschicken</button>${Online.fr()?.ladenHtml(F.code,o.id)||''}
           <div class="card el-card"><h3>Am Tisch</h3><ul class="el-list on-sitze">${plaetze}</ul></div>
           <div class="card el-card on-einst"><h3>Einstellungen</h3>${EINST.map(x=>chef?`<label class="set-row"><span>${x.text}${x.klein?`<small>${x.klein}</small>`:''}</span><select data-einst="${x.k}">${x.werte.map(([w,t])=>`<option value="${w}" ${w===r.e[x.k]&&!frei(x)?'selected':''} ${x.k==='n'&&+w<hoch?'disabled':''}>${t}</option>`).join('')}${x.frei?`<option value="frei" ${frei(x)?'selected':''}>${x.frei.name}</option>`:''}</select></label>${frei(x)?`<label class="set-row"><span>${x.frei.name}<small>${x.frei.klein}</small></span><input class="el-in" type="number" inputmode="numeric" data-einst="${x.k}" value="${r.e[x.k]}"></label>`:''}`
             :`<div class="set-row"><span>${x.text}</span><b>${x.werte.find(([w])=>w===r.e[x.k])?.[1]??x.frei.text(+r.e[x.k])}</b></div>`).join('')}</div>
@@ -357,8 +357,8 @@ const onlineRunde=(()=>{
         const andere=menschen(r).filter(i=>i!==F.ich);
         openDlg(`<div class="sheet-head"><h2>Raum ${F.code}</h2><button type="button" class="btn ghost" data-close>Weiterspielen</button></div>${extra}
           ${andere.length?'<button type="button" class="btn ghost wide" id="oWegIst">Mitspieler ist weg?</button>':''}
-          <button type="button" class="btn ghost wide" id="oLaden">Freunde einladen</button><button type="button" class="btn ghost wide" id="oZu">Raum verlassen</button>
-          <p class="hint">Verlässt du den Raum, spielt der Computer für dich weiter. Mit dem Code ${F.code} kannst du jederzeit wieder einsteigen, auch auf einem anderen Gerät.</p>`);
+          <button type="button" class="btn ghost wide" id="oLaden">Einladung verschicken</button><button type="button" class="btn ghost wide" id="oZu">Raum verlassen</button>
+          <p class="hint">Verlässt du den Raum, spielt der Computer für dich weiter. Mit dem Code ${F.code} kannst du jederzeit wieder einsteigen, auch auf einem anderen Gerät.</p>${Online.fr()?.ladenHtml(F.code,o.id)||''}`);
         if(andere.length)$('oWegIst').onclick=()=>istWeg(andere);
         $('oLaden').onclick=()=>Online.teilen(o.id,F.code);
         zweimal($('oZu'),'Wirklich verlassen?',()=>{if(F.code)verlassen()});
@@ -383,8 +383,8 @@ const onlineRunde=(()=>{
       }
       main.onclick=klick;
       if(!ONLINE_DB)main.innerHTML='<div class="hero-d"><h2>Online spielen</h2><p>Das ist noch nicht eingerichtet.</p></div>';
-      else if(F.code&&(!link||link===F.code)){verbinden();neu()}
-      else start(F.code?`Dein Raum ${F.code} ist noch offen. Trittst du hier bei, verlässt du ihn auf diesem Gerät.`:'');
+      else if(F.code&&(!link||link===F.code)){verbinden();neu();if(F.code)Online.fr()?.raumOffen(o.id,F.code)}
+      else{start(F.code?`Dein Raum ${F.code} ist noch offen. Trittst du hier bei, verlässt du ihn auf diesem Gerät.`:'');if(!F.code&&link&&Online.fr()?.sofort(link))beitreten(link)}
       return ()=>{alive=false;clearTimeout(timer);clearTimeout(pause);spielWeg();pille('');main.onclick=main.onchange=null;anzeige?.raum?.zu();anzeige=null;wach.zu()};
     }
     return {zeile,seite};

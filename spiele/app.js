@@ -85,9 +85,9 @@ function hole(datei){
   }):fetch(datei).then(r=>{if(!r.ok)throw Error(datei);return r.text()})).catch(e=>{geholt.delete(datei);throw e}));
   return geholt.get(datei);
 }
-async function ladeSpiel(id){
-  if(games[id])return;
-  const l=eintrag(id).dateien, inhalt=await Promise.all(l.map(hole));
+const ladeSpiel=async id=>{if(!games[id])await ladeDateien(eintrag(id).dateien)};
+async function ladeDateien(l){                                              // auch für die Freundesliste (profil.js)
+  const inhalt=await Promise.all(l.map(hole));
   l.forEach((datei,i)=>{
     if(datei.endsWith('.css')||gestartet.has(datei))return;
     gestartet.add(datei);const el=document.createElement('script');el.textContent=inhalt[i]+'\n//# sourceURL='+datei;document.body.append(el);

@@ -6,9 +6,11 @@
      Profil.lohnHtml(ergebnis)                kleine Zeile „+20 Münzen“ für die Schluss-Seite
      Profil.code() · lies(text) · ohne(text)  eigenes Bild und Rahmen als EIN Zeichen, das online hinter dem Namen hängt
      Profil.plakette({dran,hut,farbe,buchstabe,zeichen})  runde Plakette wie robo() in effekte.js
+     Profil.name() · setName(t)               dein Name, gilt online in allen Spielen
      Profil.karte() · zeige(rest) · pruefen(x)  Kachel für die Startseite · Seiten · geladene Sicherung säubern
 
-   Gespeichert unter store.profil: {muenzen, besitz:[ids], avatar, rahmen, freunde:{'@name':{name,spiele:{spielId:{n,w,l,u}}}}, tag:{datum,spiele:[ids]}}
+   Gespeichert unter store.profil: {muenzen, besitz:[ids], avatar, rahmen, freunde:{'@name':{name,spiele:{spielId:{n,w,l,u}}}}, tag:{datum,spiele:[ids]}, name, ich, leute}
+   name, ich und leute gehören zur Freundesliste, siehe Kopf von freunde.js. freunde ist die Statistik, erkannt am Namen.
    n = gespielt, w = gewonnen, l = verloren, u = unentschieden. Gratis-Bilder stehen nicht in besitz, die gehören jedem.
    Es gibt nur Spiel-Münzen. Man kann nichts mit echtem Geld kaufen */
 const Profil=(()=>{
@@ -26,6 +28,7 @@ const Profil=(()=>{
   /* Woran ein Freund erkannt wird: Groß/klein ist egal. Nur die ersten 11 Zeichen zählen, denn mit Bild wird ein Name mit 12 Zeichen online um eines gekürzt.
      Das @ davor verhindert, dass ein Name wie „__proto__“ etwas Eingebautes von JavaScript trifft */
   const schluessel=name=>'@'+name.toLowerCase().slice(0,11).trim();
+  const CODE8=/^[A-Z2-9]{8}$/;
   const zaehler=x=>{const w=ganz(x?.w),l=ganz(x?.l),u=ganz(x?.u);return {n:w+l+u,w,l,u}};
   const summe=f=>Object.values(f.spiele).reduce((s,x)=>({n:s.n+x.n,w:s.w+x.w,l:s.l+x.l,u:s.u+x.u}),{n:0,w:0,l:0,u:0});
 
@@ -33,7 +36,7 @@ const Profil=(()=>{
   // Nimmt irgendetwas und macht daraus einen gültigen Stand. Was wir nicht kennen, fliegt raus
   function pruefen(x){
     if(!objekt(x))x={};
-    const p={muenzen:ganz(x.muenzen),besitz:Array.isArray(x.besitz)?ALLE.filter(b=>b.preis&&x.besitz.includes(b.id)).map(b=>b.id):[],avatar:'',rahmen:'',freunde:{},tag:{datum:'',spiele:[]}};
+    const p={muenzen:ganz(x.muenzen),besitz:Array.isArray(x.besitz)?ALLE.filter(b=>b.preis&&x.besitz.includes(b.id)).map(b=>b.id):[],avatar:'',rahmen:'',freunde:{},tag:{datum:'',spiele:[]},name:typeof x.name==='string'?sauberName(x.name):'',ich:null,leute:[]};
     for(const [feld,l] of [['avatar',AV],['rahmen',RA]]){const b=finde(l,x[feld]);if(b&&frei(p,b))p[feld]=b.id}
     if(objekt(x.freunde))for(const f of Object.values(x.freunde).slice(0,300)){
       const name=objekt(f)&&typeof f.name==='string'?sauberName(f.name):'';if(!name||!objekt(f.spiele))continue;
@@ -42,11 +45,28 @@ const Profil=(()=>{
       if(Object.keys(spiele).length)p.freunde[schluessel(name)]={name,spiele};
     }
     if(objekt(x.tag)&&/^\d{4}-\d\d-\d\d$/.test(x.tag.datum)&&Array.isArray(x.tag.spiele))p.tag={datum:x.tag.datum,spiele:SPIELE_LISTE.map(s=>s.id).filter(id=>x.tag.spiele.includes(id))};
+    if(objekt(x.ich)&&CODE8.test(x.ich.code)&&/^04[0-9a-f]{128}$/.test(x.ich.pub)&&/^[A-Za-z0-9_-]{43}$/.test(x.ich.d)){
+      p.ich={code:x.ich.code,pub:x.ich.pub,d:x.ich.d};
+      if(Array.isArray(x.leute))for(const f of x.leute.slice(0,50))if(objekt(f)&&CODE8.test(f.code)&&/^[0-9a-f]{64}$/.test(f.k)&&!p.leute.some(y=>y.code===f.code))
+        p.leute.push({code:f.code,k:f.k,s:p.ich.code<f.code?0:1,name:typeof f.name==='string'?sauberName(f.name):'',bild:lies(f.bild).zeichen,da:f.da?1:0,weg:f.weg?1:0,ein:/^[A-Z2-9]{6}$/.test(f.ein)?f.ein:''});
+    }
     return p;
   }
+  // Sicherung laden: Stammt sie aus der Zeit vor dem Freundescode, bleiben der jetzige Code und die Liste
+  function laden(x){const alt=P(), n=pruefen(x??alt);if(!n.ich){n.ich=alt.ich;n.leute=alt.leute}n.name||=alt.name;return n}
   // Immer über P() lesen: Beim ersten Mal (und nach dem Laden einer Sicherung) wird der gespeicherte Stand geprüft
   let geprueft=null;
   const P=()=>{if(!geprueft||store.profil!==geprueft)geprueft=store.profil=pruefen(store.profil);return geprueft};
+  const name=()=>P().name;
+  function setName(t){const n=sauberName(t);if(n&&n!==P().name){P().name=n;save();ichNeu()}}
+  const ichNeu=()=>{if(typeof Freunde!=='undefined')Freunde.ichNeu()};             // Name oder Bild geändert
+  // Ein Freund heißt jetzt anders: Seine Statistik zieht mit um. teilt = noch ein Freund heißt so wie er bisher, dann bleibt sie liegen
+  function umbenennen(alt,neu,teilt){
+    const f=P().freunde, a=schluessel(alt), n=schluessel(neu);if(!Object.hasOwn(f,a)||teilt)return;
+    const von=f[a];if(a!==n)delete f[a];
+    if(a===n||!Object.hasOwn(f,n)){f[n]={name:neu,spiele:von.spiele};return}
+    for(const [id,z] of Object.entries(von.spiele)){const y=f[n].spiele[id]||={n:0,w:0,l:0,u:0};for(const k of ['n','w','l','u'])y[k]+=z[k]}
+  }
   const heute=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 
   /* ---------- Münzen verdienen ---------- */
@@ -100,14 +120,14 @@ const Profil=(()=>{
   const kopf=(titel,text)=>`<div class="pf-kopf"><div><h2>${titel}</h2><p>${text}</p></div><span class="pf-geld pf-pille">${muenze}<b>${P().muenzen.toLocaleString('de-DE')}</b></span></div>`;
   const kachel=(art,x,unten,an)=>`<button type="button" class="pf-kachel${an?' pf-an':''}" data-art="${art}" data-id="${x?x.id:''}"${an===undefined?'':` aria-pressed="${an}"`}>${meins({[art]:x?x.id:''})}<b>${x?x.name:'Ohne'}</b>${unten}</button>`;
   const liste=art=>art==='avatar'?AV:RA;
-  const tragen=(art,id)=>{const p=P(), x=finde(liste(art),id);if(id&&!(x&&frei(p,x)))return;p[art]=id;save()};
+  const tragen=(art,id)=>{const p=P(), x=finde(liste(art),id);if(id&&!(x&&frei(p,x)))return;p[art]=id;save();ichNeu()};
 
   function seiteProfil(){
-    const p=P(), f=Object.values(p.freunde), n=f.reduce((s,x)=>s+summe(x).n,0);
+    const p=P(), f=p.leute.filter(x=>x.da).length, n=Object.values(p.freunde).reduce((s,x)=>s+summe(x).n,0);
     const wahl=art=>`<div class="pf-gitter pf-klein">${kachel(art,null,'',!p[art])}${liste(art).filter(x=>frei(p,x)).map(x=>kachel(art,x,'',p[art]===x.id)).join('')}</div>`;
     return `<div class="pf-seite pf-profil"><div class="pf-ich">${meins({cls:'pf-gross'})}<h2>Dein Profil</h2><p class="pf-geld">${muenze}<b>${mz(p.muenzen)}</b></p></div>
       <div class="pf-wege"><a class="card play-card" href="#profil/shop"><span class="g-txt"><b>Shop</b><span>Bilder und Rahmen für deine Münzen</span></span><span class="go" aria-hidden="true">→</span></a>
-        <a class="card play-card" href="#profil/freunde"><span class="g-txt"><b>Freunde</b><span>${f.length?`${f.length===1?'1 Freund':`${f.length} Freunde`}, ${partien(n)}`:'Wer gewinnt öfter, du oder deine Freunde?'}</span></span><span class="go" aria-hidden="true">→</span></a></div>
+        <a class="card play-card" href="#profil/freunde"><span class="g-txt"><b>Freunde</b><span>${f||n?[f&&(f===1?'1 Freund':`${f} Freunde`),n&&partien(n)].filter(Boolean).join(', '):'Hinzufügen, einladen und Siege zählen'}</span></span><span class="go" aria-hidden="true">→</span></a></div>
       <div class="card pf-wahl"><h3>Dein Bild</h3>${wahl('avatar')}<h3>Dein Rahmen</h3>${wahl('rahmen')}<p class="hint">Online sehen dich deine Freunde mit diesem Bild und Rahmen.</p></div>
       <div class="card pf-info"><h3>So bekommst du Münzen</h3><p>Für jeden Sieg:</p><ul>${[['Übungsspiel',LOHN.uebung],['Leicht',LOHN.leicht],['Mittel',LOHN.mittel],['Schwer',LOHN.schwer],['Online mit Freunden',LOHN.online]].map(([t,m])=>`<li><span>${t}</span><span class="pf-geld">${muenze}<b>${m}</b></span></li>`).join('')}</ul>
         <p class="hint">Dein erster Sieg am Tag zählt in jedem Spiel doppelt. Bei Unentschieden gibt es die Hälfte.</p></div></div>`;
@@ -123,20 +143,19 @@ const Profil=(()=>{
       <p class="hint pf-mitte">Das sind reine Spiel-Münzen. Du bekommst sie fürs Gewinnen, echtes Geld gibt es hier nicht.</p></div>`;
   }
 
-  function seiteFreunde(){
-    const l=Object.values(P().freunde).map(f=>({...f,s:summe(f)})).sort((a,b)=>b.s.n-a.s.n||a.name.localeCompare(b.name,'de'));
-    const stand=(z,name)=>`<span class="pf-stand"><span>Du</span><b>${z.w} : ${z.l}</b><span class="pf-name">${esc(name)}</span></span>`;
-    const wort=z=>`${partien(z.n)}${z.u?`, ${z.u} unentschieden`:''}`;
-    return `<div class="pf-seite pf-freunde">${`<div class="pf-kopf"><div><h2>Freunde</h2><p>So steht es zwischen euch.</p></div></div>`}
-      ${l.length?`<div class="pf-liste">${l.map(f=>`<details class="card pf-freund"><summary>${stand(f.s,f.name)}<span class="pf-balken" aria-hidden="true"><i style="transform:scaleX(${f.s.w+f.s.l?(f.s.w/(f.s.w+f.s.l)).toFixed(3):.5})"></i></span><small>${wort(f.s)}</small></summary>
-        <ul>${SPIELE_LISTE.filter(s=>f.spiele[s.id]).sort((a,b)=>f.spiele[b.id].n-f.spiele[a.id].n).map(s=>{const z=f.spiele[s.id];return `<li><span>${s.name}<small>${wort(z)}</small></span><b>${z.w} : ${z.l}</b></li>`}).join('')}</ul></details>`).join('')}</div>`
-        :`<div class="card pf-leer">${karlo('happy')}<h3>Noch keine Partie mit Freunden</h3><p>Such dir ein Spiel aus und tipp auf „Mit Freunden spielen“. Du bekommst einen Code, den schickst du deinem Freund. Danach steht hier, wer öfter gewonnen hat.</p><a class="btn wide" href="#start">Zur Spielauswahl</a></div>`}
-      <div class="card pf-info"><h3>So erkennt dein Handy Freunde</h3><p>Es schaut nur auf den Namen, den dein Freund vor dem Spiel eintippt.</p>
-        <ul class="pf-regeln"><li><b>Immer derselbe Name:</b> Heißt jemand heute „Max“ und morgen „Maxi“, stehen hier zwei Freunde. Groß oder klein ist egal.</li>
-          <li><b>Jeder ein anderer Name:</b> Heißen zwei Freunde „Max“, landen ihre Partien in einem Topf. Einer nimmt dann besser „Max B“.</li>
-          <li><b>Ohne Namen zählt nichts:</b> Wer das Feld leer lässt, heißt „Spieler 2“ und taucht hier nicht auf.</li></ul>
-        <p>Die Zahlen liegen nur auf diesem Handy.</p></div></div>`;
+  /* Die Freundesliste steht in freunde.js und wird erst hier geholt */
+  const ladeFreunde=()=>ladeDateien(['online.js','freunde.js']);
+  function zeigeFreunde(rest){
+    let zu=null, weg=false;
+    const los=()=>{if(!weg)zu=Freunde.seite(rest)};
+    if(typeof Freunde!=='undefined')los();
+    else{
+      main.innerHTML='<div class="card laedt"><h2>Freunde</h2><p>Wird geladen …</p></div>';
+      ladeFreunde().then(los).catch(()=>{if(!weg)main.innerHTML='<div class="card laedt"><h2>Freunde</h2><p>Die Seite konnte nicht geladen werden. Hast du gerade Internet?</p></div>'});
+    }
+    return ()=>{weg=true;zu?.()};
   }
+  const start=()=>{if(P().ich)setTimeout(()=>ladeFreunde().catch(()=>{}),700)};       // erst die Startseite zeigen, dann nach Einladungen schauen
 
   /* ---------- Fenster im Shop: ansehen, kaufen, tragen ---------- */
   function fenster(art,x,neu=false){
@@ -156,7 +175,8 @@ const Profil=(()=>{
 
   let neuZeichnen=null;                                                            // zeichnet die offene Seite neu, ohne dass sie nach oben springt
   function zeige(rest=[]){
-    const seite={shop:seiteShop,freunde:seiteFreunde}[rest[0]]||seiteProfil;
+    if(rest[0]==='freunde')return zeigeFreunde(rest.slice(1));
+    const seite=rest[0]==='shop'?seiteShop:seiteProfil;
     main.innerHTML=seite();
     neuZeichnen=()=>umbau(seite());
     main.onclick=e=>{
@@ -171,5 +191,5 @@ const Profil=(()=>{
     return ()=>{main.onclick=null;neuZeichnen=null};
   }
 
-  return {partie,lohnHtml,code,lies,ohne,plakette,karte,zeige,pruefen};
+  return {partie,lohnHtml,code,lies,ohne,plakette,karte,zeige,pruefen,laden,start,name,setName,stand:P,sauber:sauberName,schluessel,summe,partien,umbenennen};
 })();

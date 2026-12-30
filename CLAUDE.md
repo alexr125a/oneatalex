@@ -19,7 +19,7 @@ icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in 
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, muscles.js, logo.svg)
-spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, online-runde.js, sichern.js, profil.js, profil-bilder.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
+spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, online-runde.js, sichern.js, profil.js, profil-bilder.js, freunde.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
 - Jedes Tool ist ein **eigener Ordner** mit eigenem `index.html`, `style.css`, `app.js` und läuft für sich
@@ -52,7 +52,7 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
 5. Eigenen `localStorage`-Schlüssel wählen (z. B. `haushaltsbuch-v1`)
 
 ## Wichtig: Daten
-- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (einzige Ausnahme: Online-Partien, siehe Spielesammlung)
+- Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (einzige Ausnahme: Online-Partien und Freundesliste, siehe Spielesammlung)
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
   Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `spiele-letztes-backup`, `oneatalex-theme` (gemeinsam)
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
@@ -115,6 +115,10 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Profil, Münzen, Shop, Freunde** (`profil.js` Kopf lesen, `profil-bilder.js`, `profil.css`; Seiten `#profil`, `#profil/shop`, `#profil/freunde`): Siege bringen Spiel-Münzen (`LOHN`, je schwerer desto mehr; erster Sieg pro Spiel und Tag doppelt), im Shop gibt es Avatare und Rahmen. Nie echtes Geld.
   Verbucht wird nur in `zaehle()` (`lernen.js`) und beim Ende einer Online-Partie, genau einmal; `endScreen` zeigt die Münzen (`lohn`). Freunde-Statistik nur auf dem eigenen Handy, erkannt am Namen; „Spieler 2“ (ohne Namen) zählt nicht. In Runden zählt es gegen einen Freund nur, wenn einer von beiden besser abschnitt.
   Bilder: `nr` steht online im Namen, **nie ändern oder neu vergeben**, neue bekommen die nächste freie. Gespeichert unter `store.profil`, deshalb darf kein Spiel `profil` heißen
+- **Freundesliste** (`freunde.js`, Kopf lesen; Seite `#profil/freunde`, Link mit Code `#profil/freunde/<CODE>`, CSS `fr-` in `profil.css`): fester Freundescode (8 Zeichen), Anfrage bestätigen, danach mit einem Tipp in einen Raum einladen. Bewusst **ohne Online-Status**, ohne Konto, ohne Mitteilungen bei geschlossener App.
+  Statt einer Anmeldung: Jedes Handy hat ein Schlüsselpaar, zwei Freunde rechnen daraus dieselbe geheime Zahl aus (ECDH), sie ist die Adresse ihres gemeinsamen Eintrags `paare/<Zahl>`. Unter `leute/<CODE>` stehen nur öffentlicher Schlüssel, Klingel und offene Anfragen. Zugehört wird nur dort (EIN Zuhörer), der Rest wird beim Klingeln geholt.
+  Gespeichert in `store.profil` (`name`, `ich`, `leute`), geprüft in `Profil.pruefen`. Der geheime Schlüssel `ich.d` steckt mit in der Sicherungsdatei, nie anzeigen oder verschicken. `Profil.name()` ist der eine Name für alle Online-Spiele; benennt sich ein Freund um, zieht seine Statistik mit (`umbenennen`).
+  Geladen wird sie erst auf der Seite oder beim Start, wenn es schon einen Code gibt. Die Spiele fragen deshalb immer über `Online.fr()?.…`. Einladungen gelten 12 Stunden und stehen in `#post` (`index.html`): auf Übersichtsseiten über dem Inhalt, mitten im Spiel schwebend für 10 Sekunden
 - Lektions-Schritte: `info` / `pick` / `choice` (siehe Kopf von `lernen.js`), Schach zusätzlich `move` / `squares` (eigene `kinds`)
 - Adressen: `#start`, `#<spiel>` (Übersicht), `#<spiel>/<lektion>`, `#<spiel>/spiel` (Übungsspiel mit Karlo), `#<spiel>/stufen` (Stufe wählen), `#<spiel>/partie` (normales Spiel)
 - **Kopfzeile / Leiste** (`.top-row` in `index.html`): Links steht immer „einen Schritt zurück“. One@Alex-Knopf nur auf der Startseite und (rechts) in der Übersicht eines Spiels, **nie** in Lektion oder Partie (Alex hat sich dort oft verdrückt).
