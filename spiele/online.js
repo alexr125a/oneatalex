@@ -142,7 +142,10 @@ const Online=(()=>{
 /* Für Dame, Schach und Mancala (genau zwei Spieler). Runden mit mehreren und mit Karten: online-runde.js
    onlineSpiel({id, D, farben, start, steine, partie}) → {zeile, seite}. partie(k) ist dieselbe Funktion wie in zuzweit.js, dazu braucht sie
      fremd(zug)         Zug des Freundes ausführen und zeigen (ruft k.gezogen), false = nicht erlaubt
-     nachspielen(züge)  gibt zurück, wie viele Züge gültig waren */
+     nachspielen(züge)  gibt zurück, wie viele Züge gültig waren
+     vorab              nur wenn das Spiel Vorab-Züge kann (Schach): den eigenen Zug schon planen, während der Freund noch überlegt.
+                        {tipp(element) Brett angetippt, stand() Text für die Zeile unter dem Brett, geplant() gibt es etwas abzubrechen?, weg(text) aufheben, los() jetzt spielen}
+                        Der Plan bleibt auf diesem Handy. Verschickt wird erst der echte Zug, ganz normal über k.gezogen */
 const onlineSpiel=(()=>{
   const {LANG,neuerCode,lesen,esc,kurz,mitBild,echt,hole,schreib,schreibSicher,setze,zuhoeren,NETZ}=Online;
   /* ---------- Ein Spiel online spielbar machen ---------- */
@@ -175,12 +178,12 @@ const onlineSpiel=(()=>{
 
     function seite(){
       const link=lesen(location.hash.split('/')[2]);
-      let alive=true, timer=null, netz=null, r=null, ansicht='', nr=0, liste=[], p=null, txt='', kommt=false, aus=false, sperre=null;   // sperre: Uhr, solange ein Zug noch gezeigt wird
+      let alive=true, timer=null, netz=null, r=null, ansicht='', nr=0, liste=[], p=null, txt='', kommt=false, aus=false, sperre=null, vorabUhr=null;   // sperre: Uhr, solange ein Zug noch gezeigt wird
       const later=(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(alive)fn()},ms)}, wach=Online.wachbleiben(()=>!!F.code);
       const wer=s=>s?1-r.w:r.w, meine=()=>r.w===F.ich?0:1;                   // Seite → Spieler · meine Seite
       const freund=()=>esc(r.n[1-F.ich]);
       const dran=()=>!aus&&p.dran()===meine();
-      const k={unten:meine,kopf:()=>false,name:s=>esc(r.n[wer(s)]),gesperrt:()=>!dran()||!!sperre,neu(t=''){txt=t;zeichnen()},nein(t){txt=t;zeichnen();shake(main.querySelector('.zz-p.dran'))},gezogen};
+      const k={unten:meine,kopf:()=>false,name:s=>esc(r.n[wer(s)]),gesperrt:()=>!dran()||!!sperre,neu(t=''){txt=t;zeichnen()},nein(t){txt=t;zeichnen();shake(main.querySelector('.zz-p.dran'))},gezogen,sanft(){txt='';zeichnen(true)}};   // sanft: nur ändern, was neu ist (laufende Bewegungen gehen weiter)
 
       /* ---------- Raum öffnen oder beitreten ---------- */
       function start(fehler='',code=link){
@@ -240,7 +243,7 @@ const onlineSpiel=(()=>{
         anzeige={raum,neu,stand(){neu();zeigStand()}};senden();wach.an();
       }
       function raus(t=''){
-        clearTimeout(timer);clearTimeout(sperre);sperre=null;anzeige?.raum?.zu();anzeige=null;closeDlg();vergiss();r=null;nr=0;liste=[];aus=false;start(t,'');scrollTo(0,0);
+        clearTimeout(timer);clearTimeout(vorabUhr);clearTimeout(sperre);sperre=null;anzeige?.raum?.zu();anzeige=null;closeDlg();vergiss();r=null;nr=0;liste=[];aus=false;start(t,'');scrollTo(0,0);
       }
       // Raum schließen löscht ihn in der Datenbank, die Partie ist dann bei beiden weg
       async function schliessen(){
@@ -270,12 +273,24 @@ const onlineSpiel=(()=>{
         if(sperre&&gleich&&r.z.length>liste.length)return;                       // erst den letzten Zug zu Ende zeigen, danach kommt der nächste
         if(gleich&&r.z.length>liste.length&&r.z.length<liste.length+(p.warten?8:2)&&!aus){   // ein Zug vom Freund (Mancala: durch Extrazüge auch mehrere)
           txt='';kommt=true;const ok=p.fremd(r.z[liste.length]);kommt=false;
-          return ok===false?kaputt():undefined;
+          return ok===false?kaputt():vorabSpielen();
         }
         if(!gleich||r.z.length>liste.length){if(!nachspielen())return;txt='';zeichnen();return schluss(0)}
         if(ansicht==='ende')return endeKnoepfe();
         if(r.e&&!aus)return schluss(0);
         zeigStand();
+      }
+      /* Der Freund hat gezogen und du hattest deinen Zug schon geplant: erst kurz seinen Zug zeigen, dann deinen spielen.
+         Alles wird erst im letzten Moment geprüft: noch dieselbe Partie, derselbe Stand, du bist dran, niemand hat aufgegeben. Sonst passiert nichts */
+      function vorabSpielen(){
+        if(aus||!p.vorab?.geplant())return;
+        const q=p, bei=liste.length;
+        clearTimeout(vorabUhr);vorabUhr=setTimeout(()=>{
+          if(!alive||ansicht!=='spiel'||aus||p!==q||liste.length!==bei||!dran()||!p.vorab.geplant())return;
+          if(r.e)return neu();
+          if(r.r&&!r.r.nein&&r.r.von!==F.ich){p.vorab.weg('Vorab-Zug aufgehoben wegen des Angebots.');return zeichnen(true)}   // ein Zug wäre ein stilles Nein
+          p.vorab.los();
+        },calm.matches?150:540);
       }
       function nachspielen(){
         liste=r.z.slice();
@@ -303,21 +318,22 @@ const onlineSpiel=(()=>{
         const ist=!aus&&p.dran()===s, ich=s===meine(), h=ist&&ich&&(txt||p.hinweis());
         return `<div class="zz-p ${ist?'dran':''}"><span class="zz-k">${p.bild(s)}</span><div><b><span class="nm">${k.name(s)}</span>${ist?` <small>${ich?'du bist dran':'ist dran'}</small>`:''}</b>${h?`<p aria-live="polite">${h}</p>`:p.beute(s)}</div>${r.b[wer(s)]?`<span class="on-bild">${robo(false,false,undefined,'@'+[...r.n[wer(s)]][0].toUpperCase()+r.b[wer(s)])}</span>`:''}</div>`;
       }
-      function zeichnen(){
+      function zeichnen(sanft){
         ansicht='spiel';leiste();
-        main.innerHTML=`<div class="zz zz-${o.id}">${zeileVon(1-meine())}<div class="zz-brett">${p.brett()}</div>${zeileVon(meine())}<div class="zz-acts"><div class="on-stand" aria-live="polite"></div></div></div>`;
+        const html=`<div class="zz zz-${o.id}">${zeileVon(1-meine())}<div class="zz-brett">${p.brett()}</div>${zeileVon(meine())}<div class="zz-acts"><div class="on-stand" aria-live="polite"></div></div></div>`;
+        if(sanft)umbau(html);else main.innerHTML=html;
         zeigStand();
       }
       // Die Zeile unter dem Brett: Verbindung, Senden, Angebot für Unentschieden
       function zeigStand(){
         const el=main.querySelector('.on-stand');if(!el||!r)return;
-        const zug=F.offen.some(([pfad])=>pfad.includes('/z/')), angebot=ansicht==='spiel'&&!aus&&r.r;
-        const t=netz===false?zug?'Kein Internet. Dein Zug wird gesendet, sobald es wieder geht.':'Kein Internet, ich versuche es weiter …':netz===null?'Verbinde …'
+        const zug=F.offen.some(([pfad])=>pfad.includes('/z/')), angebot=ansicht==='spiel'&&!aus&&r.r, vorab=ansicht==='spiel'&&!aus&&!dran()&&p.vorab, plan=vorab&&vorab.geplant(), fragt=angebot&&!angebot.nein&&angebot.von!==F.ich;
+        const t=netz===false?plan&&!fragt?'Kein Internet. Der Vorab-Zug bleibt.':zug?'Kein Internet. Dein Zug wird gesendet, sobald es wieder geht.':'Kein Internet, ich versuche es weiter …':netz===null?'Verbinde …'
           :ansicht==='warte'?'Sobald dein Freund den Code eingibt, geht es los.':ansicht!=='spiel'||aus?''
-          :angebot?.nein?angebot.von===F.ich?'Du hast abgelehnt. Es geht weiter.':`${freund()} möchte kein Unentschieden. Es geht weiter.`
+          :plan&&!fragt?vorab.stand():angebot?.nein?angebot.von===F.ich?'Du hast abgelehnt. Es geht weiter.':`${freund()} möchte kein Unentschieden. Es geht weiter.`
           :angebot?angebot.von===F.ich?`Du hast ${freund()} ein Unentschieden angeboten.`:`${freund()} bietet ein Unentschieden an.`
-          :zug?'Zug wird gesendet …':dran()?'Verbunden':liste.length?`Warte auf ${freund()}. Du kannst die App auch schließen und später weiterspielen.`:`${freund()} ${o.farben?'hat Weiß und fängt an':'fängt an'}.`;
-        const html=`<span class="${netz?'da':''}">${t}</span>${angebot&&!angebot.nein&&angebot.von!==F.ich&&netz?'<button type="button" class="btn ghost" data-act="nein" aria-label="Unentschieden ablehnen">Nein</button><button type="button" class="btn ghost" data-act="ja" aria-label="Unentschieden annehmen">Ja</button>':''}`;
+          :zug?'Zug wird gesendet …':dran()?'Verbunden':vorab?.stand()||(liste.length?`Warte auf ${freund()}. Du kannst die App auch schließen und später weiterspielen.`:`${freund()} ${o.farben?'hat Weiß und fängt an':'fängt an'}.`);
+        const html=`<span class="${netz?'da':''}">${t}</span>${fragt&&netz?'<button type="button" class="btn ghost" data-act="nein" aria-label="Unentschieden ablehnen">Nein</button><button type="button" class="btn ghost" data-act="ja" aria-label="Unentschieden annehmen">Ja</button>':plan&&!fragt?'<button type="button" class="btn ghost" data-act="vorabweg" aria-label="Vorab-Zug abbrechen">Abbrechen</button>':''}`;
         if(el.innerHTML!==html)el.innerHTML=html;
       }
       function gezogen(zug,zeigen){
@@ -384,15 +400,17 @@ const onlineSpiel=(()=>{
           if(!r.r||r.r.nein||r.r.von===F.ich)return;
           return a==='ja'?melden('e',{art:'remis',von:F.ich}):melden('r',{von:F.ich,bei:-1-liste.length});
         }
+        if(a==='vorabweg'){if(p.vorab?.geplant()){p.vorab.weg('Vorab-Zug aufgehoben.');zeichnen(true)}return}
         if(!e.target.closest('.zz-brett'))return;
         if(sperre)return;
+        if(!dran()&&p.vorab)return p.vorab.tipp(e.target);
         if(!dran()){const f=e.target.closest('[data-sq]')?.querySelector('.fig');if(f)shake(f);return}
         p.tipp(e.target);
       };
       if(!ONLINE_DB)main.innerHTML='<div class="hero-d"><h2>Online spielen</h2><p>Das ist noch nicht eingerichtet.</p></div>';
       else if(F.code&&(!link||link===F.code)){verbinden();neu()}
       else start(F.code?`Dein Raum ${F.code} ist noch offen. Trittst du hier bei, verlässt du ihn auf diesem Gerät.`:'');
-      return ()=>{alive=false;clearTimeout(timer);clearTimeout(sperre);main.onclick=null;anzeige?.raum?.zu();anzeige=null;wach.zu()};
+      return ()=>{alive=false;clearTimeout(timer);clearTimeout(vorabUhr);clearTimeout(sperre);main.onclick=null;anzeige?.raum?.zu();anzeige=null;wach.zu()};
     }
     return {zeile,seite};
   };

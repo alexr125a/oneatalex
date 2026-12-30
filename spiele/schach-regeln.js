@@ -91,6 +91,13 @@ const Schach=(()=>{
   }
   const id=m=>nm(m.f)+nm(m.t)+(m.pr||'');
   const find=(s,str)=>legal(s).find(m=>id(m)===str);
+  // Vorab-Zug: Wohin könnte die Figur auf Feld f nach dem nächsten Zug des Gegners ziehen? Dafür wird jeder seiner Züge einmal ausprobiert.
+  // So ist auch das Feld einer eigenen Figur dabei, wenn er sie schlagen kann (dann schlägt man zurück)
+  function vorab(s,f){
+    const z=new Set();
+    for(const m of legal(s)){const n=make(s,m);if(m.t!==f)for(const x of pseudo(n))if(x.f===f&&!z.has(x.t)&&!inCheck(make(n,x),n.w))z.add(x.t)}
+    return [...z];
+  }
 
   /* ---------- Bewertung und Suche ---------- */
   const mid=i=>3.5-Math.max(Math.abs(i%8-3.5),Math.abs((i>>3)-3.5));     // 0 am Rand … 3 in der Mitte
@@ -314,5 +321,5 @@ const Schach=(()=>{
   }
   function perft(s,d){if(!d)return 1;let n=0;for(const m of legal(s))n+=d>1?perft(make(s,m),d-1):1;return n}
 
-  return {START,VAL,parse,key,sq,nm,col,up,legal,make,inCheck,king,attacked,status,id,find,best,urteil,computer,hanging,gewinn,lage,mini,miniZug,miniEnde,aussetzen,whyNot,perft,score,ELO_MAX};
+  return {START,VAL,parse,key,sq,nm,col,up,legal,make,inCheck,king,attacked,status,id,find,vorab,best,urteil,computer,hanging,gewinn,lage,mini,miniZug,miniEnde,aussetzen,whyNot,perft,score,ELO_MAX};
 })();

@@ -39,7 +39,7 @@ function piece(p){
 }
 
 /* ---------- Brett ----------
-   o: dots = mögliche Felder, sel = gewählt, last = letzter Zug, hl = hervorgehoben, tip = Tipp-Felder, flip = Schwarz unten, live = antippbar
+   o: dots = mögliche Felder, sel = gewählt, last = letzter Zug, vor = Vorab-Zug (von, nach), hl = hervorgehoben, tip = Tipp-Felder, flip = Schwarz unten, live = antippbar
    gef / beu = Karlos Hinweise: Feld bekommt einen Rahmen und ein kleines Zeichen (! in Gefahr, + kannst du schlagen) */
 const MARKE={gef:'<i class="sc-m sc-g" aria-hidden="true">!</i>',beu:'<i class="sc-m sc-b" aria-hidden="true">+</i>'};
 const platz=html=>`<div class="sc-platz">${html}</div>`;                    // Platz für das Brett: füllt, was auf dem Bildschirm frei ist (schach.css)
@@ -47,7 +47,7 @@ function board(s,o={}){
   const has=(l,i)=>l&&l.includes(i), chk=S.inCheck(s)?S.king(s.b,s.w):-1, tag=o.live?'button':'span';
   return `<div class="brett">${[...Array(64).keys()].map(n=>{
     const i=o.flip?63-n:n, p=s.b[i], x=n%8, y=n>>3;
-    return `<${tag}${o.live?' type="button"':''} data-sq="${i}" class="sq ${(i%8+(i>>3))%2?'dk':'lt'}${o.sel===i?' sel':''}${has(o.last,i)?' last':''}${has(o.hl,i)?' hl':''}${has(o.gef,i)?' sc-gef':has(o.beu,i)?' sc-beu':''}${has(o.tip,i)?' tp':''}${i===chk?' chk':''}${has(o.dots,i)?p==='.'?' dot':' hit':''}" aria-label="${S.nm(i)}${p==='.'?'':`, ${PNAME[S.up(p)]} ${S.col(p)>0?'Weiß':'Schwarz'}`}">
+    return `<${tag}${o.live?' type="button"':''} data-sq="${i}" class="sq ${(i%8+(i>>3))%2?'dk':'lt'}${o.sel===i?' sel':''}${has(o.last,i)?' last':''}${has(o.vor,i)?' sc-vor':''}${has(o.hl,i)?' hl':''}${has(o.gef,i)?' sc-gef':has(o.beu,i)?' sc-beu':''}${has(o.tip,i)?' tp':''}${i===chk?' chk':''}${has(o.dots,i)?p==='.'?' dot':' hit':''}" aria-label="${S.nm(i)}${p==='.'?'':`, ${PNAME[S.up(p)]} ${S.col(p)>0?'Weiß':'Schwarz'}`}">
       ${x?'':`<i class="cy">${S.nm(i)[1]}</i>`}${y<7?'':`<i class="cx">${S.nm(i)[0]}</i>`}${p==='.'?'':piece(p)}${has(o.gef,i)?MARKE.gef:has(o.beu,i)?MARKE.beu:''}</${tag}>`}).join('')}</div>`;
 }
 const at=(root,i)=>root.querySelector(`[data-sq="${i}"]`);
@@ -264,6 +264,7 @@ function rules(){
     <h3>Umwandlung</h3><p>Kommt ein Bauer ganz hinten an, wird er zu Dame, Turm, Läufer oder Springer.</p>
     <h3>En passant</h3><p>Zieht ein Bauer zwei Felder vor und landet direkt neben deinem Bauern, darfst du ihn sofort im nächsten Zug schlagen, als wäre er nur eins gegangen.</p>
     <h3>Unentschieden</h3><p>Patt (kein Zug möglich, aber kein Schach), dreimal dieselbe Stellung, 50 Züge ohne Schlagen und ohne Bauernzug, oder zu wenige Figuren zum Mattsetzen.</p>
+    <h3>Online mit einem Freund</h3><p>Ist dein Freund dran, kannst du deinen nächsten Zug schon <b>vorab</b> planen: erst deine Figur antippen, dann das Feld. Er wird sofort gespielt, wenn er nach dem Zug deines Freundes noch erlaubt ist, sonst verfällt er. Dein Freund sieht davon nichts. Noch einmal tippen hebt ihn auf, und ein Bauer wird dabei immer zur Dame. Du kannst die App auch schließen und später weiterspielen, der Vorab-Zug ist dann weg.</p>
     <h3>Gut zu wissen</h3><p>In echten Partien gilt oft „berührt, geführt“: Wer eine Figur anfasst, muss sie auch ziehen.</p>`);
 }
 
@@ -505,8 +506,14 @@ function game(P){                                     // P: siehe Kopf von lerne
 /* ---------- Zu zweit an einem Handy (Rahmen: zuzweit.js) ---------- */
 const freunde={id:'schach',D,farben:true,start:'Du fängst an. Tipp auf eine Figur.',steine:'.brett .fig',partie(k){
   let s, seen, last, sel=null;
+  /* Vorab-Zug (nur online, siehe vorab in online.js): Während der Freund überlegt, planst du schon deinen nächsten Zug.
+     vsel = dafür gewählte Figur, ziele = Felder, auf die sie danach vielleicht darf, plan = {f,t} der fertige Plan, vtxt = kurze Rückmeldung */
+  let vsel=null, ziele=[], plan=null, vtxt='';
   const seite=()=>s.w>0?0:1;
-  function ziehe(m){const v=s;s=S.make(s,m);seen.push(S.key(s));last=m;sel=null;k.gezogen(S.id(m),()=>{zeig(main,m,v,true);return 450})}
+  const planZug=()=>{const l=S.legal(s).filter(m=>m.f===plan.f&&m.t===plan.t);return l.find(m=>m.pr==='Q')||l[0]};   // geht der Plan jetzt? Ein Bauer wird dabei immer zur Dame
+  const planWeg=(t='')=>{plan=vsel=null;ziele=[];vtxt=t};
+  // danach = Figur, die nach diesem Zug gleich ausgewählt sein soll (du warst gerade beim Planen)
+  function ziehe(m,danach=null){const v=s;s=S.make(s,m);seen.push(S.key(s));last=m;sel=danach!==null&&S.col(s.b[danach])===s.w?danach:null;k.gezogen(S.id(m),()=>{zeig(main,m,v,true);return 450})}
   // Am Tisch steht das Fenster für den Spieler gegenüber auch auf dem Kopf
   function bauer(von,i){
     const d=$('dlg'), alt=s;
@@ -514,19 +521,47 @@ const freunde={id:'schach',D,farben:true,start:'Du fängst an. Tipp auf eine Fig
     if(k.kopf(seite())){d.classList.add('zz-kopf');d.addEventListener('close',()=>d.classList.remove('zz-kopf'),{once:true})}
   }
   return {dran:seite,regeln:rules,
-    nachspielen(l){s=S.parse(S.START);seen=[S.key(s)];last=sel=null;let n=0;for(const id of l){const m=S.find(s,id);if(!m)break;last=m;s=S.make(s,m);seen.push(S.key(s));n++}return n},   // n = so viele Züge waren gültig
-    fremd(id){const m=S.find(s,id);if(!m)return false;ziehe(m)},            // Zug, der vom anderen Handy kommt
-    brett:()=>board(s,{live:1,flip:!!k.unten(),sel,dots:sel===null?[]:S.legal(s).filter(x=>x.f===sel).map(x=>x.t),last:last&&[last.f,last.t]}),
+    nachspielen(l){s=S.parse(S.START);seen=[S.key(s)];last=sel=null;planWeg();let n=0;for(const id of l){const m=S.find(s,id);if(!m)break;last=m;s=S.make(s,m);seen.push(S.key(s));n++}return n},   // n = so viele Züge waren gültig
+    fremd(id){                                                              // Zug, der vom anderen Handy kommt
+      const m=S.find(s,id);if(!m)return false;
+      const n=S.make(s,m), alt=plan, danach=vsel;planWeg();
+      if(alt&&!S.status(n,[...seen,S.key(n)])){                              // Partie geht weiter: Passt der Plan noch?
+        if(S.legal(n).some(x=>x.f===alt.f&&x.t===alt.t))plan=alt;else vtxt='Dein Vorab-Zug ging nicht mehr.';
+      }
+      ziehe(m,danach);
+    },
+    vorab:{
+      geplant:()=>!!plan,weg:planWeg,
+      los(){const m=planZug();planWeg();if(m){vtxt='Vorab-Zug gespielt. Du kannst schon den nächsten planen.';ziehe(m)}},
+      stand(){
+        if(plan){const p=S.up(s.b[plan.f]);return p==='P'&&(plan.t<8||plan.t>55)?`Vorab-Zug: ${S.nm(plan.f)} nach ${S.nm(plan.t)}, wird zur Dame`:`Vorab-Zug: ${PNAME[p]} ${S.nm(plan.f)} nach ${S.nm(plan.t)}`}
+        if(vsel!==null)return ziele.length?'Vorab-Zug: Wohin soll die Figur danach ziehen?':'Diese Figur kann auch nach dem nächsten Zug nicht ziehen.';
+        return vtxt||(seen.length>1?`Warte auf ${k.name(seite())}. Du kannst deinen nächsten Zug schon vorab antippen.`:'');
+      },
+      tipp(el){
+        const q=el.closest('[data-sq]');if(!q)return;
+        const i=+q.dataset.sq, mein=S.col(s.b[i])===-s.w;
+        if(plan){                                                           // erneut tippen hebt den Plan auf, eine andere eigene Figur fängt gleich neu an
+          if(i===plan.t&&Date.now()-plan.seit<400)return;                   // nur ein Doppeltipp
+          const neu=mein&&i!==plan.f&&i!==plan.t;planWeg('Vorab-Zug aufgehoben.');
+          if(!neu)return k.sanft();
+        }else if(vsel!==null&&ziele.includes(i)){const f=vsel;planWeg();plan={f,t:i,seit:Date.now()};return k.sanft()}
+        if(mein&&i!==vsel){vsel=i;ziele=S.vorab(s,i);k.sanft();anim(at(main,i).querySelector('.fig'),[{transform:'none'},{transform:'translateY(-6px) scale(1.05)',offset:.4},{}],320);return}
+        if(vsel===null){const f=q.querySelector('.fig');if(f)shake(f);return}
+        planWeg(mein?'':'Dorthin kann die Figur auch danach nicht ziehen.');k.sanft();
+      }},
+    brett:()=>board(s,{live:1,flip:!!k.unten(),sel:sel??vsel,dots:sel===null?ziele:S.legal(s).filter(x=>x.f===sel).map(x=>x.t),last:last&&[last.f,last.t],vor:plan?[plan.f,plan.t]:vsel===null?null:[vsel]}),
     bild:x=>piece(x?'k':'K'),beute:x=>`<span class="lost">${lost(s,x?1:-1)}</span>`,
-    hinweis:()=>S.inCheck(s)?'<b>Schach!</b> Bring deinen König in Sicherheit.':'',
+    hinweis:()=>S.inCheck(s)&&!plan?`<b>Schach!</b> ${vtxt||'Bring deinen König in Sicherheit.'}`:vtxt,
     ende(){
       const e=S.status(s,seen);
       return e&&(e==='matt'?[1-seite(),'Schachmatt!']:[null,{patt:'Patt: kein Zug mehr möglich, aber auch kein Schach.',wiederholung:'Dreimal dieselbe Stellung.',fuenfzig:'50 Züge ohne Schlagen und ohne Bauernzug.',material:'Mit so wenigen Figuren kann niemand mehr matt setzen.'}[e]]);
     },
     tipp(el){
       const q=el.closest('[data-sq]');if(!q)return;
-      const i=+q.dataset.sq;
+      const i=+q.dataset.sq, brichAb=!!plan;planWeg();                    // tippst du, bevor dein Vorab-Zug gespielt ist, gilt er nicht mehr
       if(S.col(s.b[i])===s.w){sel=sel===i?null:i;k.neu();if(sel!==null)anim(at(main,i).querySelector('.fig'),[{transform:'none'},{transform:'translateY(-8px) scale(1.08)',offset:.4},{}],320);return}
+      if(brichAb)return k.neu('Vorab-Zug aufgehoben.');
       if(sel===null)return k.nein(s.b[i]==='.'?'Tipp zuerst auf eine deiner Figuren.':`Das ist eine Figur von ${k.name(1-seite())}.`);
       const l=S.legal(s).filter(m=>m.f===sel&&m.t===i);
       if(!l.length)return k.nein(noTxt(s,sel,i));

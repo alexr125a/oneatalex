@@ -48,7 +48,7 @@ body[data-spiel=schach] #main>.acts .btn{min-height:46px}
 /* ---------- Brett und Figuren ---------- Nussbaum und Ahorn, dunkler Rahmen mit feiner Messinglinie (der schmale Innenabstand zeigt das Messing).
    --mas = Maserung, eine kleine gezeichnete Kachel (Zeichnung: holz-schach.svg, hier das fertige Bild davon: als SVG rechnete das iPhone sie jedes Mal neu) */
 body[data-spiel=schach]{--ahorn:#e2c999;--nuss:#80552f;--messing:#cfa659;--rahmen:linear-gradient(135deg,#4d3019,#2f1c0e 45%,#46290f);
-  --mas:url(holz-schach.png) 0 0/170px 230px}
+  --mas:url(holz-schach.png) 0 0/170px 230px;--vorab:#6c9cc9d9;--vorab-rand:#eef6ffcc}
 [data-theme=light] body[data-spiel=schach]{--ahorn:#ecd7ab;--nuss:#94683d;--messing:#b88c3c;--rahmen:linear-gradient(135deg,#7a5230,#54351b 45%,#6d4726)}
 .sc-platz .brett{position:relative}
 body[data-spiel=schach] .brett{padding:1.500px;border:6px solid #0000;border-radius:10px;background:linear-gradient(var(--messing),var(--messing)) padding-box,var(--rahmen) border-box;box-shadow:0 0 0 1px #00000059,0 14px 26px -14px #000c;will-change:transform}
@@ -60,6 +60,9 @@ body[data-spiel=schach] .sq.dk{color:#f0dcb4}
 /* Zustände: Das Holz bleibt sichtbar, nur der Ton ändert sich. Gewählt und markiert haben zusätzlich eine helle Kante */
 body[data-spiel=schach] .sq.last{background-color:#e8b52fa6}body[data-spiel=schach] .sq.last.dk{background-color:#dda83a99}
 body[data-spiel=schach] .sq:is(.sel,.hl){background-color:#f6c94bd9;box-shadow:inset 0 0 0 2px #fff3cf,inset 0 0 0 3px #7a531a66}
+/* Vorab-Zug (online): ruhiges Blau mit gestrichelter Kante, damit er nicht wie ein echter Zug aussieht */
+body[data-spiel=schach] .sq.sc-vor.sc-vor{background-color:var(--vorab);box-shadow:none}
+body[data-spiel=schach] .sq.sc-vor::before{content:"";position:absolute;inset:2px;border:2px dashed var(--vorab-rand);border-radius:5px;pointer-events:none}
 body[data-spiel=schach] .sq:is(.tp,.found){background-color:#9cc07ad9;box-shadow:inset 0 0 0 2px #eef6dc,inset 0 0 0 3px #3d5a2a66}
 body[data-spiel=schach] .sq.chk{background-color:#c0422cd9;background-image:radial-gradient(circle,#ff9a7a99,#0000 70%)}
 body[data-spiel=schach] .sq.dot::after{width:28%;height:28%;background:#4a2a10a6;box-shadow:0 1px 0 #fff4d880}
