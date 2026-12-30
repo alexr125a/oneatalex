@@ -31,6 +31,12 @@ body[data-spiel=schach] .l-talk .say{flex:0 1 auto;padding:8px 13px;border-radiu
 /* Spiel: Kopfzeile, Brett, Geschlagenes, Karlo, Knöpfe */
 body[data-spiel=schach] #main>.g-top{margin-bottom:6px}
 body[data-spiel=schach] .g-top .robo{width:40px}
+/* Material-Zähler (lost() in schach.js): gleiche Figuren überlappen sich, dahinter der Vorsprung in Punkten. --s = Abstand von Figur zu Figur.
+   Wird der Platz knapp (kleines Handy, online mit Profilbild), rücken sie von selbst enger zusammen */
+body[data-spiel=schach] .lost{--s:9px;--w:20px;align-items:center;flex-wrap:nowrap}
+body[data-spiel=schach] .lost span{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,var(--s));flex:0 1 auto;min-width:var(--w);padding-right:calc(var(--w) - var(--s));margin-right:3px}body[data-spiel=schach] .lost span .fig{margin:0}
+body[data-spiel=schach] .lost em{flex:none;margin-left:5px;font:700 14px/1 var(--fun);color:var(--accent-ink);font-variant-numeric:tabular-nums}
+@media(min-width:1000px) and (min-height:600px){body[data-spiel=schach] .lost{--s:12px;--w:28px}}
 body[data-spiel=schach] #main>.lost.mine{flex:none;height:20px;margin:3px 0 4px}
 body[data-spiel=schach] #main>.coach{flex:1 0 137px;height:auto;min-height:0;max-height:170px;align-items:center;gap:10px}
 body[data-spiel=schach] #main>.coach .karlo{width:52px}

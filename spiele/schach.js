@@ -89,11 +89,16 @@ function zeig(root,m,before,gut){
 }
 // Neues Spiel: Die Figuren werden der Reihe nach aufgestellt
 const aufstellen=()=>main.querySelectorAll('.brett .fig').forEach((el,i)=>anim(el,[{transform:'translateY(-24px)',opacity:0},{transform:'none',opacity:1}],360,i*12));
-// Geschlagene Figuren der Farbe c. all = alle Figuren vom Anfang (im Mini-Spiel sind es weniger)
+// Material-Zähler: geschlagene Figuren der Farbe c, gleiche als Grüppchen, dahinter der Vorsprung in Punkten („+3“), falls die andere Farbe mehr hat.
+// all = alle Figuren vom Anfang (im Mini-Spiel sind es weniger). Gerechnet wird mit dem, was auf dem Brett steht, eine neue Dame zählt also mit
+const PUNKTE={P:1,N:3,B:3,R:5,Q:9,K:0};
 function lost(s,c,all=c>0?'QRRBBNNPPPPPPPP':'qrrbbnnpppppppp'){
-  const left=s.b.join('');let o='';
-  for(const p of new Set(all)){const n=all.split(p).length-left.split(p).length;for(let i=0;i<n;i++)o+=piece(p)}
-  return o;
+  const zahl=p=>s.b.filter(x=>x===p).length, fehlt={};let neu=0,o='';
+  for(const p of c>0?'QRBN':'qrbn'){const n=all.split(p).length-1-zahl(p);fehlt[p]=Math.max(0,n);neu+=Math.max(0,-n)}
+  const b=c>0?'P':'p';fehlt[b]=Math.max(0,all.split(b).length-1-zahl(b)-neu);   // verwandelte Bauern sind nicht geschlagen
+  for(const p in fehlt)if(fehlt[p])o+=`<span>${piece(p).repeat(fehlt[p])}</span>`;
+  const plus=-c*s.b.reduce((a,x)=>x==='.'?a:a+S.col(x)*PUNKTE[S.up(x)],0);
+  return o+(plus>0?`<em aria-label="${plus} ${plus===1?'Punkt':'Punkte'} Vorsprung">+${plus}</em>`:'');
 }
 // Bauer kommt hinten an: fragen, was er werden soll, dann(„Q“, „R“, „B“ oder „N“)
 function umwandeln(farbe,dann){
@@ -258,7 +263,8 @@ function view(s){
 function rules(){
   openDlg(`<div class="sheet-head"><h2>Spickzettel Schach</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
     <h3>Ziel</h3><p>Den gegnerischen König so angreifen, dass er nicht mehr entkommt: Schachmatt.</p>
-    <h3>Die Figuren</h3><div class="p-list">${['P','N','B','R','Q','K'].map(p=>`<div>${piece(p)}<p>${HOW[p]}${p==='K'?'':` <b>Wert ${{P:1,N:3,B:3,R:5,Q:9}[p]}</b>`}</p></div>`).join('')}</div>
+    <h3>Die Figuren</h3><div class="p-list">${['P','N','B','R','Q','K'].map(p=>`<div>${piece(p)}<p>${HOW[p]}${p==='K'?'':` <b>Wert ${PUNKTE[p]}</b>`}</p></div>`).join('')}</div>
+    <p>Am Brett siehst du die geschlagenen Figuren. Die Zahl dahinter, zum Beispiel <b>+3</b>, ist der Vorsprung: So viele Punkte sind die Figuren auf dem Brett mehr wert als die der anderen Seite.</p>
     <h3>Schach</h3><p>Dein König wird angegriffen. Du musst sofort weglaufen, den Angreifer schlagen oder etwas dazwischenstellen.</p>
     <h3>Rochade</h3><p>König zwei Felder Richtung Turm, der Turm springt über ihn. Nur wenn beide noch nie gezogen haben, dazwischen alles frei ist und der König weder im Schach steht noch durch ein angegriffenes Feld zieht.</p>
     <h3>Umwandlung</h3><p>Kommt ein Bauer ganz hinten an, wird er zu Dame, Turm, Läufer oder Springer.</p>
