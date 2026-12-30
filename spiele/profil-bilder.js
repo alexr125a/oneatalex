@@ -253,7 +253,7 @@ const PROFIL_BILDER=(()=>{
 
   /* ---------- Alles einmal unsichtbar in die Seite legen ---------- */
   const verlauf=(id,l)=>`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${l.map(([o,f])=>`<stop offset="${o}" stop-color="${f}"/>`).join('')}</linearGradient>`;
-  document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  document.body.insertAdjacentHTML('beforeend',`<svg class="lager" width="0" height="0" aria-hidden="true"><defs>
     <clipPath id="pf-rund"><circle cx="40" cy="40" r="31"/></clipPath>
     <radialGradient id="pf-licht" cx=".5" cy=".12" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
     ${verlauf('pf-silber',[[0,'#f8fafb'],[.28,'#a7b0b8'],[.5,'#eef1f3'],[.72,'#87919b'],[1,'#d8dee3']])}${verlauf('pf-gold',[[0,'#fff0ae'],[.3,'#d99f2b'],[.52,'#ffe184'],[.76,'#b67a17'],[1,'#f3c754']])}${verlauf('pf-nacht',[[0,'#2b3f9e'],[.5,'#1c1650'],[1,'#6b2f94']])}

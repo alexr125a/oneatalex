@@ -17,7 +17,9 @@ button.ld-w{cursor:pointer}
 .ld-platte{position:absolute;inset:0;overflow:hidden;border-radius:calc(var(--ld-ecke) / 2);box-shadow:var(--fall);will-change:transform;
   background:radial-gradient(ellipse 62% 34% at 50% 50%,var(--ld-mitte),#0000),radial-gradient(ellipse 70% 62% at 50% -6%,var(--ld-licht),var(--ld-licht2) 55%,#0000),radial-gradient(ellipse 82% 78% at 50% 36%,#0000 45%,color-mix(in srgb,var(--ld-nacht) 88%,#0000)),url(karten/liarsdice/planken.png) 50% 50%/480px 320px #3a2010}
 .ld-platte::before{content:"";position:absolute;inset:20px;background:url(karten/liarsdice/windrose.png) 50%/contain no-repeat;opacity:var(--ld-rose)}
-.ld-platte::after{content:"";position:absolute;inset:0;border:var(--ld-ecke) solid #0000;border-image:url(karten/liarsdice/rahmen.png) 225 / var(--ld-ecke) stretch}
+/* Der Rahmen hebt die Vergrößerung am PC (desktop.css) für sich auf und rechnet sie nur in seine Dicke ein:
+   Firefox zerschneidet das Rahmenbild sonst falsch und verzerrt es */
+.ld-platte::after{content:"";position:absolute;inset:0;zoom:calc(1 / var(--lupe,1));border:calc(var(--ld-ecke) * var(--lupe,1)) solid #0000;border-image:url(karten/liarsdice/rahmen.png) 225 / calc(var(--ld-ecke) * var(--lupe,1)) stretch}
 @media(min-width:1000px) and (min-height:600px){:root{--ld-ecke:46px}}
 /* ---------- Kopf der Übersicht: Würfel, Becher, Würfel ---------- */
 .fan .ld-held{--dw:60px;--bw:104px;display:flex;align-items:flex-end;padding-bottom:6px}.fan .ld-held:nth-child(1){z-index:1;transform:rotate(-14deg) translate(8px,2px)}.fan .ld-held:nth-child(2){padding:0}.fan .ld-held:nth-child(3){z-index:1;transform:rotate(12deg) translate(-8px,2px)}

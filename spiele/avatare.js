@@ -38,5 +38,5 @@ const AVATAR=(()=>{
       +e(31.5,37.5,2.3,2.9,'#241a16')+e(48.5,37.5,2.3,2.9,'#241a16')+e(32.3,36.5,.8,.8,'#fff')+e(49.3,36.5,.8,.8,'#fff')+l('M27.5 32.5q4-2.5 7.5-.2M45 32.3q3.5-2.3 7.5.2','#8c3d18',1.7)+e(40,51.5,3.6,2.7,'#241a16')+l('M36 56.3q4 2.6 8 0','#6e4a3c',1.3)
   };
 })();
-document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="av-rund"><circle cx="40" cy="40" r="31"/></clipPath>${
+document.body.insertAdjacentHTML('beforeend',`<svg class="lager" width="0" height="0" aria-hidden="true"><defs><clipPath id="av-rund"><circle cx="40" cy="40" r="31"/></clipPath>${
   Object.entries(AVATAR).map(([k,h])=>`<symbol id="av-${k}" viewBox="0 0 80 80"><g clip-path="url(#av-rund)">${h}</g></symbol>`).join('')}</defs></svg>`);

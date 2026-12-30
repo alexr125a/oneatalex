@@ -14,6 +14,9 @@
   --paper:#fffdf8;--felt:#2b6650;--rim:#b9b2a5;--limb:#1b1d1e;--eichel:#7b4a1c;--gras:#23803b;--schell:#8a5a00;--say-ink:#1b1d1e}
 *{box-sizing:border-box;min-width:0}
 html{overflow-x:hidden;overscroll-behavior-y:none}   /* kein Nachfedern am iPhone, wenn man über den Rand hinaus schiebt */
+/* Am Computer: Effekte, die kurz unten aus der Seite ragen (z. B. der Würfelbecher), dürfen sie nicht länger machen.
+   Sonst blitzt der Scrollbalken auf und alles springt zur Seite */
+@media(hover:hover) and (pointer:fine){body{overflow:clip!important}}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;
   background-image:radial-gradient(ellipse 100% 100% at 50% 0,var(--bg2),transparent);background-size:100% 600px;background-repeat:no-repeat}
@@ -148,6 +151,9 @@ button.pc{cursor:pointer;will-change:transform;transition:transform .2s var(--so
 @keyframes bounce{from{scale:1.03 .96}to{translate:0 -6px}}
 .eyes{transform-box:fill-box;transform-origin:center}
 /* Wer dran ist, dessen Plakette leuchtet sanft */
+/* Unsichtbarer Vorrat aller Porträts (avatare.js, profil-bilder.js). Braucht dieselbe Vergrößerung wie die Seite (desktop.css):
+   Firefox schnitt sonst am PC mit einer zu kleinen runden Schablone aus, und vom Bild blieb nur ein Viertel */
+.lager{position:absolute;zoom:var(--lupe,1)}
 .robo .lamp{opacity:0;transition:opacity .3s}.robo.thinking .lamp{opacity:1;animation:lamp 1s ease-in-out infinite alternate}
 @keyframes lamp{to{opacity:.3}}
 .buddy{flex:none;padding:0;border:0;background:none;border-radius:16px}
@@ -381,6 +387,7 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .el-list{list-style:none;margin:10px 0 0;padding:0}
 .el-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .set-row .el-in{width:104px;height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:inherit;font:inherit;text-align:right}
+@supports (-moz-appearance:none){.el-in[type=number]{appearance:textfield}}   /* Firefox: ohne die kleinen grauen Pfeile im Zahlenfeld */
 .el-out{margin-top:6px;padding-top:12px;border-top:1px solid var(--line);text-align:center}
 
 /* ---------- Online mit einem Freund (online.js) ---------- */
@@ -427,6 +434,9 @@ button.sq:focus-visible{outline-offset:-3px;z-index:2}
 .sheet{width:min(520px,100%);max-width:none;max-height:min(86vh,760px);margin:auto auto 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:26px 26px 0 0;background:var(--glas),var(--fenster);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:var(--kante);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:620px){.sheet{margin:auto;border-radius:22px}}
 .sheet::backdrop{background:var(--veil)}
+/* Firefox: Die Unschärfe hinter dem Fenster klappt dort nicht zuverlässig, dann schiene die Seite durch. Deshalb fast undurchsichtig.
+   Neben dem Scrollbalken zeichnet es außerdem eckige statt runde Ecken: clip-path schneidet sie rund */
+@supports (-moz-appearance:none){.sheet{background:var(--glas),color-mix(in srgb,var(--fenster),var(--solid) 90%)}@media(min-width:620px){.sheet{clip-path:inset(0 round 22px)}}}
 .sheet[open]{animation:sheetIn .4s var(--soft)}
 .sheet.out{animation:sheetOut .18s ease-in forwards;pointer-events:none}   /* schließt gerade: Doppeltipp soll nichts mehr auslösen */
 @keyframes sheetIn{from{transform:translateY(40px);opacity:0}}

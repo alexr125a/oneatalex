@@ -4,6 +4,8 @@
    Wichtig für Animationen: getBoundingClientRect() liefert vergrößerte Werte, translate() erwartet unvergrößerte.
    Deshalb in JavaScript durch lupe(el) aus theme.js teilen (Spiele: kasten(el) in effekte.js). Aus demselben Grund: Bildschirmhöhe hier = 100vh / var(--lupe) */
 :root{--lupe:1;--lupe-band:1}   /* --lupe-band: Fixkosten ist schon breit (1240px) und verträgt weniger Vergrößerung */
+/* Fenster (Spickzettel, Einstellungen) mit der Maus: schmaler Scrollbalken ohne grauen Streifen, sonst schneidet er die runden Ecken ab */
+@media(hover:hover) and (pointer:fine){.sheet{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 34%,transparent) transparent}}
 @media(min-width:1000px) and (min-height:600px){
   .wrap{padding-left:16px;padding-right:16px}      /* fester Rand. Vorher wuchs er mit dem Fenster und drückte den Inhalt zusammen */
   .band .wrap{padding-left:0;padding-right:0}      /* Fixkosten: dort hat schon das Band einen Rand */
