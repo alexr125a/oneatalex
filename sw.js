@@ -13,7 +13,7 @@ const FILES = [
   'sicherung.js', 'sicherung/', 'sicherung/index.html', 'sicherung/style.css', 'sicherung/app.js',
   // Patch Notes
   'neues.js', 'neues/', 'neues/index.html', 'neues/style.css',
-  // Fixkosten Optimierer
+  // Fixkosten-Optimierer
   'fixkosten/', 'fixkosten/index.html', 'fixkosten/style.css', 'fixkosten/app.js', 'fixkosten/logo.png',
   // Trainingstracker
   'training/', 'training/index.html', 'training/style.css', 'training/app.js', 'training/logo.svg',

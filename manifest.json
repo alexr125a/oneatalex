@@ -1,7 +1,7 @@
 {
   "name": "One@Alex",
   "short_name": "One@Alex",
-  "description": "Kleine Helfer für den Alltag – z. B. der Fixkosten Optimierer.",
+  "description": "Kleine Helfer für den Alltag – z. B. der Fixkosten-Optimierer.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

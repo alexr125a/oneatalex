@@ -46,7 +46,7 @@
         </svg>
       </span>
       <span class="txt">
-        <b>Fixkosten Optimierer</b>
+        <b>Fixkosten-Optimierer</b>
         <span>Regelmäßige Kosten erfassen und durchspielen, wo du sparen kannst.</span>
       </span>
       <span class="go" aria-hidden="true">→</span>
@@ -80,8 +80,7 @@
         </svg>
       </span>
       <span class="txt">
-        <!-- Schild „In Entwicklung“ – später einfach löschen -->
-        <b>Alex’ Spielesammlung <span class="badge"><i aria-hidden="true"></i>In Entwicklung</span></b>
+        <b>Spielesammlung</b>
         <span>Durak, Schach, Schafkopf, Watten, Dame und Mancala von null auf lernen.</span>
       </span>
       <span class="go" aria-hidden="true">→</span>
@@ -96,7 +95,7 @@
       </span>
       <span class="txt">
         <!-- Schild „In Entwicklung“ – später einfach löschen -->
-        <b>Alex’ Brotbrett <span class="badge"><i aria-hidden="true"></i>In Entwicklung</span></b>
+        <b>Brotbrett <span class="badge"><i aria-hidden="true"></i>In Entwicklung</span></b>
         <span>Arduino Uno im Simulator lernen: stecken, programmieren, ausprobieren.</span>
       </span>
       <span class="go" aria-hidden="true">→</span>
@@ -117,6 +116,15 @@
 <script>
   /* Kachel antippen: erst schön animieren, dann das Tool öffnen.
      Bei „Bewegung reduzieren“ (iPhone-Einstellung) oder Cmd/Strg-Klick geht es sofort weiter. */
+  /* Schon beim Berühren (am Computer: sobald die Maus auf der Kachel liegt) holt der Browser das Tool im Hintergrund.
+     So ist es da, wenn die Animation fertig ist, und die alte Seite steht nicht still. */
+  const geholt=new Set();
+  const holen=u=>fetch(u).then(r=>r.ok?r.text():'').catch(()=>'');
+  function vorladen(href){
+    if(geholt.has(href))return;geholt.add(href);
+    holen(href).then(html=>{for(const m of html.matchAll(/<(?:script src|link rel="stylesheet" href|img[^>]* src)="([^":]+)"/g))holen(new URL(m[1],href))});
+  }
+  document.querySelectorAll('a.tile').forEach(tile=>['pointerenter','focus'].forEach(t=>tile.addEventListener(t,()=>vorladen(tile.href))));
   document.querySelectorAll('a.tile').forEach(tile=>tile.addEventListener('click',e=>{
     if(e.metaKey||e.ctrlKey||e.shiftKey||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     e.preventDefault();
@@ -128,7 +136,7 @@
     tile.appendChild(ink);
     tile.classList.add('launch');
     document.body.classList.add('leaving');
-    setTimeout(()=>location.href=tile.href,430);
+    setTimeout(()=>location.href=tile.href,240);   // die Animation läuft weiter, bis das Tool erscheint
   }));
   // Zurück aus einem Tool: Startseite wieder normal zeigen (das iPhone merkt sich sonst den „Absprung“-Zustand)
   addEventListener('pageshow',()=>{

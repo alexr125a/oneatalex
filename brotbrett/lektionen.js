@@ -20,9 +20,10 @@
    zweige:[[von,bis],[von,bis]] = Zeilen, die bei gedrücktem / losgelassenem Taster aufleuchten.
    Regel für neue Lektionen: höchstens EINE neue Sache pro Schritt, erst einzeln zeigen, dann im ganzen Programm.
    Beim Programmieren gilt ein Programm so lange weiter, bis ein Schritt ein neues mitbringt. */
-const K=(id,a,b,farbe)=>({id,t:'kabel',p:[a,b],farbe}),L=(id,c,farbe='rot',r='e')=>({id,t:'led',p:[r+c,r+(c-1)],farbe}),R=(id,a,b,ohm=220)=>({id,t:'widerstand',p:[a,b],ohm});
+const K=(id,a,b,farbe,bieg)=>({id,t:'kabel',p:[a,b],farbe,...(bieg&&{bieg})}),L=(id,c,farbe='rot',r='e')=>({id,t:'led',p:[r+c,r+(c-1)],farbe}),R=(id,a,b,ohm=220)=>({id,t:'widerstand',p:[a,b],ohm});
 const TA=(id,c,farbe='rot')=>({id,t:'taster',p:['e'+c,'f'+c,'e'+(c+2),'f'+(c+2)],farbe});
 const LED1=[L('led',10),R('r','b9','-9'),K('gnd','GND1','-8','schwarz')],P13=K('k13','D13','a10','gelb');
+const P5=K('p5','5V','+17','rot');   // läuft durch die Lücke zwischen Pin 8 und Pin 7
 const mit=(l,...x)=>[...l,...x],AN13='pinMode(13,OUTPUT);';
 /* Kurz geprüfte Dinge für die Aufgaben */
 const blink=(code,teile,id,ms=6000)=>{const p=probe(teile,code,ms);if(p.fehler)return p;return {...p,a:abschnitte(p.led[id])}};
@@ -116,20 +117,20 @@ void loop() {
 }`;
 const TASTERTEILE=mit(LED1,P13,TA('t',17),K('tg','a17','-17','schwarz'),K('t2','D2','a19','blau'));
 const LAUFTEILE=[[5,'rot',12],[8,'gelb',11],[11,'gruen',10],[14,'gelb',9],[17,'rot',8]].flatMap(([c,f,p])=>[L('l'+p,c,f),R('r'+p,'b'+(c-1),'-'+(c-1)),K('k'+p,'D'+p,'a'+c,{rot:'orange',gelb:'gelb',gruen:'gruen'}[f])]);
-const POTI={id:'p',t:'poti',p:['e19','e20','e21']},DREH=[POTI,K('pg','a19','-19','schwarz'),K('p5','5V','+15','rot'),K('pp','a21','+21','rot'),K('pa','A0','a20','blau')];
+const POTI={id:'p',t:'poti',p:['e19','e20','e21']},DREH=[POTI,K('pg','a19','-19','schwarz',-6.7),P5,K('pp','a21','+21','rot'),K('pa','A0','a20','blau')];
 const DIMMTEILE=mit(LED1,K('k9','D9','a10','gelb'),...DREH);
-const AMPELTEILE=[...[[5,'rot',12],[8,'gelb',11],[11,'gruen',10]].flatMap(([c,f,p])=>[L('l'+p,c,f),R('r'+p,'b'+(c-1),'-'+(c-1)),K('k'+p,'D'+p,'a'+c,{rot:'orange',gelb:'gelb',gruen:'gruen'}[f])]),K('gnd','GND1','-9','schwarz'),TA('t',19,'blau'),K('tg','a19','-19','schwarz'),K('t2','D2','a21','blau')];
-const BLINKERTEILE=[...[[5,12],[17,8]].flatMap(([c,p])=>[L('l'+p,c,'gelb'),R('r'+p,'b'+(c-1),'-'+(c-1)),K('k'+p,'D'+p,'a'+c,'gelb')]),K('gnd','GND1','-9','schwarz'),TA('tl',9,'gelb'),TA('tr',21,'gelb'),K('t3','D3','a11','blau'),K('t2','D2','a23','gruen'),K('tlg','b9','-10','schwarz'),K('trg','b21','-21','schwarz')];
-const PARKTEILE=[{id:'s',t:'abstand',p:['e6','e7','e8','e9']},{id:'b',t:'summer',p:['e19','e21']},K('gnd','GND1','-11','schwarz'),K('v5','5V','+15','rot'),K('sv','a6','+6','rot'),K('sg','a9','-9','schwarz'),K('st','D10','a7','gelb'),K('se','D9','a8','gruen'),K('b6','D6','a19','orange'),K('bg','a21','-21','schwarz')];
+const AMPELTEILE=[...[[5,'rot',12],[8,'gelb',11],[11,'gruen',10]].flatMap(([c,f,p])=>[L('l'+p,c,f),R('r'+p,'b'+(c-1),'-'+(c-1)),K('k'+p,'D'+p,'a'+c,{rot:'orange',gelb:'gelb',gruen:'gruen'}[f])]),K('gnd','GND1','-5','schwarz'),TA('t',19,'blau'),K('tg','a19','-19','schwarz'),K('t2','D2','a21','blau')];
+const BLINKERTEILE=[...[[5,12],[17,8]].flatMap(([c,p])=>[L('l'+p,c,'gelb'),R('r'+p,'b'+(c-1),'-'+(c-1)),K('k'+p,'D'+p,'a'+c,'gelb')]),K('gnd','GND1','-5','schwarz'),TA('tl',9,'gelb'),TA('tr',21,'gelb'),K('t3','D10','a11','blau',8),K('t2','D2','a23','gruen'),K('tlg','b9','-10','schwarz'),K('trg','b21','-21','schwarz')];
+const PARKTEILE=[{id:'s',t:'abstand',p:['e6','e7','e8','e9']},{id:'b',t:'summer',p:['e19','e21']},K('gnd','GND1','-5','schwarz'),K('v5','5V','+17','rot'),K('sv','a6','+5','rot',-6.7),K('sg','a9','-10','schwarz'),K('st','D10','a7','gelb',-24),K('se','D9','a8','gruen'),K('b6','D6','a19','orange'),K('bg','a21','-21','schwarz')];
 
 /* Sensoren und Bewegung */
 const RGB={id:'rgb',t:'rgb',p:['e12','e13','e14','e15']},RGBTEILE=[RGB,K('rg','a13','-13','schwarz'),R('rr','b12','b9'),K('k11','D11','a9','rot'),R('rgr','b14','b17'),K('k10','D10','a17','gruen'),R('rb','c15','c20'),K('k9','D9','a20','blau'),K('gnd','GND1','-6','schwarz')];
 const FARBE3='pinMode(11,OUTPUT);pinMode(10,OUTPUT);pinMode(9,OUTPUT);';
-const LICHTTEILE=[{id:'ldr',t:'ldr',p:['e18','e20']},R('rm','b20','-22',10000),K('la','A0','a20','blau'),K('l5','a18','+18','rot'),K('p5','5V','+15','rot')];
+const LICHTTEILE=[{id:'ldr',t:'ldr',p:['e18','e20']},R('rm','b20','-23',10000),K('la','A0','a20','blau'),K('l5','a18','+18','rot'),P5];
 const WARMTEILE=[{id:'ntc',t:'ntc',p:['e18','e20']},...LICHTTEILE.slice(1)],LED9=mit(LED1,K('k9','D9','a10','gelb')),NACHT=mit(LED9,...LICHTTEILE),HEISS=mit(LED1,P13,...WARMTEILE);
-const STICK={id:'j',t:'joystick',p:['e12','e13','e14','e15','e16']},STICKTEILE=[L('ll',5,'gelb'),R('rl','b4','-4'),K('k11','D11','a5','gelb'),L('lr',23,'gruen'),R('rr','b22','-22'),K('k3','D3','a23','gruen'),K('gnd','GND1','-7','schwarz'),STICK,K('jg','a12','-12','schwarz'),K('j5','a13','+13','rot'),K('jx','A0','a14','blau'),K('jy','A1','a15','lila'),K('js','D7','a16','orange'),K('p5','5V','+17','rot')];
-const MELDER={id:'m',t:'pir',p:['e17','e18','e19']},MELDERTEILE=mit(LED1,P13,MELDER,K('m5','a17','+17','rot'),K('mo','D2','a18','blau'),K('mg','a19','-19','schwarz'),K('p5','5V','+15','rot'));
-const SERVO={id:'s',t:'servo',p:['e7','e8','e9']},SERVOTEILE=[SERVO,K('sg','a7','-7','schwarz'),K('s5','a8','+8','rot'),K('ss','D9','a9','orange'),K('gnd','GND1','-11','schwarz'),K('p5','5V','+15','rot')],LENKTEILE=mit(SERVOTEILE,...DREH.filter(t=>t.id!=='p5'));
+const STICK={id:'j',t:'joystick',p:['e12','e13','e14','e15','e16']},STICKTEILE=[L('ll',5,'gelb'),R('rl','b4','-4'),K('k11','D11','a5','gelb'),L('lr',23,'gruen'),R('rr','b22','-22'),K('k3','D3','a23','gruen'),K('gnd','GND1','-5','schwarz'),STICK,K('jg','a12','-11','schwarz',-6.7),K('j5','a13','+13','rot',-6.7),K('jx','A0','a14','blau'),K('jy','A1','a15','lila'),K('js','D7','a16','orange'),K('p5','5V','+12','rot',24)];
+const MELDER={id:'m',t:'pir',p:['e17','e18','e19']},MELDERTEILE=mit(LED1,P13,MELDER,K('m5','a17','+16','rot',-6.7),K('mo','D2','a18','blau'),K('mg','a19','-20','schwarz'),P5);
+const SERVO={id:'s',t:'servo',p:['e7','e8','e9']},SERVOTEILE=[SERVO,K('sg','a7','-7','schwarz',-6.7),K('s5','a8','+8','rot',-6.7),K('ss','D9','a9','orange'),K('gnd','GND1','-9','schwarz'),P5],LENKTEILE=mit(SERVOTEILE,...DREH.filter(t=>t.id!=='p5'));
 const NACHTLICHT=`void setup() {
   pinMode(9, OUTPUT);
 }
@@ -263,7 +264,7 @@ const LEKTIONEN=[
   {art:'info',titel:'Die Rille trennt',text:'Oben und unten haben <b>nichts miteinander zu tun</b>. So passen Teile mit Beinen auf beiden Seiten darüber, zum Beispiel ein Taster.',strom:true,zeig:{streifen:['a10','j10']},blick:[0,0,270,156]},
   {art:'frage',titel:'Welche beiden Löcher sind verbunden?',text:'Schau auf die Buchstaben am Rand und die Zahlen.',strom:true,blick:[40,60,130,70],antworten:[['a10 und a11','Das sind zwei verschiedene Spalten, die haben nichts miteinander zu tun.'],['a10 und e10','Richtig: gleiche Spalte, gleiche Seite der Rille.',true],['e10 und f10','Dazwischen liegt die Rille, sie trennt die beiden.']],zeig2:{streifen:['a10']}},
   {art:'info',titel:'Plus und Minus',text:'Ganz unten laufen zwei lange Schienen, von links nach rechts durchverbunden. So bekommst du Strom <b class="plus">+</b> und Masse <b class="minus">−</b> an jede Stelle.',strom:true,zeig:{streifen:['+1','-1']},blick:[0,0,270,156]},
-  {art:'stecke',titel:'Strom aufs Brett',teile:[{...K('gnd','GND1','-8','schwarz'),sag:'Von GND zur Minus-Schiene. Dafür nimmt man gern Schwarz.'},{...K('p5','5V','+15','rot'),sag:'Von 5V zur Plus-Schiene. Dafür nimmt man gern Rot.'}],strom:true},
+  {art:'stecke',titel:'Strom aufs Brett',teile:[{...K('gnd','GND1','-8','schwarz'),sag:'Von GND zur Minus-Schiene. Dafür nimmt man gern Schwarz.'},{...P5,sag:'Von 5V zur Plus-Schiene. Dafür nimmt man gern Rot.'}],strom:true},
   {art:'frage',titel:'Wo bekommst du jetzt 5 Volt?',text:'Das rote Kabel steckt in einem Loch der Plus-Schiene.',strom:true,blick:[0,0,270,156],antworten:[['In allen Löchern der Plus-Schiene','Richtig, sie ist komplett durchverbunden.',true],['Nur direkt neben dem Kabel','Nein, die Schiene ist von links nach rechts verbunden.'],['Auf dem ganzen Steckbrett','Nein, die Spalten darüber hängen nicht an der Schiene.']],zeig2:{streifen:['+1']}},
  ]},
 {id:'led',titel:'Die erste LED',kurz:'Stromkreis und Widerstand',gruppe:'Das Board kennenlernen',start:[],
@@ -275,7 +276,7 @@ const LEKTIONEN=[
   {art:'stecke',titel:'Den Kreis schließen',teile:[{...R('r','b9','-9'),sag:'Vom kurzen Bein der LED zur Minus-Schiene.'},{...K('gnd','GND1','-8','schwarz'),sag:'Die Minus-Schiene bekommt Verbindung zu GND.'},{...K('k5','5V','a10','rot'),sag:'Zum Schluss der Strom: von 5V zum langen Bein.'}],strom:true},
   {art:'info',titel:'Sie leuchtet!',text:'Folge den hellen Punkten: Der Strom kommt aus <b>5V</b>, geht durch die LED und den Widerstand und zurück zu <b>GND</b>. Der Kreis ist geschlossen.',strom:true,feier:true},
   {art:'frage',titel:'Was passiert, wenn du die LED umdrehst?',text:'Also das lange Bein auf die Minus-Seite steckst.',strom:true,blick:'schaltung',antworten:[['Sie leuchtet in einer anderen Farbe','Die Farbe steckt fest in der LED, die ändert sich nicht.'],['Sie leuchtet doppelt so hell','Leider nein, sie lässt den Strom nur in eine Richtung durch.'],['Sie bleibt dunkel','Richtig. Falsch herum lässt sie keinen Strom durch. Kaputt geht dabei nichts.',true]],teile2:t=>t.map(x=>x.id==='led'?{...x,p:[x.p[1],x.p[0]]}:x)},
-  {art:'versuch',titel:'Und ohne Widerstand?',text:'Im Simulator darfst du etwas kaputt machen. Ich tausche den Widerstand gegen ein Kabel.',knopf:'Ausprobieren',strom:true,blick:'schaltung',teile:t=>t.map(x=>x.id==='r'?K('kx','b9','-9','weiss'):x),brennt:'led',danach:'Durchgebrannt. Es floss viel mehr Strom, als sie verträgt. Merke: <b>Jede LED bekommt ihren Widerstand.</b>'},
+  {art:'versuch',titel:'Und ohne Widerstand?',text:'Im Simulator darfst du etwas kaputt machen. Ich tausche den Widerstand gegen ein Kabel.',knopf:'Ausprobieren',strom:true,blick:'schaltung',teile:t=>t.map(x=>x.id==='r'?K('kx','b9','-9','weiss',-6.7):x),brennt:'led',danach:'Durchgebrannt. Es floss viel mehr Strom, als sie verträgt. Merke: <b>Jede LED bekommt ihren Widerstand.</b>'},
  ]},
 {id:'ide',titel:'Vom PC aufs Board',kurz:'Arduino IDE, Sprache, Hochladen',gruppe:'Das Programm',start:mit(LED1,P13),
  kannst:['Du weißt, womit man Arduino-Programme schreibt','Du weißt, welche Sprache das ist','Du weißt, was beim Hochladen passiert'],
@@ -434,7 +435,7 @@ void loop() {
   }
 }`,wahl:['else','LOW','INPUT_PULLUP','if'],danach:'Klasse. Mit if und else kann dein Board jetzt entscheiden.'},
  ]},
-{id:'lauflicht',titel:'Das Lauflicht',kurz:'Variablen und Schleifen',gruppe:'Das Board reagiert',start:mit(LAUFTEILE.filter(t=>!t.id.endsWith('10')),K('gnd','GND1','-9','schwarz')),
+{id:'lauflicht',titel:'Das Lauflicht',kurz:'Variablen und Schleifen',gruppe:'Das Board reagiert',start:mit(LAUFTEILE.filter(t=>!t.id.endsWith('10')),K('gnd','GND1','-5','schwarz')),
  kannst:['Du merkst dir Werte in Variablen','Du wiederholst Zeilen mit for','Du steuerst fünf LEDs mit wenigen Zeilen'],
  schritte:[
   {art:'info',titel:'Fünf LEDs',text:'Vier habe ich dir schon gesteckt. Jede hat ihren eigenen Pin und ihren eigenen Widerstand. In der Mitte fehlt noch eine.'},
@@ -445,7 +446,7 @@ void loop() {
   {art:'code',titel:'Das Licht läuft',text:'Jetzt im ganzen Programm: 8, 9, 10, 11, 12. Spiele ab oder gehe Zeile für Zeile. Unten siehst du den Wert.',code:LAUF,fertig:'zeilen',werte:true,danach:'Fünf LEDs mit wenigen Zeilen. Nach der 12 geht es wieder bei 8 los.'},
   {art:'frage',titel:'Wie oft läuft die Schleife von 8 bis 12?',text:'for (int pin = 8; pin <= 12; pin++)',blick:'schaltung',antworten:[['5 Mal','Richtig: 8, 9, 10, 11 und 12.',true],['4 Mal','Fast. Die 8 und die 12 zählen beide mit.'],['12 Mal','Nein, sie fängt ja erst bei 8 an.']]},
   {art:'aufgabe',titel:'Nur die drei in der Mitte',text:'Lass das Licht nur über die Pins <b>9, 10 und 11</b> laufen. Ändere die Zahlen in <b>loop</b>.',code:LAUF,ab:'void loop',wichtig:[/pin <?= (\d+)/g],
-   pruefe(c){const p=probe(mit(LAUFTEILE,K('gnd','GND1','-9')),c,3000);if(p.fehler)return p.fehler;const an=[8,9,10,11,12].filter(n=>abschnitte(p.led['l'+n]).some(a=>a.an));return an.join()==='9,10,11'||(an.length?`Gerade laufen die Pins ${an.join(', ')}.`:'Es leuchtet keine LED.')},
+   pruefe(c){const p=probe(mit(LAUFTEILE,K('gnd','GND1','-5')),c,3000);if(p.fehler)return p.fehler;const an=[8,9,10,11,12].filter(n=>abschnitte(p.led['l'+n]).some(a=>a.an));return an.join()==='9,10,11'||(an.length?`Gerade laufen die Pins ${an.join(', ')}.`:'Es leuchtet keine LED.')},
    danach:'Genau. Start und Ende der Schleife bestimmen, welche mitmachen.'},
   {art:'luecke',titel:'Hin und zurück',text:'Die zweite Schleife soll rückwärts zählen, damit das Licht zurückläuft.',code:`void setup() {
   for (int pin = 8; pin <= 12; pin++) {
@@ -470,7 +471,7 @@ void loop() {
  kannst:['Du misst eine Spannung mit analogRead','Du dimmst eine LED mit analogWrite','Du rechnest Werte mit map um'],
  schritte:[
   {art:'info',titel:'Mehr als an und aus',text:'Ein <b>Drehregler</b> teilt die Spannung. Je nach Stellung kommen am mittleren Bein 0 bis 5 Volt heraus.'},
-  {art:'stecke',titel:'Drehregler anschließen',teile:[{...POTI,sag:'Die drei Beine kommen in die Spalten 19, 20 und 21.'},{...K('pg','a19','-19','schwarz'),sag:'Linkes Bein zur Minus-Schiene.'},{...K('pp','a21','+21','rot'),sag:'Rechtes Bein zur Plus-Schiene.'}],rest:[K('p5','5V','+15','rot')]},
+  {art:'stecke',titel:'Drehregler anschließen',teile:[{...POTI,sag:'Die drei Beine kommen in die Spalten 19, 20 und 21.'},{...K('pg','a19','-19','schwarz',-6.7),sag:'Linkes Bein zur Minus-Schiene.'},{...K('pp','a21','+21','rot'),sag:'Rechtes Bein zur Plus-Schiene.'}],rest:[P5]},
   {art:'stecke',titel:'Der Messpunkt',teile:[{...K('pa','A0','a20','blau'),sag:'Das mittlere Bein geht zu A0. Die Plus-Schiene hängt schon an 5V.'}]},
   {art:'code',titel:'Dreh mal',text:'<b>analogRead</b> misst die Spannung und macht daraus eine Zahl. Spiele ab, dreh am Regler und schau auf <b>wert</b>.',code:MESSEN,fertig:'dreh',werte:true,danach:'Ganz links 0, ganz rechts 1023. Die LED macht noch nichts, das kommt gleich.'},
   {art:'frage',titel:'Der Regler steht genau in der Mitte. Was misst analogRead?',text:'Der Bereich geht von 0 bis 1023.',blick:'schaltung',antworten:[['127','So klein nicht. Die Hälfte von 1023 ist gesucht.'],['2,5','Das sind die Volt. analogRead liefert aber eine Zahl bis 1023.'],['ungefähr 512','Richtig, das ist die Hälfte. Am Pin liegen dann 2,5 Volt.',true]]},
@@ -779,16 +780,16 @@ void loop() {
  kannst:['Du fragst zwei Taster gleichzeitig ab','Du lässt es mit einer Schleife mehrmals blinken'],
  schritte:[
   {art:'info',titel:'Wie im Auto',text:'Zwei gelbe LEDs, zwei Taster. Links gedrückt blinkt links, rechts blinkt rechts. Beide zusammen ergeben den Warnblinker.'},
-  {art:'stecke',titel:'Der linke Taster',teile:[{...TA('tl',9,'gelb'),sag:'Er sitzt über der Rille.'},{...K('t3','D3','a11','blau'),sag:'Rechte Seite zu Pin 3.'}],rest:BLINKERTEILE.filter(t=>!['tl','t3'].includes(t.id))},
+  {art:'stecke',titel:'Der linke Taster',teile:[{...TA('tl',9,'gelb'),sag:'Er sitzt über der Rille.'},{...K('t3','D10','a11','blau',8),sag:'Rechte Seite zu Pin 10.'}],rest:BLINKERTEILE.filter(t=>!['tl','t3'].includes(t.id))},
   {art:'code',titel:'Beide Seiten',text:'<b>bool</b> merkt sich nur Ja oder Nein. Spiele ab und schalte die Taster ein.',fertig:'druck',rasten:true,code:`void setup() {
   pinMode(12, OUTPUT);
   pinMode(8, OUTPUT);
-  pinMode(3, INPUT_PULLUP);
+  pinMode(10, INPUT_PULLUP);
   pinMode(2, INPUT_PULLUP);
 }
 
 void loop() {
-  bool links = digitalRead(3) == LOW;
+  bool links = digitalRead(10) == LOW;
   bool rechts = digitalRead(2) == LOW;
 
   if (links) {
@@ -804,11 +805,11 @@ void loop() {
 }`},
   {art:'luecke',titel:'Einmal tippen, dreimal blinken',text:'Viele Autos machen das beim Spurwechsel genauso. Dafür zählt eine Schleife bis drei.',code:`void setup() {
   pinMode(12, OUTPUT);
-  pinMode(3, INPUT_PULLUP);
+  pinMode(10, INPUT_PULLUP);
 }
 
 void loop() {
-  if (digitalRead(3) == ⟦LOW⟧) {
+  if (digitalRead(10) == ⟦LOW⟧) {
     for (int i = 0; i < ⟦3⟧; i++) {
       digitalWrite(12, HIGH);
       delay(350);
@@ -877,8 +878,8 @@ void loop() {
  kannst:['Du schließt zwei Taster an','Du schaltest mit einem ein und mit dem anderen aus','Du weißt, warum die LED an bleibt'],
  schritte:[
   {art:'info',titel:'Ein und Aus getrennt',text:'An vielen Maschinen gibt es zwei Tasten: <b>Grün</b> schaltet ein, <b>Rot</b> schaltet aus. Genau das bauen wir jetzt mit einer LED.'},
-  {art:'stecke',titel:'Zuerst die LED',teile:[{...L('led',6),sag:'Das lange Bein kommt in Spalte 6.'},{...R('r','b5','-5'),sag:'Vom kurzen Bein zur Minus-Schiene.'},{...GND,sag:'Die Minus-Schiene bekommt Verbindung zu GND.'},{...K('k5','D5','a6','gelb'),sag:'Von Pin 5 zum langen Bein.'}]},
-  {art:'stecke',titel:'Jetzt die Taster',teile:[{...TA('an',13,'gruen'),sag:'Der grüne Taster sitzt über der Rille.'},{...TA('aus',20,'rot'),sag:'Der rote kommt daneben.'},{...K('k9','D9','a15','blau'),sag:'Der grüne meldet sich an Pin 9.'},{...K('k8','D8','a22','weiss'),sag:'Der rote meldet sich an Pin 8.'}],rest:[K('ag','a13','-13','schwarz'),K('bg','a20','-20','schwarz')]},
+  {art:'stecke',titel:'Zuerst die LED',teile:[{...L('led',19),sag:'Das lange Bein kommt in Spalte 19.'},{...R('r','b18','-18'),sag:'Vom kurzen Bein zur Minus-Schiene.'},{...K('gnd','GND1','-4','schwarz'),sag:'Die Minus-Schiene bekommt Verbindung zu GND.'},{...K('k5','D5','a19','gelb'),sag:'Von Pin 5 zum langen Bein.'}]},
+  {art:'stecke',titel:'Jetzt die Taster',teile:[{...TA('an',5,'gruen'),sag:'Der grüne Taster sitzt über der Rille.'},{...TA('aus',12,'rot'),sag:'Der rote kommt daneben.'},{...K('k9','D9','a7','blau'),sag:'Der grüne meldet sich an Pin 9.'},{...K('k8','D8','a14','weiss'),sag:'Der rote meldet sich an Pin 8.'}],rest:[K('ag','a5','-5','schwarz'),K('bg','a12','-12','schwarz')]},
   {art:'code',titel:'Ausprobieren',text:'Spiele ab. Drücke kurz <b>Grün</b>, lass los, dann <b>Rot</b>.',code:ZWEI,fertig:'druck',danach:'Ein kurzer Druck genügt, die LED behält ihren Zustand.'},
   {art:'frage',titel:'Warum bleibt die LED an, wenn du loslässt?',text:'Schau dir an, was in loop steht.',blick:'schaltung',antworten:[['Der Taster klemmt','Nein, der ist längst wieder offen.'],['Kein Befehl schaltet sie aus','Richtig. Ein Pin bleibt so, wie er zuletzt geschaltet wurde. Erst Rot ändert das.',true],['Sie speichert Strom','Eine LED kann nichts speichern.']]},
   {art:'luecke',titel:'Jetzt du',text:'Grün hängt an Pin 9, Rot an Pin 8. Setze die Werte ein.',code:ZWEI.replace('digitalRead(9)','digitalRead(⟦9⟧)').replace('(5, HIGH)','(5, ⟦HIGH⟧)').replace('digitalRead(8)','digitalRead(⟦8⟧)').replace('(5, LOW)','(5, ⟦LOW⟧)'),wahl:['LOW','8','HIGH','9'],danach:'Passt! So funktionieren die Tasten an vielen Geräten.'},

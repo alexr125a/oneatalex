@@ -1,4 +1,4 @@
-/* Aussehen der One@Alex-Startseite – gleiche Farben und Schrift wie im Fixkosten Optimierer,
+/* Aussehen der One@Alex-Startseite – gleiche Farben und Schrift wie im Fixkosten-Optimierer,
    damit sich alles wie eine App anfühlt. Jedes Tool hat zusätzlich sein eigenes style.css. */
 /* Immer dunkel: Schwarz mit orangen Akzenten */
 :root{--soft:cubic-bezier(.22,1,.36,1);color-scheme:dark;--bg:#0a0a0a;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2a2a2a;--card:#151515;--accent:#ff6b00;--accent-ink:#ff8a3d;--on-accent:#1a1206;--hi:#ffffff0d;--shade:#000c}
@@ -6,7 +6,7 @@
 :root[data-theme=light]{color-scheme:light;--bg:#f4f4f1;--ink:#161616;--mute:#6a6a66;--line:#e0e0dc;--card:#fff;--accent-ink:#c94f00;--hi:#fff;--shade:rgb(0 0 0 / .16)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;
-  /* dezenter oranger Schimmer oben links – wie im Fixkosten Optimierer */
+  /* dezenter oranger Schimmer oben links – wie im Fixkosten-Optimierer */
   background-image:radial-gradient(ellipse 75% 100% at 0 0,rgb(255 107 0 / .14),transparent);background-size:100% 380px;background-repeat:no-repeat}
 .wrap{max-width:820px;margin:0 auto;padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 

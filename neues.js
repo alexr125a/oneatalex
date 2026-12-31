@@ -6,8 +6,9 @@
 window.Neues=(()=>{
   const KEY='oneatalex-neues';
   const LISTE=[
-    {nr:11,datum:'31. Dezember 2026',titel:'Neues Tool: Alex’ Brotbrett',punkte:{
-      'Alex’ Brotbrett':['Neues Tool: den Arduino Uno im Simulator lernen','20 Lektionen, von „Was ist Arduino?“ bis zum Servo','Projekte, freies Basteln und ein Starterkit zum Nachbauen','Nachschlagen: Begriffe, Befehle und das Board zum Antippen']}},
+    {nr:12,datum:'31. Dezember 2026',titel:'Neues Tool: Brotbrett',punkte:{
+      Brotbrett:['Neues Tool: den Arduino Uno im Simulator lernen','20 Lektionen, von „Was ist Arduino?“ bis zum Servo','Projekte, freies Basteln und ein Starterkit zum Nachbauen','Nachschlagen: Begriffe, Befehle und das Board zum Antippen','Alle Schaltungen übersichtlicher verkabelt'],
+      'Alle Tools':['Tools öffnen schneller und ohne dunklen Zwischenmoment']}},
     {nr:7,datum:'30. Dezember 2026',titel:'Sicherung, Freunde und Trainingsmodus',punkte:{
       'Alle Tools':['Automatische Sicherung'],
       Trainingstracker:['Neuer Trainingsmodus, eine Übung pro Bildschirm','Supersätze und Übungssuche'],
@@ -21,7 +22,7 @@ window.Neues=(()=>{
     {nr:2,datum:'24. Dezember 2026',titel:'Die Spielesammlung ist da',punkte:{
       Spielesammlung:['6 Spiele lernen und gegen den Computer spielen','Schach, Dame und Mancala zu zweit an einem Handy']}},
     {nr:1,datum:'12. Dezember 2026',titel:'One@Alex startet',punkte:{
-      'Alle Tools':['Fixkosten Optimierer und Trainingstracker in einer App']}},
+      'Alle Tools':['Fixkosten-Optimierer und Trainingstracker in einer App']}},
   ];
   const neu=()=>{try{return +localStorage.getItem(KEY)<LISTE[0].nr}catch(e){return false}};
   const melden=()=>document.querySelectorAll('[data-neues]').forEach(e=>e.classList.toggle('neu',neu()));

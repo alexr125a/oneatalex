@@ -29,7 +29,7 @@ const orm=s=>s.reps<=1?s.kg:s.kg*(1+s.reps/30);
 const setTxt=s=>`${s.reps} × ${kgFmt.format(s.kg)} kg`;   // überall erst Wiederholungen, dann Gewicht
 
 /* ---------- Animationen (aus, wenn am Gerät „Bewegung reduzieren“ eingestellt ist) ---------- */
-const SOFT='cubic-bezier(.22,1,.36,1)';   // zügig los, lange sanft auslaufen – wie im Fixkosten Optimierer
+const SOFT='cubic-bezier(.22,1,.36,1)';   // zügig los, lange sanft auslaufen – wie im Fixkosten-Optimierer
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const moving=()=>!calm.matches;
 // Elemente gleiten nacheinander von unten herein

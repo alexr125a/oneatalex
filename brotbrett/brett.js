@@ -20,12 +20,13 @@ function platz(o){
 const LOECHER=[...'abcdefghij+-'].flatMap(r=>[...Array(25)].map((_,i)=>r+(i+1)));
 const PINS=[...Object.keys(OBEN),...Object.keys(UNTEN)].filter(p=>!['SCL','SDA','AREF','IOREF','RESET'].includes(p));
 const ORTE=[...LOECHER,...PINS];
-/* Flächen zum Antippen in den Lektionen: [x,y,breite,höhe] */
-const FLAECHEN={USB:[-14,UY+28,62,44],CHIP:[126,UY+82,119,32],DIGITAL:[70,UY+3,186,31],POWER:[106,UY+UH-34,80,31],ANALOG:[194,UY+UH-34,62,31],BRETT:[0,0,270,156],BOARD:[0,UY,270,UH],NAH:[-17,UY-4,292,UH+8],
+/* Flächen zum Antippen in den Lektionen: [x,y,breite,höhe,rand]. rand = so viel größer wird der Rahmen gezeichnet (sonst 1 oder 3).
+   Einzelne Pins (P…) haben einen negativen Rand, damit zwischen zwei Rahmen immer eine Lücke bleibt */
+const FLAECHEN={USB:[-14,UY+30,60,40,.8],CHIP:[126,UY+82,119,32],DIGITAL:[70,UY+3,186,31],POWER:[106,UY+UH-34,80,31],ANALOG:[194,UY+UH-34,62,31],BRETT:[0,0,270,156],BOARD:[0,UY,270,UH],NAH:[-17,UY-4,292,UH+8],
   // einzelne Teile des Boards (Lektion „Das Board“ und Nachschlagen)
-  BUCHSE:[-6,UY+107,50,34],TASTE:[19,UY+6,17,24],USBCHIP:[66,UY+43,15,15],TAKT:[65,UY+69,26,11],REGLER:[54,UY+112,15,19],ICSP:[249,UY+71,16,30],LEDL:[101,UY+43,20,8.5],LEDTX:[97,UY+53,24,16],LEDON:[232,UY+46,19,18],
-  ...Object.fromEntries([['PSDA',7.4,8.4],['PAREF',9.4,9.4],['PGNDO',10.4,10.4],['P213',11.4,23],['P01',24,25]].map(([n,a,e])=>[n,[a*10-5,UY+3,(e-a)*10+10,31]])),
-  ...Object.fromEntries([['PIOREF',12,12],['PRESET',13,13],['P33',14,14],['P5V',15,15],['PGNDU',16,17],['PVIN',18,18],['PANALOG',20,25]].map(([n,a,e])=>[n,[a*10-5,UY+UH-35,(e-a)*10+10,32]])),
+  BUCHSE:[-6,UY+107,50,34],TASTE:[19,UY+6.4,17,21,.8],USBCHIP:[66,UY+43,15,15],TAKT:[65,UY+69,26,11],REGLER:[54,UY+112,15,19],ICSP:[249,UY+71,16,30],LEDL:[98,UY+44.2,23,7.6,0],LEDTX:[98,UY+53.9,23,14.8,0],LEDON:[232,UY+46,19,18],
+  ...Object.fromEntries([['PSDA',7.4,8.4],['PAREF',9.4,9.4],['PGNDO',10.4,10.4],['P213',11.4,23],['P01',24,25]].map(([n,a,e])=>[n,[a*10-5,UY+3,(e-a)*10+10,31,-1.2]])),
+  ...Object.fromEntries([['PIOREF',12,12],['PRESET',13,13],['P33',14,14],['P5V',15,15],['PGNDU',16,17],['PVIN',18,18],['PANALOG',20,25]].map(([n,a,e])=>[n,[a*10-5,UY+UH-35,(e-a)*10+10,32,-1.2]])),
   REIHEN:[10,72,250,49],RILLE:[0,61,270,10],PLUS:[10,132.6,250,8.6],MINUS:[10,142.8,250,8.6]};
 const pinText=o=>o.startsWith('GND')?'GND':o==='3V3'?'3.3V':o==='D1'?'TX 1':o==='D0'?'RX 0':o[0]==='D'?(PWM.has(o)?'~':'')+o.slice(1):o;
 const ortText=o=>o.startsWith('GND')?'GND':o==='5V'||o==='VIN'?o:o==='3V3'?'3.3V':/^[DA]\d/.test(o)?'Pin '+(o[0]==='D'?o.slice(1):o):o[0]==='+'?'die Plus-Schiene':o[0]==='-'?'die Minus-Schiene':'Loch '+o;
@@ -51,7 +52,7 @@ function festesBild(){
   for(const [x,y] of [[60,u+14],[258,u+60],[258,u+112],[56,uu-9]])s+=`<circle cx="${x}" cy="${y}" r="5" fill="#0d0d0d" stroke="#d9c98f" stroke-width="1.5"/>`;
   s+=`<rect x="-14" y="${u+30}" width="60" height="40" rx="2.5" fill="url(#gMetall)"/><path d="M-14 ${u+32.5}a2.5 2.5 0 0 1 2.5-2.5h2.5v40h-2.5a2.5 2.5 0 0 1-2.5-2.5z" fill="#7c8387"/><path d="M4 ${u+43}h26M4 ${u+57}h26" stroke="#7c8387" stroke-width="1.5"/>`+txt(56,u+52,'USB',6,'#cfe6ec',`transform="rotate(-90 56 ${u+50})"`);
   s+=`<rect x="-6" y="${u+107}" width="50" height="34" rx="3" fill="#161616"/><rect x="-6" y="${u+107}" width="12" height="34" rx="2" fill="#262626"/>`;
-  s+=`<rect x="20" y="${u+7}" width="15" height="15" rx="2" fill="url(#gMetall)"/><circle cx="27.5" cy="${u+14.5}" r="4.5" fill="#b3372d"/>`+txt(27.5,u+28.4,'RESET',4.6,'#cfe6ec');
+  s+=`<rect x="20" y="${u+7}" width="15" height="15" rx="2" fill="url(#gMetall)"/><circle cx="27.5" cy="${u+14.5}" r="4.5" fill="#b3372d"/>`+txt(27.5,u+27.2,'RESET',4.6,'#cfe6ec');
   let b='';for(let i=0;i<14;i++)b+=`M${130+i*8.3} ${u+83}h3v30h-3z`;
   s+=`<path d="${b}" fill="#b9bfc2"/><rect x="126" y="${u+86}" width="119" height="24" rx="2" fill="#191919"/><circle cx="133" cy="${u+98}" r="3" fill="#0c0c0c"/>`+txt(188,u+100.5,'ATMEGA328P',6.5,'#8b8b8b','letter-spacing="1"');
   s+=txt(188,u+60,'UNO R3',14,'#eef8fa','letter-spacing="1" font-weight="800"')+txt(188,u+70,'Einsteiger-Board',6.2,'#9fcbd6');
@@ -74,11 +75,14 @@ const KABELF={rot:['#e0402f','#ffa396'],schwarz:['#33363b','#8b9098'],gelb:['#f0
 const RINGE={220:['#c8261c','#c8261c','#7a4320'],1000:['#7a4320','#161616','#c8261c'],10000:['#7a4320','#161616','#e07a1c']};
 const aufBrett=o=>/^([a-j+-])\d+$/.test(o);
 /* Verlauf eines Kabels als Kurve: [Anfang, Griff, Griff, Ende] */
-function kurve(a,b){
+/* Weg eines Kabels. Vom Steckbrett geht es erst gerade nach unten, der Weg zur Seite liegt in der Lücke vor dem Board: So streift es keine fremden Stecker.
+   „bieg“ (optional, am Kabel eingetragen) schiebt die Mitte nach rechts (+) oder links (−), wenn dort Platz ist */
+function kurve(a,b,bieg){
   const [x1,y1]=platz(a),[x2,y2]=platz(b),d=Math.hypot(x2-x1,y2-y1);
+  if(aufBrett(a)&&aufBrett(b)&&(bieg||x1===x2)){const q=bieg||6.7;return [[x1,y1],[x1+q,y1+(y2-y1)*.25],[x2+q,y1+(y2-y1)*.75],[x2,y2]]}
   if(aufBrett(a)&&aufBrett(b)){const q=Math.min(16,4+d*.22),nx=(y2-y1)/d*q,ny=-(x2-x1)/d*q;return [[x1,y1],[x1+(x2-x1)*.25+nx,y1+(y2-y1)*.25+ny],[x1+(x2-x1)*.75+nx,y1+(y2-y1)*.75+ny],[x2,y2]]}
-  const g=Math.max(16,Math.min(58,d*.4)),h=o=>aufBrett(o)?1:-1;
-  return [[x1,y1],[x1,y1+g*h(a)],[x2,y2+g*h(b)],[x2,y2]];
+  const hoch=Math.abs(y2-y1),oben=OBEN[a]||OBEN[b],s=bieg||0,g=o=>aufBrett(o)?(oben?hoch*.7:58):-(oben?hoch*.28:58);
+  return [[x1,y1],[x1+s,y1+g(a)],[x2+s,y2+g(b)],[x2,y2]];
 }
 const kf=([a,b,c,d])=>`M${a}C${b} ${c} ${d}`;
 const mitteOben=t=>{const q=t.p.map(platz);return [q.reduce((s,x)=>s+x[0],0)/q.length,Math.min(...q.map(x=>x[1]))]};
@@ -100,8 +104,8 @@ const WFORM=`M${wKante(-13.2,13.2,66,-1)}L${wKante(13.2,-13.2,66,1)}z`;
 const ring=(x,b)=>{const l=x-b/2,r=x+b/2;return `M${wKante(l,r,5,-1)}Q${r+.7} 0 ${r.toFixed(2)} ${wDick(r).toFixed(2)}L${wKante(r,l,5,1)}Q${l+.7} 0 ${l.toFixed(2)} ${(-wDick(l)).toFixed(2)}z`};
 function teilBild(t){
   const [x,y]=mitteOben(t),q=t.p.map(platz);
-  if(t.t==='kabel'){const [f,h]=KABELF[t.farbe]||KABELF.gelb,d=kf(kurve(...t.p));
-    return `<path class="k" pathLength="1" d="${d}" stroke="#000" stroke-opacity=".26" stroke-width="5" transform="translate(1.2 2)"/><path class="k" pathLength="1" d="${d}" stroke="${f}" stroke-width="4.2"/><g opacity="${t.farbe==='schwarz'?.38:.58}">${glanz(kurve(...t.p),h)}</g>`+q.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="2.9" fill="${f}" stroke="#000" stroke-opacity=".35" stroke-width=".7"/>`).join('')}
+  if(t.t==='kabel'){const [f,h]=KABELF[t.farbe]||KABELF.gelb,d=kf(kurve(...t.p,t.bieg));
+    return `<path class="k" pathLength="1" d="${d}" stroke="#000" stroke-opacity=".26" stroke-width="5" transform="translate(1.2 2)"/><path class="k" pathLength="1" d="${d}" stroke="${f}" stroke-width="4.2"/><g opacity="${t.farbe==='schwarz'?.38:.58}">${glanz(kurve(...t.p,t.bieg),h)}</g>`+q.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="2.9" fill="${f}" stroke="#000" stroke-opacity=".35" stroke-width=".7"/>`).join('')}
   if(t.t==='widerstand'){
     const [[a,b],[c,d]]=q,l=Math.hypot(c-a,d-b),w=Math.atan2(d-b,c-a),k=Math.min(1,(l-4)/28).toFixed(2),r=RINGE[t.ohm||220]||RINGE[220],lage=`translate(${(a+c)/2} ${(b+d)/2}) rotate(${w*180/Math.PI})`,licht=Math.cos(w)*.8-Math.sin(w)*.6<0?-1:1;   // licht: Glanz immer auf der Seite oben links
     return `<defs><linearGradient id="gWid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".16" stop-color="#fff" stop-opacity=".12"/><stop offset=".3" stop-color="#fff" stop-opacity=".46"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient></defs><g transform="translate(1.1 1.8) ${lage} scale(${k} 1)"><path d="${WFORM}" fill="#000" fill-opacity=".2"/></g><g transform="${lage}"><path d="M${-l/2} 0H${l/2}" stroke="#aab1b5" stroke-width="1.8"/><g transform="scale(${k} 1)"><path d="${WFORM}" fill="#dfc08d"/>${r.map((f,i)=>`<path d="${ring([-9.2,-3.7,.3][i],2.3)}" fill="${f}"/>`).join('')}<path d="${ring(9.1,2.1)}" fill="#c79a1e"/><path d="${WFORM}" fill="url(#gWid)" transform="scale(1 ${licht})"/><path d="${WFORM}" fill="none" stroke="#8a6d3c" stroke-width=".55"/></g></g>`}
@@ -290,8 +294,11 @@ class Brett{
     for(const o of streifen){
       if('+-'.includes(o[0]))s+=`<rect x="10" y="${REIHE[o[0]]-4.2}" width="250" height="8.4" rx="4.2"/>`;
       else{const x=platz(o)[0],u=o[0]<='e';s+=`<rect x="${x-4.2}" y="${u?71.8:11.8}" width="8.4" height="48.4" rx="4.2"/>`}}
-    for(const f of flaeche){const [x,y,b,h]=FLAECHEN[f],r=Math.min(b,h)<24?1:3;s+=`<rect class="fl${wahl?wahl.includes(f)?' an':' ruhig':''}" x="${x-r}" y="${y-r}" width="${b+2*r}" height="${h+2*r}" rx="${r*2}"/>`}
-    for(const id of teile){const t=this.teile.find(x=>x.id===id);if(t){const [x,y,b,h]=kasten(t);s+=`<rect class="fl" x="${x-2}" y="${y-2}" width="${b+4}" height="${h+4}" rx="6"/>`}}
+    for(const f of flaeche){const [x,y,b,h,r=Math.min(b,h)<24?1:3]=FLAECHEN[f];s+=`<rect class="fl${wahl?wahl.includes(f)?' an':' ruhig':''}" x="${x-r}" y="${y-r}" width="${b+2*r}" height="${h+2*r}" rx="${r>1?6:2.2}"/>`}
+    for(const id of teile){const t=this.teile.find(x=>x.id===id);if(t?.t==='widerstand'){   // schräg wie der Widerstand selbst, sonst reicht der Rahmen bis zum Nachbarn
+      const [p,q]=t.p.map(platz);s+=`<rect class="fl" x="-12" y="-6" width="24" height="12" rx="4" transform="translate(${(p[0]+q[0])/2} ${(p[1]+q[1])/2}) rotate(${Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI})"/>`}
+      else if(t){let [x,y,b,h]=kasten(t);if(streifen.length)h-=12;   // Beine frei lassen, dort liegt schon der Streifen
+      s+=`<rect class="fl" x="${x-2}" y="${y-2}" width="${b+4}" height="${h+4}" rx="6"/>`}}
     for(const o of pins){const [x,y]=platz(o);s+=`<g class="pin" transform="translate(${x} ${y}) rotate(${OBEN[o]?90:-90})"><rect x="6.3" y="-4.3" height="8.6" rx="4.3"/><text y="2.15" text-anchor="middle">${pinText(o)}</text></g>`}
     if(linie){s+=`<path class="linie" d="${kf(kurve(...linie))}"/>`}
     if(this.mk!==s){this.mk=s;this.marken.innerHTML=s;for(const g of this.marken.querySelectorAll('.pin')){const [r,n]=g.children,l=n.getComputedTextLength()+6.4;r.setAttribute('width',l);n.setAttribute('x',6.3+l/2)}}
@@ -305,7 +312,7 @@ class Brett{
   /* ---------- Antippen und (wenn herangezoomt) Verschieben ---------- */
   punkt(e){const r=this.welt.getBoundingClientRect();return [(e.clientX-r.left)/r.width*BW+X0,(e.clientY-r.top)/r.height*BH+Y0]}
   naechster(x,y,orte=ORTE,weit=9){let b=null,d=weit;for(const o of orte){const [a,c]=platz(o),k=Math.hypot(a-x,c-y);if(k<d){d=k;b=o}}return b}
-  treffer(x,y){let b=null;for(const t of this.teile){if(t.t==='kabel'){for(let i=1;i<12;i++){const [a,c]=this.aufKurve(kurve(...t.p),i/12);if(Math.hypot(a-x,c-y)<7)b=t}}else{const k=kasten(t);if(t.t==='widerstand'){const [p,q]=t.p.map(platz),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;if(Math.hypot(mx-x,my-y)<12)b=t}else if(x>k[0]&&x<k[0]+k[2]&&y>k[1]&&y<k[1]+k[3]-2)b=t}}return b}
+  treffer(x,y){let b=null;for(const t of this.teile){if(t.t==='kabel'){for(let i=1;i<12;i++){const [a,c]=this.aufKurve(kurve(...t.p,t.bieg),i/12);if(Math.hypot(a-x,c-y)<7)b=t}}else{const k=kasten(t);if(t.t==='widerstand'){const [p,q]=t.p.map(platz),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;if(Math.hypot(mx-x,my-y)<12)b=t}else if(x>k[0]&&x<k[0]+k[2]&&y>k[1]&&y<k[1]+k[3]-2)b=t}}return b}
   gesten(){
     let p=null;const h=this.host;
     h.addEventListener('pointerdown',e=>{p={x:e.clientX,y:e.clientY,k:{...this.k},id:e.pointerId,zieht:false}});
@@ -327,7 +334,7 @@ class Brett{
       const l=[];const dazu=(x,y)=>{const v=l.at(-1);if(!v||Math.hypot(v[0]-x,v[1]-y)>.5)l.push([x,y])};
       for(const s of schritte){
         const t=s.id&&this.teile.find(q=>q.id===s.id);
-        if(t?.t==='kabel'){const k=kurve(...t.p),um=t.p[0]!==s.von;for(let i=0;i<=14;i++)dazu(...this.aufKurve(k,um?1-i/14:i/14))}
+        if(t?.t==='kabel'){const k=kurve(...t.p,t.bieg),um=t.p[0]!==s.von;for(let i=0;i<=14;i++)dazu(...this.aufKurve(k,um?1-i/14:i/14))}
         else if(t?.t==='led'||t?.t==='summer'){const [x,y]=mitteOben(t),a=platz(s.von),b=platz(s.nach);dazu(...a);dazu(a[0],y-18);dazu(x,y-26);dazu(b[0],y-18);dazu(...b)}
         else if(t?.t==='rgb'){const [x,y]=mitteOben(t),a=platz(s.von),b=platz(s.nach);dazu(...a);dazu(x+(a[0]-x)*.4,y-15);dazu(x,y-28);dazu(x+(b[0]-x)*.4,y-15);dazu(...b)}
         else{dazu(...platz(s.von));dazu(...platz(s.nach))}

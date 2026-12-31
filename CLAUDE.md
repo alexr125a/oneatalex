@@ -2,7 +2,7 @@
 
 ## Worum es geht
 Eine Sammlung kleiner Web-Tools unter einem Dach. Die Startseite zeigt eine Kachel pro Tool,
-damit man schnell an jedes Tool kommt. Erstes Tool: der **Fixkosten Optimierer**
+damit man schnell an jedes Tool kommt. Erstes Tool: der **Fixkosten-Optimierer**
 (früher eigenes Repository `Alex-fixkosten-optimierer` – dessen GitHub-Pages-Seite ist seit 12.12.2026 abgeschaltet, der Code bleibt dort als Archiv).
 
 ## So arbeiten wir
@@ -21,7 +21,7 @@ icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in 
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 sicherung.js            Automatische Sicherung für alle Tools (Kopf lesen), sicherung/ = Seite dazu mit Anleitung
 neues.js                Patch Notes für alle Tools (Kopf lesen; pro Datum EIN Eintrag, kurze Stichpunkte), neues/ = Seite „Was ist neu?“
-fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
+fixkosten/              Fixkosten-Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, logo.svg)
 brotbrett/              Alex’ Brotbrett (index.html, style.css, app.js, dazu sprache.js, strom.js, simulator.js, brett.js, code.js, lektionen.js, lexikon.js, logo.svg, holz.jpg)
 spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, online-runde.js, sichern.js, einstellungen.js, profil.js, profil-bilder.js, freunde.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
@@ -43,9 +43,12 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
   `<meta name="theme-color">` = dunkles `--bg` der Seite, abweichendes helles `--bg` in `data-hell` (sonst `#f4f4f1`)
 - Animationen: Easing `cubic-bezier(.22,1,.36,1)`, immer `prefers-reduced-motion` beachten.
   Flüssig halten: nur `transform` und `opacity` animieren (Leuchten/Schatten über eine `::after`-Ebene, deren Durchsichtigkeit sich ändert),
-  keine `backdrop-filter`-Unschärfe, keine SVG-Filter auf vielen Flächen, Dauer-Animationen nicht jede Sekunde neu bauen Kachel-Klick auf der Startseite: Leuchtwelle + Kachel hebt sich, dann Seitenwechsel; `@view-transition{navigation:auto}` in jeder `style.css`
+  keine `backdrop-filter`-Unschärfe, keine SVG-Filter auf vielen Flächen, Dauer-Animationen nicht jede Sekunde neu bauen
+- **Seitenwechsel**: Kachel-Klick = Leuchtwelle, Kachel hebt sich, nach 240 ms geht es los; `@view-transition{navigation:auto}` in jeder `style.css`. Schon beim Berühren der Kachel lädt `vorladen` (`index.html`) Seite, Programm und CSS des Tools.
+  `theme.js` (`pagereveal`) hält das Überblenden an, bis die neue Seite aufgebaut ist, und setzt ihre Einblend-Animationen ans Ende, sonst sieht man dazwischen ein leeres dunkles Bild. Messen nur am Simulator per Bildschirmvideo, der eingebaute Browser überspringt solche Übergänge
 - **`:hover` nur in `@media(hover:hover)`**: Am iPhone bleibt es sonst nach dem Antippen hängen. Fürs Antippen `:active` benutzen. Muster einer Kachel nie als eigene Ebene mit `z-index:-1` dahinter legen, bei jeder Bewegung rutscht es sonst nach vorne (Kachel wird kurz dunkel)
-- Kachel-Schild „In Entwicklung“ (`.badge`) am Trainingstracker – vorübergehend, später in `index.html` löschen
+- Kachel-Schild „In Entwicklung“ (`.badge`) an Trainingstracker und Brotbrett – vorübergehend, später in `index.html` löschen
+- **Namen**: auf der Startseite und in den Patch Notes ohne „Alex’“ (Fixkosten-Optimierer, Trainingstracker, Spielesammlung, Brotbrett), im Tool selbst als Überschrift mit „Alex’“, im Browser-Tab „Alex’ … · One@Alex“
 - Hintergrund: zwei schlichte Linienpaare aus `bg.svg` (je eine orange Welle + kaum sichtbare graue Begleitlinie), eingebunden per `body::before` am Ende jeder `style.css` (gehört zur Seite: `position:absolute`, nie `fixed`, dazu `html{position:relative;min-height:…}`, sonst bleibt in der iPhone-App unten ein schwarzer Balken) – in neue Tools mitkopieren (Pfad `../bg.svg`)
 - Fixkosten behält in seiner Überschrift sein eigenes Symbol `fixkosten/logo.png`
 
@@ -75,7 +78,7 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
 - Höchstens 1.000.000 Zeichen verschlüsselt (300 Trainings ≈ 122.000). Elemente mit `data-sicherung` zeigen den kurzen Status. Die Sicherungsdatei von Hand bleibt daneben bestehen
 - Tests in der echten Datenbank nur mit eigenen Einträgen, danach löschen
 
-## Fixkosten Optimierer
+## Fixkosten-Optimierer
 Funktionen siehe CLAUDE.md im alten Repository `Alex-fixkosten-optimierer`; Kurzform:
 Fixkosten erfassen (monatlich/vierteljährlich/jährlich), Optimieren-Ansicht mit Ersparnis,
 optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSON.
@@ -128,6 +131,9 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - **Lernpfad**: „Das Board kennenlernen“, „Das Programm“ (Grundlagen, auch IDE und Sprache), „Das Board reagiert“, „Sensoren und Bewegung“, zusammen 20 Lektionen
 - **Starterkit** (`STARTERKIT` in `lektionen.js`, Seite in der rechten Spalte verlinkt): Reihenfolge und Nummern wie im Heft des Bausatzes, verweist meist auf vorhandene Lektionen. Eigene Lektionen nur dafür haben die Gruppe `Starterkit` und fehlen im Lernpfad. Noch fehlende Teile stehen in `SPAETER`. `her` (`app.js`) merkt sich, wohin „zurück“ führt
 - **Nachschlagen** (`lexikon.js`: `BEGRIFFE`, `BEFEHLE`, `KARTE`; Anzeige `wissen()` in `app.js`): eigene Seite und Fenster hinter dem Buch-Knopf, damit eine Lektion stehen bleibt. Neue Befehle hier und in `WOERTER` ergänzen, die Beispiele müssen im Simulator laufen. Teile des Boards = Flächen in `FLAECHEN` (`brett.js`), gefunden mit `flaecheBei`
+- **Kabel müssen übersichtlich bleiben**: Sie dürfen sich nicht kreuzen und nicht über fremden Steckern, Widerständen oder Bauteilen liegen. `K(id,a,b,farbe,bieg)`: `bieg` schiebt die Mitte nach links oder rechts. Vom Steckbrett geht ein Kabel erst gerade nach unten, seitwärts erst in der Lücke vor dem Board. 5 V kommt über `P5` durch die Lücke zwischen Pin 8 und 7
+- **Rahmen** (`FLAECHEN`, `zeig` in `brett.js`) dürfen sich nicht überlappen und keine Nachbarn anschneiden; der fünfte Wert einer Fläche ist ihr Abstand zum Rahmen. Bei schrägen Widerständen dreht sich der Rahmen mit
+- Das Logo in Lernpfad und „Geschafft!“ steht als SVG direkt in `app.js` (`logo`, gleiche Zeichnung wie `logo.svg`), damit es nicht nachlädt
 - **Neue Symbole** (`I` in `app.js`) brauchen ihren Platz in der Liste oben in `style.css` (`fill:none`), sonst malt der Browser sie schwarz aus
 - **Gruppe „Sensoren und Bewegung“** (6 Lektionen, Etappe 1 nach dem Umfang des ELEGOO-Starterkits; Texte, Zeichnungen und Programme sind eigene, der Name kommt in der App nicht vor). Teile `rgb` (drei innere LEDs `id.r/.g/.b`), `ldr` (Licht), `ntc` (Temperatur), `joystick`, `pir` (Bewegungsmelder), `servo`.
   Bedienung: Schieber stehen in `SCHIEBER` (`app.js`), Joystick `stickBauen` (Wert `{x,y,k}`), Melder = Taste „Bewegen“, bleibt danach 3 s an (`wachen` in `simulator.js`)

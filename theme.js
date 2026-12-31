@@ -38,3 +38,23 @@ window.lupe=el=>{const z=el.offsetWidth?el.getBoundingClientRect().width/el.offs
   },o);
   addEventListener('click',e=>{if(Date.now()<bis){e.preventDefault();e.stopImmediatePropagation()}},true);
 })();
+
+/* Weicher Wechsel zwischen den Seiten (@view-transition): Beim Überblenden soll die neue Seite schon gefüllt sein, sonst sähe man
+   dazwischen ein leeres dunkles Bild. Dafür zwei Dinge:
+   1. Das Überblenden wartet, bis die Seite aufgebaut ist (höchstens 0,9 s). So lange bleibt das alte Bild stehen
+   2. Was sonst erst hereingleitet, springt sofort ans Ende. Endloses (z. B. Karlo) läuft normal weiter */
+addEventListener('pagereveal',e=>{
+  const v=e.viewTransition;if(!v)return;
+  const blende=a=>a.effect?.target===document.documentElement;   // am <html> hängt das Überblenden selbst
+  let an=true;v.finished.finally(()=>an=false);
+  v.ready.then(()=>{
+    if(document.readyState!=='loading')return;
+    const alle=document.getAnimations().filter(blende);let steht=true;alle.forEach(a=>a.pause());
+    const weiter=()=>{if(steht){steht=false;alle.forEach(a=>a.play())}};
+    addEventListener('DOMContentLoaded',()=>requestAnimationFrame(weiter));setTimeout(weiter,900);
+  }).catch(()=>{});
+  (function fertig(){
+    for(const a of document.getAnimations())if(a.effect?.target&&!blende(a)&&a.effect.getComputedTiming().endTime!==Infinity)a.finish();
+    if(an)requestAnimationFrame(fertig);
+  })();
+});
