@@ -49,7 +49,7 @@
 .pf-klein .pf-kachel b{font-size:12.500px}
 
 /* Umschalter Bilder / Rahmen */
-.pf-reiter{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:14px;padding:4px;border:1px solid var(--line);border-radius:26px;background:var(--card)}
+.pf-reiter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:14px;padding:4px;border:1px solid var(--line);border-radius:26px;background:var(--card)}
 .pf-reiter button{height:44px;border:0;border-radius:22px;background:none;color:var(--mute);font:600 16px/1 var(--fun);cursor:pointer}
 .pf-reiter [aria-pressed=true]{background:linear-gradient(var(--accent),var(--accent2));color:var(--on-accent);box-shadow:inset 0 1px 0 #ffffff73}
 
@@ -128,3 +128,13 @@
 @media(max-width:350px){.fr-code{font-size:28px}.fr-post{gap:6px;padding-right:0}.fr-post .robo{width:34px}.fr-post .btn{padding:0 10px;font-size:14px}.fr-x{width:36px}.fr-zeile .robo{width:42px}
   .fr-anfragen li{flex-wrap:wrap}.fr-anfragen li>span{flex-basis:calc(100% - 50px)}.fr-anfragen .btn{flex:1}}
 @media(min-width:1000px) and (min-height:600px){.fr-liste,.fr-zwei{grid-template-columns:1fr 1fr}.fr-spiele{grid-template-columns:repeat(5,1fr)}}
+
+/* Kartendesigns im Shop: eine breite Kachel mit Fächer, die Folie glänzt (folie.css) */
+.pf-gitter.pf-blaetter{grid-template-columns:1fr}
+.pf-blaetter .pf-kachel{gap:8px;padding:26px 10px 16px;border-color:color-mix(in srgb,#e6c06a 55%,transparent);background:radial-gradient(ellipse 80% 90% at 50% 35%,#e6c06a24,#0000 75%),var(--glas)}
+.pf-blaetter .pf-kachel b{min-height:0;margin-top:12px;font-size:19px}.pf-blaetter .bp{--b:clamp(76px,23vw,108px)}
+.pf-edel{position:absolute;left:12px;top:12px;padding:4px 10px;border-radius:20px;background:linear-gradient(115deg,#d9a53c,#fff0bd 55%,#d9a53c);color:#3a2405;font:700 12px/1.2 var(--fun)}
+.pf-karten{padding:26px 8px;background:radial-gradient(ellipse 80% 90% at 50% 40%,#e6c06a2b,#0000 75%),#141c38}.pf-karten .pf-gross{display:grid;gap:18px;width:auto;height:auto}.pf-karten .bp{--b:clamp(66px,20vw,92px)}
+.pf-wuerfel .pf-kachel{border-color:var(--line);background:var(--glas)}.pf-wuerfel .wp{--b:clamp(58px,18vw,76px)}
+.pf-tisch{padding:26px 8px;background:radial-gradient(ellipse 80% 90% at 50% 20%,#ffb45c55,#0000 75%),url(karten/liarsdice/planken.png) 50%/440px}.pf-tisch .pf-gross{display:grid;gap:12px;width:auto;height:auto}.pf-tisch .wp{--b:clamp(56px,18vw,78px)}
+@media(max-width:350px){.pf-reiter button{font-size:14.500px}}

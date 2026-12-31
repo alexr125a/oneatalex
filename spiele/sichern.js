@@ -35,6 +35,7 @@ function pruefen(datei){
   if(!Object.keys(out).length)return null;
   out.profil=Profil.laden(datei.data.profil);   // Münzen, Bilder und Freunde. Ältere Sicherungen haben noch keine: dann bleiben die jetzigen
   out.blatt=typeof datei.data.blatt==='string'&&Object.hasOwn(BLAETTER,datei.data.blatt)?datei.data.blatt:blatt();   // Kartendesign: nur bekannte Namen
+  out.wuerfel=typeof datei.data.wuerfel==='string'&&Object.hasOwn(WUERFEL,datei.data.wuerfel)?datei.data.wuerfel:wuerfelDesign();
   return out;
 }
 // Kurz sagen, was in einem Stand steckt

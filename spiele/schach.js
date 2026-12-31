@@ -271,6 +271,7 @@ function rules(){
     <h3>En passant</h3><p>Zieht ein Bauer zwei Felder vor und landet direkt neben deinem Bauern, darfst du ihn sofort im nächsten Zug schlagen, als wäre er nur eins gegangen.</p>
     <h3>Unentschieden</h3><p>Patt (kein Zug möglich, aber kein Schach), dreimal dieselbe Stellung, 50 Züge ohne Schlagen und ohne Bauernzug, oder zu wenige Figuren zum Mattsetzen.</p>
     <h3>Online mit einem Freund</h3><p>Ist dein Freund dran, kannst du deinen nächsten Zug schon <b>vorab</b> planen: erst deine Figur antippen, dann das Feld. Er wird sofort gespielt, wenn er nach dem Zug deines Freundes noch erlaubt ist, sonst verfällt er. Dein Freund sieht davon nichts. Noch einmal tippen hebt ihn auf, und ein Bauer wird dabei immer zur Dame. Du kannst die App auch schließen und später weiterspielen, der Vorab-Zug ist dann weg.</p>
+    <h3>Bullet</h3><p>Schach mit sehr wenig Zeit. Beide haben eine Uhr, sie läuft nur, wenn man selbst dran ist. Wer keine Zeit mehr hat, verliert. Hat der andere nur noch den König, ist es unentschieden.</p>
     <h3>Gut zu wissen</h3><p>In echten Partien gilt oft „berührt, geführt“: Wer eine Figur anfasst, muss sie auch ziehen.</p>`);
 }
 
@@ -510,7 +511,7 @@ function game(P){                                     // P: siehe Kopf von lerne
 }
 
 /* ---------- Zu zweit an einem Handy (Rahmen: zuzweit.js) ---------- */
-const freunde={id:'schach',D,farben:true,start:'Du fängst an. Tipp auf eine Figur.',steine:'.brett .fig',partie(k){
+const freunde={id:'schach',D,farben:true,start:'Du fängst an. Tipp auf eine Figur.',uhren:UHREN,steine:'.brett .fig',partie(k){
   let s, seen, last, sel=null;
   /* Vorab-Zug (nur online, siehe vorab in online.js): Während der Freund überlegt, planst du schon deinen nächsten Zug.
      vsel = dafür gewählte Figur, ziele = Felder, auf die sie danach vielleicht darf, plan = {f,t} der fertige Plan, vtxt = kurze Rückmeldung */
@@ -527,6 +528,7 @@ const freunde={id:'schach',D,farben:true,start:'Du fängst an. Tipp auf eine Fig
     if(k.kopf(seite())){d.classList.add('zz-kopf');d.addEventListener('close',()=>d.classList.remove('zz-kopf'),{once:true})}
   }
   return {dran:seite,regeln:rules,
+    kannMatt:x=>s.b.some(q=>S.col(q)===(x?-1:1)&&S.up(q)!=='K'),              // hat diese Seite mehr als den König? (Uhr abgelaufen)
     nachspielen(l){s=S.parse(S.START);seen=[S.key(s)];last=sel=null;planWeg();let n=0;for(const id of l){const m=S.find(s,id);if(!m)break;last=m;s=S.make(s,m);seen.push(S.key(s));n++}return n},   // n = so viele Züge waren gültig
     fremd(id){                                                              // Zug, der vom anderen Handy kommt
       const m=S.find(s,id);if(!m)return false;
@@ -575,11 +577,11 @@ const freunde={id:'schach',D,farben:true,start:'Du fängst an. Tipp auf eine Fig
       ziehe(l[0]);
     }};
 }};
-const zuzweit=zuZweit(freunde), online=onlineSpiel(freunde);
+const zuzweit=zuZweit(freunde), online=onlineSpiel(freunde), bullet=schachBullet({D,freunde,STUFEN,merken});
 
 addGame({id:'schach',...course({id:'schach',name:'Schach',D,lessons:LESSONS,hero:piece('N')+piece('K')+piece('q'),intro:'Wir lernen es Figur für Figur, mit kleinen Spielen dazwischen.',
     etappen:ETAPPEN,spielText:'Geht schon nach der zweiten Etappe. Karlo hilft dir bei jedem Zug.',vorPfad:U.karte,empfohlen:()=>Object.keys(D.partie.stats).length?'':'anfang',
-    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,freunde:()=>online.zeile()+zuzweit.zeile(),zusatz:()=>rueckZeile()+eloZeile(),beendet:merken,seiten:{elo:eloSeite,rueckblick,zuzweit:zuzweit.seite,online:online.seite,heute:U.heute},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
+    score:()=>`${D.won}-mal gewonnen`,rules,game,view,kinds,farbe:true,freunde:()=>online.zeile()+zuzweit.zeile()+bullet.zeile(),zusatz:()=>rueckZeile()+eloZeile(),beendet:merken,seiten:{elo:eloSeite,rueckblick,zuzweit:zuzweit.seite,online:online.seite,bullet:bullet.seite,heute:U.heute},gezaehlt:eloZaehlen,begonnen:g=>g.moves.length>1,
     stufen:{anfang:'Zieht fast immer irgendetwas und übersieht das meiste. Gut für deine ersten Partien.',leicht:'Schlägt gern zu, übersieht aber vieles.',mittel:'Sieht einfache Drohungen, macht aber noch Fehler.',schwer:'Rechnet mehrere Züge voraus und verschenkt nichts.',
       elo:()=>`Immer so stark wie du, jetzt mit Elo ${botElo()}. Steigt deine Elo, wird er schwerer.`}})});
 }

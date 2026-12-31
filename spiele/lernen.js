@@ -139,7 +139,7 @@ function course(o){
       if(!e.target.closest('[data-next]'))return;
       if(++at<L.steps.length){draw();scrollTo(0,0);return}
       if(X)return X.fertig({box,fb,talk});
-      D.done[L.id]=true;save();
+      D.done[L.id]=true;save();setTimeout(Erfolge.pruefe,1200);
       const last=i===lessons.length-1;
       main.querySelector('.l-head i').style.transform='none';
       box.innerHTML=`<div class="stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i></div><div class="big">${karlo('cheer')}</div><h2>${last?'Du kennst jetzt alle Regeln!':'Geschafft!'}</h2>
@@ -234,7 +234,7 @@ function coachNo(txt){
    leiste() = einschalten (macht jedes Spiel beim Zeichnen), leiste(false) = aus, leiste('Ziel',false) = anderer Text und ohne „⋯“.
    Antippen wird an das Spiel weitergereicht (main.onclick), als stünden die Knöpfe noch mitten im Spiel */
 function leiste(text='Regeln',mehr=true){
-  const l=$('leiste'), [regeln,opts]=l.children;
+  const l=$('leiste'), regeln=l.querySelector('[data-act=rules]'), opts=l.querySelector('[data-act=opts]');   // davor steht noch der Knopf für Reaktionen (online.js)
   l.hidden=!text;document.body.classList.toggle('spielt',!!text);
   if(text){if(regeln.textContent!==text)regeln.textContent=text;opts.hidden=!mehr}
 }

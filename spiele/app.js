@@ -36,11 +36,11 @@ const bildKarte=c=>german(c)&&store.schafkopf?.cards!=='einfach';
 // Gezeichnetes französisches Blatt für diese Spiele
 const BLATT_SPIELE=['durak','poker','blackjack','romme'];
 // Kartendesigns zum Auswählen: Ordnername in karten/ → Anzeigename. Das gewählte steht in store.blatt und gilt für alle Spiele in BLATT_SPIELE
-const BLAETTER={fr:'Klassisch',tradition:'Traditionell',sage:'Dunkle Sage',dracula:'Dracula'};
-const blatt=()=>Object.hasOwn(BLAETTER,store.blatt)?store.blatt:'fr';
+const BLAETTER={fr:'Klassisch',tradition:'Traditionell',sage:'Dunkle Sage',dracula:'Dracula',kranich:'Goldener Kranich'};   // „Goldener Kranich“ gibt es im Shop, siehe folie.js
+const blatt=()=>Object.hasOwn(BLAETTER,store.blatt)&&blattFrei(store.blatt)?store.blatt:'fr';
 // Bild einer Karte. Bube bis Ass sind außer bei „Klassisch“ fertige Bilder (PNG): Als SVG ruckelten die vielen Linien beim Austeilen
 // Der Joker heißt überall nur „J“ (Rommé)
-const kartenBild=(c,d=blatt())=>`karten/${d}/${c}.${d!=='fr'&&(c==='J'||c.slice(1)>10)?'png':'svg'}`;
+const kartenBild=(c,d=blatt())=>`karten/${d}/${c}.${d==='kranich'||d!=='fr'&&(c==='J'||c.slice(1)>10)?'png':'svg'}`;
 // Bilder vorab laden und festhalten, damit eine Karte sofort da ist, wenn sie erscheint. Klappt eins nicht, wird es beim nächsten Mal neu versucht
 const bildVorrat=new Map();
 const bilderLaden=l=>l.forEach(n=>{if(bildVorrat.has(n))return;const b=new Image();bildVorrat.set(n,b);b.onerror=()=>bildVorrat.delete(n);b.src=n});
@@ -52,7 +52,7 @@ const blattKarte=c=>!german(c)&&BLATT_SPIELE.includes(document.body.dataset.spie
 function card(c,o={}){
   const r=c.slice(1), tr=typeof o.trump==='function'?o.trump(c):o.trump===c[0], tag=o.btn?'button':'span', bild=bildKarte(c), fr=blattKarte(c), id=o.id||c;
   return `<${tag}${o.btn?` type="button" data-card="${id}"`:' role="img"'} data-id="${id}" class="pc ${bild?'bild':fr?'fr':''} ${suitCls(c[0])} ${o.cls||''}" aria-label="${cardName(c)}${tr?' (Trumpf)':''}">
-    ${bild?`<img src="karten/${c}.svg" alt="" draggable="false" decoding="sync">`:fr?`<img src="${kartenBild(c)}" alt="" draggable="false" decoding="sync">${c==='J'?'':`<span class="r r${r}">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg>`}`:`<span class="r">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg><svg aria-hidden="true"><use href="#s-${c[0]}"/></svg>`}${tr?'<i class="tr" aria-hidden="true">★</i>':''}</${tag}>`;
+    ${bild?`<img src="karten/${c}.svg" alt="" draggable="false" decoding="sync">`:fr?`${folieHtml(c)}<img src="${kartenBild(c)}" alt="" draggable="false" decoding="sync">${c==='J'?'':`<span class="r r${r}">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg>`}`:`<span class="r">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg><svg aria-hidden="true"><use href="#s-${c[0]}"/></svg>`}${tr?'<i class="tr" aria-hidden="true">★</i>':''}</${tag}>`;
 }
 const back=(cls='')=>`<span class="pc back ${cls}" aria-hidden="true"></span>`;
 
@@ -129,7 +129,7 @@ async function route(){
   }
   raus();
   const g=games[id]||(id==='profil'?{name:'Profil',show:Profil.zeige}:null);   // #profil ist kein Spiel, benutzt aber dieselbe Kopfzeile
-  document.body.dataset.spiel=g?id:'';if(BLATT_SPIELE.includes(id))blattSetzen();else delete document.body.dataset.blatt;if(BAYERISCH.includes(id))bayerischLaden();   // Kartendesign, siehe casino.js
+  document.body.dataset.spiel=g?id:'';if(id==='liarsdice')wuerfelSetzen();if(BLATT_SPIELE.includes(id))blattSetzen();else delete document.body.dataset.blatt;if(BAYERISCH.includes(id))bayerischLaden();   // Kartendesign, siehe casino.js
   document.body.dataset.view=g?(rest[0]||'uebersicht'):'start';
   const up=$('upLink');
   up.hidden=!g;leiste(false);                                             // das Spiel schaltet sie beim Zeichnen selbst ein

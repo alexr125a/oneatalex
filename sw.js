@@ -22,9 +22,10 @@ const FILES = [
   'brotbrett/fotos/vsc-fenster.webp', 'brotbrett/fotos/vsc-ini.webp', 'brotbrett/fotos/vsc-ok.webp', 'brotbrett/fotos/vsc-fehler.webp', 'brotbrett/app.js',
   // Alex’ Spielesammlung
   'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/liste.js', 'spiele/app.js', 'spiele/effekte.js','spiele/ordnen.js', 'spiele/lernen.js', 'spiele/zuzweit.js', 'spiele/online.js', 'spiele/online-runde.js', 'spiele/sichern.js', 'spiele/einstellungen.js', 'spiele/denker.js',
-  'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/themen.css', 'spiele/zauber.js', 'spiele/avatare.js', 'spiele/profil-bilder.js', 'spiele/profil.js', 'spiele/freunde.js', 'spiele/profil.css', 'spiele/durak.css', 'spiele/schach.css', 'spiele/holz-schach.png', 'spiele/glassteine.png', 'spiele/schafkopf.css', 'spiele/watten.css', 'spiele/dame.css', 'spiele/mancala.css', 'spiele/schach-regeln.js', 'spiele/schach-ueben.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/dame-regeln.js', 'spiele/dame.js', 'spiele/mancala-regeln.js', 'spiele/mancala.js', 'spiele/watten-regeln.js', 'spiele/watten.js', 'spiele/logo.svg', 'spiele/korn.png',
+  'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/themen.css', 'spiele/zauber.js', 'spiele/avatare.js', 'spiele/folie.js', 'spiele/folie.css', 'spiele/erfolge.js', 'spiele/erfolge.css', 'spiele/profil-bilder.js', 'spiele/profil.js', 'spiele/freunde.js', 'spiele/profil.css', 'spiele/durak.css', 'spiele/schach.css', 'spiele/holz-schach.png', 'spiele/glassteine.png', 'spiele/schafkopf.css', 'spiele/watten.css', 'spiele/dame.css', 'spiele/mancala.css', 'spiele/schach-regeln.js', 'spiele/schach-ueben.js', 'spiele/schach-bullet.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/dame-regeln.js', 'spiele/dame.js', 'spiele/mancala-regeln.js', 'spiele/mancala.js', 'spiele/watten-regeln.js', 'spiele/watten.js', 'spiele/logo.svg', 'spiele/korn.png',
   'spiele/casino.css', 'spiele/casino.js', 'spiele/poker.css', 'spiele/poker-regeln.js', 'spiele/poker.js', 'spiele/blackjack.css', 'spiele/blackjack-regeln.js', 'spiele/blackjack-freunde.js', 'spiele/blackjack.js',
   // Vier gezeichnete Kartendesigns für Durak, Poker, Blackjack und Rommé (Klassisch = fr, Traditionell = tradition, Dunkle Sage = sage, Dracula = dracula): je S2 bis C14 und die Rückseite; außer bei „fr“ sind Bube bis Ass (11 bis 14) PNG
+  // „Goldener Kranich“ (kranich) fehlt hier mit Absicht: Das kauft nicht jeder. Er wird abgelegt, sobald man ihn benutzt
   ...['fr', 'tradition', 'sage', 'dracula'].flatMap(d => [`spiele/karten/${d}/back.png`, ...[...'SHDC'].flatMap(s => Array.from({ length: 13 }, (_, i) => `spiele/karten/${d}/${s}${i + 2}.${d !== 'fr' && i > 8 ? 'png' : 'svg'}`))]),
   // Drei Reihen: Programm und die gezeichneten Karten (Volk: Karten)
   'spiele/dreireihen.css', 'spiele/dreireihen-karten.js', 'spiele/dreireihen-regeln.js', 'spiele/dreireihen.js',
@@ -47,12 +48,27 @@ const FILES = [
   ...[...'eghs'].flatMap(s => [...'AZKOU987'].map(r => `spiele/karten/${s}${r}.svg`)),
 ];
 
-// Beim ersten Öffnen: alle Dateien einmal ablegen
+// Bilder der Spiele (Karten, Würfel, Holz …)
+const SPIELBILD = /(^|\/)spiele\/.+\.(png|svg)$/;
+
+// Beim ersten Öffnen: alle Dateien einmal ablegen. Nach einem Update: Bilder, die schon da sind, nicht noch einmal laden
+// (das waren jedes Mal über 5 MB, während man vielleicht gerade spielt). Geänderte Bilder kommen unten im Hintergrund nach
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE), da = new Set((await c.keys()).map(r => new URL(r.url).pathname));
+    await c.addAll(FILES.filter(f => !SPIELBILD.test(f) || !da.has(new URL(f, self.registration.scope).pathname)).map(f => new Request(f, { cache: 'no-cache' })));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
+// Ein Spielbild bekommt den Vermerk „bleibt gültig“. GitHub sagt nur „10 Minuten“: Danach oder nach einem Neuladen fragte Safari
+// jede Karte beim ersten Erscheinen noch einmal an, und sie blieb kurz leer
+const bleibt = res => {
+  const h = new Headers(res.headers);
+  h.set('Cache-Control', 'max-age=31536000, immutable'); h.set('Date', new Date().toUTCString()); h.delete('Expires'); h.delete('Age');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+};
 const frisch = new Set();   // Bilder, die seit dem Start dieses Helfers schon aufgefrischt wurden
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -72,15 +88,15 @@ self.addEventListener('fetch', e => {
 
   // Bilder der Spiele (Karten, Würfel, Holz …): sofort aus der Ablage, sonst erscheint eine Karte erst, wenn das Internet geantwortet hat.
   // Im Hintergrund wird jedes Bild ab und zu neu geholt: Ein geändertes Bild sieht man deshalb beim übernächsten Öffnen.
-  if (/\/spiele\/.+\.(png|svg)$/.test(url.pathname)) {
-    const neu = () => fetch(req).then(res => {
+  if (SPIELBILD.test(url.pathname)) {
+    const neu = () => fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     });
     e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => {
-      if (!hit) return neu();
+      if (!hit) return neu().then(res => res.ok ? bleibt(res) : res);
       if (!frisch.has(url.pathname)) { frisch.add(url.pathname); e.waitUntil(neu().catch(() => {})); }
-      return hit;
+      return bleibt(hit);
     }));
     return;
   }

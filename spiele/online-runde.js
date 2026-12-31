@@ -85,6 +85,8 @@ const onlineRunde=(()=>{
       const zeichenVon=i=>r.n[i]===null?figur(i).zeichen:'@'+[...r.n[i]][0].toUpperCase()+Profil.lies(r.roh[i]).zeichen;   // für robo(): Mensch = '@', Buchstabe, Bild
       const abs=p=>(p+F.ich)%r.platz, rel=p=>(p-F.ich+r.platz)%r.platz;
 
+      const reagiert=Online.reaktionen({F,nr:()=>['spiel','ende'].includes(ansicht)?nr:0,raum:()=>anzeige?.raum,name:i=>i===F.ich?'':r.n[i]??'',da:()=>!!r&&menschen(r).length>1});   // Reaktionen, siehe online.js
+
       /* ---------- Raum öffnen oder beitreten ---------- */
       function start(fehler='',code=link){
         ansicht='start';leiste(false);
@@ -164,7 +166,7 @@ const onlineRunde=(()=>{
       function neu(){
         if(!alive||!F.code)return;
         if(F.raum===null)return raus('Der Raum wurde geschlossen.');
-        const x=jetzt();
+        const x=jetzt();setTimeout(reagiert.neu);
         if(!x)return raus('Mit diesem Raum stimmt etwas nicht. Schließt die App alle ganz, öffnet sie neu und macht einen neuen Raum auf.');
         if(x.roh[F.ich]!==F.als)return raus(x.nr?'Für dich spielt gerade der Computer. Tipp auf „Beitreten“, wenn du weiterspielen willst.':'Du bist nicht mehr in diesem Raum.',F.code);
         r=x;
@@ -324,6 +326,7 @@ const onlineRunde=(()=>{
         ansicht='ende';spielWeg();pille('');closeDlg();
         const stand=r.n.slice(0,r.platz).map((_,i)=>`${i===F.ich?'Du':k.name(rel(i))} <b>${F.st[i]||0}</b>`).join(' · ');
         endScreen(o.id,{win:win&&frisch,pics,title,text,extra:`<p class="st-erg">${o.zaehlt||'Siege'}: ${stand}</p><p class="hint" id="oHint" aria-live="polite"></p>`});
+        main.firstElementChild.insertAdjacentHTML('afterend',reagiert.reihe());
         main.insertAdjacentHTML('beforeend','<div id="oWeg"></div><button type="button" class="btn ghost wide" data-act="zu">Raum verlassen</button>');
         main.onclick=klick;endeKnoepfe();naechste();
       }
@@ -385,7 +388,7 @@ const onlineRunde=(()=>{
       if(!ONLINE_DB)main.innerHTML='<div class="hero-d"><h2>Online spielen</h2><p>Das ist noch nicht eingerichtet.</p></div>';
       else if(F.code&&(!link||link===F.code)){verbinden();neu();if(F.code)Online.fr()?.raumOffen(o.id,F.code)}
       else{start(F.code?`Dein Raum ${F.code} ist noch offen. Trittst du hier bei, verlässt du ihn auf diesem Gerät.`:'');if(!F.code&&link&&Online.fr()?.sofort(link))beitreten(link)}
-      return ()=>{alive=false;clearTimeout(timer);clearTimeout(pause);spielWeg();pille('');main.onclick=main.onchange=null;anzeige?.raum?.zu();anzeige=null;wach.zu()};
+      return ()=>{alive=false;reagiert.zu();clearTimeout(timer);clearTimeout(pause);spielWeg();pille('');main.onclick=main.onchange=null;anzeige?.raum?.zu();anzeige=null;wach.zu()};
     }
     return {zeile,seite};
   };

@@ -4,6 +4,8 @@
 /* Blackjack passend zum Kartendesign (data-blatt): nur Filz, Linie und Rand ändern sich. Durak und Poker machen das in ihrer eigenen Datei */
 body[data-spiel=blackjack][data-blatt=sage]{--ca-filz:#4a343d;--ca-filz2:#22171c;--ca-rand:#33383d;--ca-linie:#cdd7de59;--ca-mute:#c8bfc4}
 body[data-spiel=blackjack][data-blatt=dracula]{--ca-filz:#5e0f1e;--ca-filz2:#1f050b;--ca-rand:#1c0c10;--ca-linie:#d9c39a59}
+body[data-spiel=blackjack][data-blatt=kranich]{--ca-filz:#22315f;--ca-filz2:#0a1026;--ca-rand:#5c1a12;--ca-linie:#e6c06a80;--ca-mute:#bcc6df}
+:root[data-theme=light] body[data-spiel=blackjack][data-blatt=kranich]{--ca-filz:#33488a;--ca-filz2:#182450;--ca-rand:#8f3022}
 :root[data-theme=light] body[data-spiel=blackjack][data-blatt=sage]{--ca-filz:#75535f;--ca-filz2:#4a333c;--ca-rand:#a9b0b5}
 :root[data-theme=light] body[data-spiel=blackjack][data-blatt=dracula]{--ca-filz:#871a2e;--ca-filz2:#4a0d19;--ca-rand:#6d3b42}
 /* Der Tisch: Filz mit goldener Linie. .oval = Poker-Tisch */
@@ -22,6 +24,7 @@ body[data-spiel=blackjack][data-blatt=dracula]{--ca-filz:#5e0f1e;--ca-filz2:#1f0
    --papier Untergrund, --ecke ob Wert/Zeichen als Schrift darüberliegen (außer bei „Klassisch“ stecken sie schon im Bild), --unten Rand der Karten im Stapel */
 [data-blatt=fr]{--papier:linear-gradient(160deg,#fffdf6,#f3ecdd);--ecke:visible;--unten:#5c1a22;--backside:url(karten/fr/back.png) center/100% 100%}
 [data-blatt=tradition]{--papier:linear-gradient(160deg,#fff,#f5f3ec);--ecke:hidden;--unten:#13265c;--backside:url(karten/tradition/back.png) center/100% 100%}
+[data-blatt=kranich]{--papier:#e0b24e;--ecke:hidden;--unten:#10162e;--backside:url(karten/kranich/back.png) center/100% 100%,linear-gradient(115deg,#9a6a1c,#eec96a 22%,#fff3c8 32%,#dda843 46%,#cdebd6 56%,#f4c8dc 64%,#f0cf73 78%,#b98228)}
 [data-blatt=dracula]{--papier:linear-gradient(160deg,#251219,#12080c);--ecke:hidden;--unten:#5a1019;--backside:url(karten/dracula/back.png) center/100% 100%}
 [data-blatt=sage]{--papier:linear-gradient(160deg,#eceeed,#cdd1d1);--ecke:hidden;--unten:#3a4045;--backside:url(karten/sage/back.png) center/100% 100%}
 .pc.fr{background:var(--papier);color:#1d2126}.pc.fr.red{color:#a8242c}
@@ -36,4 +39,5 @@ body[data-spiel=blackjack][data-blatt=dracula]{--ca-filz:#5e0f1e;--ca-filz2:#1f0
 .bl{display:grid;justify-items:center;gap:10px;padding:12px 2px 11px;border:1.5px solid var(--line);border-radius:18px;background:var(--glas);font-size:14px;cursor:pointer}
 .bl[aria-pressed=true]{border-color:var(--accent)}.bl[aria-pressed=true] b{color:var(--accent-ink)}
 .bl-karten{display:flex}.bl-karten .pc{--w:clamp(36px,11vw,46px)}.bl-karten .pc+.pc{margin-left:-17px}
+.bl-edel{grid-column:1/-1;padding-top:16px}
 .bl-zeile{width:100%;text-align:left;font:inherit;cursor:pointer}

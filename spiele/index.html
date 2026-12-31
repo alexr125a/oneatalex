@@ -19,6 +19,8 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="themen.css">
 <link rel="stylesheet" href="profil.css">
+<link rel="stylesheet" href="folie.css">
+<link rel="stylesheet" href="erfolge.css">
 <link rel="stylesheet" href="../desktop.css">
 <link rel="stylesheet" href="../handy.css">
 </head>
@@ -46,7 +48,7 @@
     <a class="up-link" id="upLink" href="#start" hidden></a>
     <button type="button" class="gear" id="zahnrad" aria-label="Einstellungen" data-neues><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
     <!-- Nur während eines Spiels: leiste() in lernen.js -->
-    <div class="leiste-r" id="leiste" hidden><button type="button" data-act="rules">Regeln</button><button type="button" data-act="opts" aria-label="Spiel-Einstellungen">⋯</button></div>
+    <div class="leiste-r" id="leiste" hidden><button type="button" id="reagieren" aria-label="Reaktion schicken" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.300 14.300a4.600 4.600 0 0 0 7.400 0M9 9.300v.2M15 9.300v.2"/></svg></button><button type="button" data-act="rules">Regeln</button><button type="button" data-act="opts" aria-label="Spiel-Einstellungen">⋯</button></div>
   </div>
   <h1 id="title"><img class="logo" src="logo.svg" alt="" width="44" height="44">Alex’ Spielesammlung</h1>
 </header>
@@ -65,6 +67,7 @@
 <script src="avatare.js"></script>
 <script src="effekte.js"></script>
 <script src="ordnen.js"></script>
+<script src="folie.js"></script>
 <script src="zauber.js"></script>
 <script src="lernen.js"></script>
 <script src="../sicherung.js"></script>
@@ -72,6 +75,7 @@
 <script src="../neues.js"></script>
 <script src="einstellungen.js"></script>
 <!-- Münzen, Bilder und Rahmen, Freunde -->
+<script src="erfolge.js"></script>
 <script src="profil-bilder.js"></script>
 <script src="profil.js"></script>
 <!-- Die Spiele selbst stehen in liste.js und werden erst beim Antippen geladen (ladeSpiel in app.js) -->

@@ -7,7 +7,7 @@ const SPIELE_LISTE=[
   lektionen:11,dateien:['casino.css','durak.css','casino.js','online.js','online-runde.js','durak-regeln.js','durak.js']},
  {id:'schach',name:'Schach',text:'Der Klassiker: Fang den gegnerischen König.',umfang:'14 kurze Lektionen, 6 Mini-Spiele und tägliche Kurzübung',
   icon:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M14 39c0-8 4-11 7-15l-7 3q-5 0-4-5l7-9 1-8 6 4c10 1 15 11 12 30ZM10 41h28v4H10Z"/></svg>',
-  lektionen:20,dateien:['schach.css','zuzweit.js','online.js','schach-regeln.js','schach-ueben.js','schach.js']},
+  lektionen:20,dateien:['schach.css','zuzweit.js','online.js','schach-regeln.js','schach-ueben.js','schach-bullet.js','schach.js']},
  {id:'schafkopf',name:'Schafkopf',text:'Bayerns Kultspiel: zu viert, mit heimlichem Partner.',
   icon:'<svg viewBox="0 0 24 24" fill="currentColor"><use href="#s-e"/></svg>',
   lektionen:10,dateien:['schafkopf.css','online.js','online-runde.js','schafkopf-regeln.js','schafkopf.js']},

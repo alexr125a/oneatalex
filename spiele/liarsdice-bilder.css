@@ -4,6 +4,7 @@
 .ld-w{display:inline-block;flex:none;width:var(--dw,40px);height:var(--dw,40px);padding:0;border:0;border-radius:22%;vertical-align:middle;background:url(karten/liarsdice/wuerfel.png) 0 0/700% 100% no-repeat;box-shadow:0 calc(var(--dw,40px) * .05) 0 #0006}
 .ld-z1{background-position-x:16.667%}.ld-z2{background-position-x:33.333%}.ld-z3{background-position-x:50%}.ld-z4{background-position-x:66.667%}.ld-z5{background-position-x:83.333%}.ld-z6{background-position-x:100%}
 button.ld-w{cursor:pointer}
+body[data-wuerfel=pirat] .ld-w{background-image:url(karten/liarsdice/wuerfel-pirat.png)}   /* Würfeldesign aus dem Shop, siehe folie.js */
 /* ---------- Becher: umgestülpt, Öffnung unten. Größe über --bw, der Schatten am Boden bewegt sich mit ---------- */
 .ld-becher{position:relative;display:inline-block;flex:none;width:var(--bw,64px);aspect-ratio:200/220;vertical-align:bottom}
 .ld-becher::before{content:"";position:absolute;left:-6%;right:-10%;bottom:-3%;height:30%;border-radius:50%;background:radial-gradient(closest-side,#000c 55%,#0000)}

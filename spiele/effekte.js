@@ -151,6 +151,7 @@ function losfliegen(){
     const kf=[{offset:0,transform:`translate(${dx}px,${dy}px) rotate(${(from.dreh||0)-tilt}deg) scale(${s})`,...(fliegt?{zIndex:5}:{})}];
     if(fliegt)kf.push({transform:`translate(${dx*.4}px,${dy*.4-lift}px) rotate(${tilt}deg) scale(${flip?.04:1.15},1.15)`,offset:.5,zIndex:5});
     el._flug=el.animate(kf,{duration:ms||(fliegt?460:400),delay,easing:flip?'ease-in-out':lift?SOFT:GLEITEN,fill:'backwards'});
+    if(fliegt&&!el.closest('.hand'))schimmern([el],delay+(ms||460)*.7);                    // Goldfolie: Licht läuft beim Legen darüber (folie.js)
     if(flip){
       const b=document.createElement('span');b.className='cover';el.append(b);
       b.animate([{opacity:1},{opacity:1,offset:.5},{opacity:0,offset:.501},{opacity:0}],{duration:ms||460,delay,easing:'ease-in-out',fill:'both'}).onfinish=()=>b.remove();

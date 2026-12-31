@@ -1,5 +1,5 @@
 /* Dein Profil: Münzen, Shop für Bilder und Rahmen, Statistik gegen Freunde. Die Zeichnungen liegen in profil-bilder.js, das Aussehen in profil.css.
-   Adressen: #profil · #profil/shop · #profil/freunde
+   Adressen: #profil · #profil/shop · #profil/freunde · #profil/erfolge und #profil/statistik (erfolge.js)
 
    So benutzen es die anderen Dateien:
      Profil.partie({spiel,level,erg,gegner})  nach jeder gewerteten Partie genau EINMAL. erg 1/0/-1, gegner nur online: [{name,erg}] → {muenzen,bonus}
@@ -9,12 +9,13 @@
      Profil.name() · setName(t)               dein Name, gilt online in allen Spielen
      Profil.karte() · zeige(rest) · pruefen(x)  Kachel für die Startseite · Seiten · geladene Sicherung säubern
 
-   Gespeichert unter store.profil: {muenzen, besitz:[ids], avatar, rahmen, freunde:{'@name':{name,spiele:{spielId:{n,w,l,u}}}}, tag:{datum,spiele:[ids]}, name, ich, leute}
-   name, ich und leute gehören zur Freundesliste, siehe Kopf von freunde.js. freunde ist die Statistik, erkannt am Namen.
+   Gespeichert unter store.profil: {muenzen, besitz:[ids], avatar, rahmen, freunde:{'@name':{name,spiele:{spielId:{n,w,l,u}}}}, tag:{datum,spiele:[ids]}, name, ich, leute, werte}
+   name, ich und leute gehören zur Freundesliste, siehe Kopf von freunde.js. freunde ist die Statistik, erkannt am Namen. werte: siehe Kopf von erfolge.js.
    n = gespielt, w = gewonnen, l = verloren, u = unentschieden. Gratis-Bilder stehen nicht in besitz, die gehören jedem.
    Es gibt nur Spiel-Münzen. Man kann nichts mit echtem Geld kaufen */
 const Profil=(()=>{
-  const {avatare:AV,rahmen:RA}=PROFIL_BILDER, ALLE=[...AV,...RA];
+  const {avatare:AV,rahmen:RA}=PROFIL_BILDER, BL=Object.entries(BLATT_PREIS).map(([d,preis])=>({id:'blatt-'+d,blatt:d,name:BLAETTER[d],preis})),
+    WU=Object.entries(WUERFEL).filter(([,w])=>w.preis).map(([d,w])=>({id:'wuerfel-'+d,wuerfel:d,name:w.name,preis:w.preis})), ALLE=[...AV,...RA,...BL,...WU];   // BL = Kartendesigns, WU = Würfel, siehe folie.js
   const LOHN={uebung:5,anfang:5,leicht:10,mittel:20,elo:25,schwer:40,online:30};   // Münzen für einen Sieg
   const MAX=999999, CODE0=0xE000;                                                  // ab U+E000 beginnen Unicode-Zeichen ohne feste Bedeutung
   const objekt=v=>!!v&&typeof v==='object'&&!Array.isArray(v), ganz=(v,max=MAX)=>Number.isFinite(v)&&v>0?Math.min(max,Math.floor(v)):0;
@@ -36,7 +37,7 @@ const Profil=(()=>{
   // Nimmt irgendetwas und macht daraus einen gültigen Stand. Was wir nicht kennen, fliegt raus
   function pruefen(x){
     if(!objekt(x))x={};
-    const p={muenzen:ganz(x.muenzen),besitz:Array.isArray(x.besitz)?ALLE.filter(b=>b.preis&&x.besitz.includes(b.id)).map(b=>b.id):[],avatar:'',rahmen:'',freunde:{},tag:{datum:'',spiele:[]},name:typeof x.name==='string'?sauberName(x.name):'',ich:null,leute:[]};
+    const p={muenzen:ganz(x.muenzen),besitz:Array.isArray(x.besitz)?ALLE.filter(b=>b.preis&&x.besitz.includes(b.id)).map(b=>b.id):[],avatar:'',rahmen:'',freunde:{},tag:{datum:'',spiele:[]},name:typeof x.name==='string'?sauberName(x.name):'',ich:null,leute:[],werte:Erfolge.saubern(x.werte)};
     for(const [feld,l] of [['avatar',AV],['rahmen',RA]]){const b=finde(l,x[feld]);if(b&&frei(p,b))p[feld]=b.id}
     if(objekt(x.freunde))for(const f of Object.values(x.freunde).slice(0,300)){
       const name=objekt(f)&&typeof f.name==='string'?sauberName(f.name):'';if(!name||!objekt(f.spiele))continue;
@@ -85,7 +86,7 @@ const Profil=(()=>{
       const k=schluessel(name), f=Object.hasOwn(p.freunde,k)?p.freunde[k]:p.freunde[k]={name,spiele:{}}, z=f.spiele[spiel]||={n:0,w:0,l:0,u:0};
       f.name=name;z.n++;z[g.erg>0?'w':g.erg<0?'l':'u']++;                          // Schreibweise vom letzten Mal merken
     }
-    save();
+    Erfolge.partie({spiel,level,erg});save();
     return {muenzen:n+bonus,bonus};                                                // muenzen = alles zusammen, bonus = der Teil davon für den ersten Sieg
   }
   const lohnHtml=e=>e&&e.muenzen>0?`<p class="pf-lohn">${muenze}<b>+${mz(e.muenzen)}</b>${e.bonus>0?'<small>Erster Sieg heute, doppelt</small>':''}</p>`:'';
@@ -118,16 +119,21 @@ const Profil=(()=>{
 
   /* ---------- Seiten ---------- */
   const kopf=(titel,text)=>`<div class="pf-kopf"><div><h2>${titel}</h2><p>${text}</p></div><span class="pf-geld pf-pille">${muenze}<b>${P().muenzen.toLocaleString('de-DE')}</b></span></div>`;
-  const kachel=(art,x,unten,an)=>`<button type="button" class="pf-kachel${an?' pf-an':''}" data-art="${art}" data-id="${x?x.id:''}"${an===undefined?'':` aria-pressed="${an}"`}>${meins({[art]:x?x.id:''})}<b>${x?x.name:'Ohne'}</b>${unten}</button>`;
-  const liste=art=>art==='avatar'?AV:RA;
-  const tragen=(art,id)=>{const p=P(), x=finde(liste(art),id);if(id&&!(x&&frei(p,x)))return;p[art]=id;save();ichNeu()};
+  const kachel=(art,x,unten,an)=>`<button type="button" class="pf-kachel${an?' pf-an':''}" data-art="${art}" data-id="${x?x.id:''}"${an===undefined?'':` aria-pressed="${an}"`}>${art==='blatt'?`<i class="pf-edel">Legendär</i>${blattProbe(x.blatt)}`:art==='wuerfel'?wuerfelProbe(x.wuerfel):meins({[art]:x?x.id:''})}<b>${x?x.name:'Ohne'}</b>${unten}</button>`;
+  const liste=art=>art==='avatar'?AV:({blatt:BL,wuerfel:WU})[art]||RA;
+  const traegt=(art,x)=>art==='blatt'?blatt()===x.blatt:art==='wuerfel'?wuerfelDesign()===x.wuerfel:P()[art]===x.id;
+  // Kartendesign: mitten im Spiel sofort umschalten (casino.js), sonst nur merken
+  const nimmBlatt=d=>{if(typeof blattWechsel==='function'&&BLATT_SPIELE.includes(document.body.dataset.spiel))blattWechsel(d);else{store.blatt=d;save()}};
+  const tragen=(art,id)=>{if(art==='blatt')return nimmBlatt(finde(BL,id)?.blatt||'fr');if(art==='wuerfel')return wuerfelNimm(finde(WU,id)?.wuerfel||'bein');const p=P(), x=finde(liste(art),id);if(id&&!(x&&frei(p,x)))return;p[art]=id;save();ichNeu()};
 
   function seiteProfil(){
     const p=P(), f=p.leute.filter(x=>x.da).length, n=Object.values(p.freunde).reduce((s,x)=>s+summe(x).n,0);
     const wahl=art=>`<div class="pf-gitter pf-klein">${kachel(art,null,'',!p[art])}${liste(art).filter(x=>frei(p,x)).map(x=>kachel(art,x,'',p[art]===x.id)).join('')}</div>`;
     return `<div class="pf-seite pf-profil"><div class="pf-ich">${meins({cls:'pf-gross'})}<h2>Dein Profil</h2><p class="pf-geld">${muenze}<b>${mz(p.muenzen)}</b></p></div>
-      <div class="pf-wege"><a class="card play-card" href="#profil/shop"><span class="g-txt"><b>Shop</b><span>Bilder und Rahmen für deine Münzen</span></span><span class="go" aria-hidden="true">→</span></a>
-        <a class="card play-card" href="#profil/freunde"><span class="g-txt"><b>Freunde</b><span>${f||n?[f&&(f===1?'1 Freund':`${f} Freunde`),n&&partien(n)].filter(Boolean).join(', '):'Hinzufügen, einladen und Siege zählen'}</span></span><span class="go" aria-hidden="true">→</span></a></div>
+      <div class="pf-wege"><a class="card play-card" href="#profil/shop"><span class="g-txt"><b>Shop</b><span>Bilder, Rahmen, Karten und Würfel</span></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="card play-card" href="#profil/freunde"><span class="g-txt"><b>Freunde</b><span>${f||n?[f&&(f===1?'1 Freund':`${f} Freunde`),n&&partien(n)].filter(Boolean).join(', '):'Hinzufügen, einladen und Siege zählen'}</span></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="card play-card" href="#profil/erfolge"><span class="g-txt"><b>Erfolge</b><span>${Erfolge.stand()} von ${Erfolge.anzahl} Medaillen</span></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="card play-card" href="#profil/statistik"><span class="g-txt"><b>Statistik</b><span>Partien, Siege und deine Spiele</span></span><span class="go" aria-hidden="true">→</span></a></div>
       <div class="card pf-wahl"><h3>Dein Bild</h3>${wahl('avatar')}<h3>Dein Rahmen</h3>${wahl('rahmen')}<p class="hint">Online sehen dich deine Freunde mit diesem Bild und Rahmen.</p></div>
       <div class="card pf-info"><h3>So bekommst du Münzen</h3><p>Für jeden Sieg:</p><ul>${[['Übungsspiel',LOHN.uebung],['Leicht',LOHN.leicht],['Mittel',LOHN.mittel],['Schwer',LOHN.schwer],['Online mit Freunden',LOHN.online]].map(([t,m])=>`<li><span>${t}</span><span class="pf-geld">${muenze}<b>${m}</b></span></li>`).join('')}</ul>
         <p class="hint">Dein erster Sieg am Tag zählt in jedem Spiel doppelt. Bei Unentschieden gibt es die Hälfte.</p></div></div>`;
@@ -136,10 +142,10 @@ const Profil=(()=>{
   let reiter='avatar';                                                             // welcher Teil im Shop offen ist
   function seiteShop(){
     const p=P();
-    const unten=x=>p[reiter]===x.id?'<small class="pf-da">Trägst du</small>':frei(p,x)?'<small class="pf-da">Gehört dir</small>':`<small class="pf-geld${x.preis>p.muenzen?' pf-zu':''}">${muenze}${x.preis}</small>`;
+    const unten=x=>traegt(reiter,x)?`<small class="pf-da">${reiter==='blatt'||reiter==='wuerfel'?'Ausgewählt':'Trägst du'}</small>`:frei(p,x)?'<small class="pf-da">Gehört dir</small>':`<small class="pf-geld${x.preis>p.muenzen?' pf-zu':''}">${muenze}${x.preis.toLocaleString('de-DE')}</small>`;
     return `<div class="pf-seite pf-shop">${kopf('Shop','Tipp etwas an, um es zu sehen.')}
-      <div class="pf-reiter"><button type="button" data-reiter="avatar" aria-pressed="${reiter==='avatar'}">Bilder</button><button type="button" data-reiter="rahmen" aria-pressed="${reiter==='rahmen'}">Rahmen</button></div>
-      <div class="pf-gitter">${liste(reiter).map(x=>kachel(reiter,x,unten(x))).join('')}</div>
+      <div class="pf-reiter"><button type="button" data-reiter="avatar" aria-pressed="${reiter==='avatar'}">Bilder</button><button type="button" data-reiter="rahmen" aria-pressed="${reiter==='rahmen'}">Rahmen</button><button type="button" data-reiter="blatt" aria-pressed="${reiter==='blatt'}">Karten</button><button type="button" data-reiter="wuerfel" aria-pressed="${reiter==='wuerfel'}">Würfel</button></div>
+      <div class="pf-gitter${reiter==='blatt'?' pf-blaetter':reiter==='wuerfel'?' pf-blaetter pf-wuerfel':''}">${liste(reiter).map(x=>kachel(reiter,x,unten(x))).join('')}</div>${reiter==='blatt'?'<p class="hint pf-mitte">Gilt für Durak, Poker, Blackjack und Rommé. Die anderen Kartendesigns gehören dir schon, du findest sie im Spiel unter „⋯“.</p>':reiter==='wuerfel'?'<p class="hint pf-mitte">Gilt für Liar’s Dice. Wechseln kannst du dort jederzeit unter „⋯“.</p>':''}
       <p class="hint pf-mitte">Das sind reine Spiel-Münzen. Du bekommst sie fürs Gewinnen, echtes Geld gibt es hier nicht.</p></div>`;
   }
 
@@ -159,24 +165,28 @@ const Profil=(()=>{
 
   /* ---------- Fenster im Shop: ansehen, kaufen, tragen ---------- */
   function fenster(art,x,neu=false){
-    const p=P(), da=frei(p,x), an=p[art]===x.id, fehlt=x.preis-p.muenzen, was=art==='avatar'?'Bild':'Rahmen';
+    const p=P(), da=frei(p,x), an=traegt(art,x), fehlt=x.preis-p.muenzen, was={avatar:'Bild',rahmen:'Rahmen',blatt:'Kartendesign',wuerfel:'Würfeldesign'}[art], karten=art==='blatt', wurf=art==='wuerfel', der=art==='rahmen'?'er':'as';
     openDlg(`<div class="sheet-head"><h2>${x.name}</h2><button type="button" class="btn ghost" data-close>${neu?'Fertig':'Zurück'}</button></div>
-      <div class="pf-probe">${meins({[art]:x.id,cls:'pf-gross'})}<div class="pf-probe-k">${meins({[art]:x.id})}<small>So klein ist es am Tisch</small></div></div>
-      ${da?`<p class="pf-mitte">${an?`Diesen Look trägst du gerade.`:neu?`<b>Gekauft!</b> ${was==='Bild'?'Das Bild':'Der Rahmen'} gehört jetzt dir.`:`${was==='Bild'?'Dieses Bild':'Dieser Rahmen'} gehört dir.`}</p><button type="button" class="btn wide" id="pfTragen">${an?'Ablegen':neu?'Gleich tragen':'Tragen'}</button>`
-        :`<p class="pf-mitte pf-rechnung"><span>Preis <span class="pf-geld">${muenze}<b>${x.preis}</b></span></span><span>Du hast <span class="pf-geld">${muenze}<b>${p.muenzen.toLocaleString('de-DE')}</b></span></span></p>
+      <div class="pf-probe${karten?' pf-karten':wurf?' pf-tisch':''}">${wurf?`<div class="pf-gross">${wuerfelProbe(x.wuerfel,[1,2,3])}${wuerfelProbe(x.wuerfel,[4,5,6])}</div>`:karten?`<div class="pf-gross">${blattProbe(x.blatt,['H12','S14','C13'])}${blattProbe(x.blatt,['D13','H14','S11'])}</div>`:`${meins({[art]:x.id,cls:'pf-gross'})}<div class="pf-probe-k">${meins({[art]:x.id})}<small>So klein ist es am Tisch</small></div>`}</div>${karten?'<p class="pf-mitte">52 Karten mit Goldfolie: Der Glanz wandert, wenn du eine Karte bewegst. Dazu gibt es einen eigenen Tisch.</p>':wurf?'<p class="pf-mitte">Schwarzes Schiffsholz mit Eisenecken, die Augen sind Golddublonen. Die Eins ist der Totenkopf.</p>':''}
+      ${da?`<p class="pf-mitte">${an?karten?'Mit diesen Karten spielst du gerade.':wurf?'Mit diesen Würfeln spielst du gerade.':'Diesen Look trägst du gerade.':neu?`<b>Gekauft!</b> D${der} ${was} gehört jetzt dir.`:`Dies${der==='er'?'er':'es'} ${was} gehört dir.`}</p><button type="button" class="btn wide" id="pfTragen">${an?karten?'Wieder die klassischen Karten':wurf?'Wieder die Würfel aus Elfenbein':'Ablegen':karten||wurf?neu?'Gleich damit spielen':'Damit spielen':neu?'Gleich tragen':'Tragen'}</button>`
+        :`<p class="pf-mitte pf-rechnung"><span>Preis <span class="pf-geld">${muenze}<b>${x.preis.toLocaleString('de-DE')}</b></span></span><span>Du hast <span class="pf-geld">${muenze}<b>${p.muenzen.toLocaleString('de-DE')}</b></span></span></p>
           <button type="button" class="btn wide" id="pfKauf"${fehlt>0?' disabled':''}>${fehlt>0?`Dir fehlen noch ${mz(fehlt)}`:`Für ${mz(x.preis)} kaufen`}</button>${fehlt>0?'<p class="hint pf-mitte">Gewinne ein paar Spiele, dann reicht es.</p>':`<p class="hint pf-mitte">Danach hast du noch ${mz(-fehlt)}.</p>`}`}`);
     if($('pfKauf'))$('pfKauf').onclick=()=>{
       const q=P();if(frei(q,x)||q.muenzen<x.preis)return;                          // noch einmal prüfen: Ein Doppeltipp darf nicht zweimal zahlen
-      q.muenzen-=x.preis;q.besitz.push(x.id);save();neuZeichnen?.();fenster(art,x,true);
-      const g=$('dlg').querySelector('.pf-gross');anim(g,[{transform:'scale(.8)'},{transform:'scale(1.1)',offset:.5},{transform:'none'}],600);zFunken($('dlg').querySelector('.pf-probe'),g,22);
+      q.muenzen-=x.preis;q.besitz.push(x.id);save();neuZeichnen?.();fenster(art,x,true);setTimeout(Erfolge.pruefe,900);
+      const g=$('dlg').querySelector('.pf-gross');anim(g,[{transform:'scale(.8)'},{transform:'scale(1.1)',offset:.5},{transform:'none'}],600);zFunken($('dlg').querySelector('.pf-probe'),g,22);schimmern($('dlg').querySelectorAll('.bp-k'),300);
     };
     if($('pfTragen'))$('pfTragen').onclick=()=>{tragen(art,an?'':x.id);neuZeichnen?.();closeDlg()};
   }
 
+  const blattFenster=d=>fenster('blatt',finde(BL,'blatt-'+d));                       // aus der Auswahl im Spiel (casino.js)
+
+  const wuerfelFenster=d=>fenster('wuerfel',finde(WU,'wuerfel-'+d));                  // ebenso in Liar’s Dice
+
   let neuZeichnen=null;                                                            // zeichnet die offene Seite neu, ohne dass sie nach oben springt
   function zeige(rest=[]){
     if(rest[0]==='freunde')return zeigeFreunde(rest.slice(1));
-    const seite=rest[0]==='shop'?seiteShop:seiteProfil;
+    const seite={shop:seiteShop,erfolge:Erfolge.seite,statistik:Erfolge.statistik}[rest[0]]||seiteProfil;Erfolge.pruefe();
     main.innerHTML=seite();
     neuZeichnen=()=>umbau(seite());
     main.onclick=e=>{
@@ -191,5 +201,5 @@ const Profil=(()=>{
     return ()=>{main.onclick=null;neuZeichnen=null};
   }
 
-  return {partie,lohnHtml,code,lies,ohne,plakette,karte,zeige,pruefen,laden,start,name,setName,stand:P,sauber:sauberName,schluessel,summe,partien,umbenennen};
+  return {muenze,blattFenster,wuerfelFenster,partie,lohnHtml,code,lies,ohne,plakette,karte,zeige,pruefen,laden,start,name,setName,stand:P,sauber:sauberName,schluessel,summe,partien,umbenennen};
 })();

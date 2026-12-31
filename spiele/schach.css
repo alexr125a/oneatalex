@@ -196,3 +196,8 @@ body[data-spiel=schach] .hero-d .fan .fig:nth-child(n){z-index:1;width:68px;heig
   body[data-spiel=schach] .l-talk:not(.end){height:128px}
   body[data-spiel=schach] .l-talk .say{font-size:14.500px;line-height:1.3;padding:7px 12px}
 }
+/* Bullet: Zeit aussuchen (schach-bullet.js). Die Uhr selbst (.uhr) steht in style.css */
+.bu-wahl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.bu-wahl button{display:grid;align-content:center;justify-items:center;min-height:92px;padding:8px 2px;border:1.5px solid var(--line);border-radius:18px;background:var(--glas);line-height:1.2;cursor:pointer}
+.bu-wahl b{font:700 30px/1 var(--fun)}.bu-wahl span{font-size:13px;color:var(--mute)}.bu-wahl small{margin-top:3px;font-size:11px;font-weight:700;color:var(--accent-ink)}
+.bu-wahl [aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}

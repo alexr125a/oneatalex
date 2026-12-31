@@ -43,7 +43,7 @@ addEventListener('pointermove',e=>{
 function zeigZug(){
   const Z=handZug;
   Z.l.forEach((k,i)=>{
-    if(i===Z.von){Object.assign(k.style,{translate:`${Z.dx}px ${Z.dy}px`,scale:'1.08',zIndex:20,transition:'scale .15s'});return}
+    if(i===Z.von){Object.assign(k.style,{translate:`${Z.dx}px ${Z.dy}px`,scale:'1.08',zIndex:20,transition:'scale .15s'});k.querySelector('.folie')?.style.setProperty('--sch',`${-Z.dx*.6}px`);return}
     const j=i>Z.von&&i<=Z.nach?i-1:i<Z.von&&i>=Z.nach?i+1:i, p=Z.platz[i], n=Z.platz[j];
     k.style.transition=calm.matches?'none':'translate .2s cubic-bezier(.22,1,.36,1)';k.style.translate=`${n.x-p.x}px ${n.y-p.y}px`;
   });
@@ -56,6 +56,7 @@ function zugNach(){
 function zugWeg(){
   const Z=handZug;handZug=null;if(!Z?.los)return;
   schluckBis=Date.now()+400;for(const k of Z.l)for(const s of ['translate','scale','zIndex','transition'])k.style[s]='';
+  Z.el.querySelector('.folie')?.style.removeProperty('--sch');
 }
 function handLos(e){
   const Z=handZug;if(!Z||e.pointerId!==Z.nr)return;

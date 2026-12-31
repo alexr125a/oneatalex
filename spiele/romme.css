@@ -3,8 +3,10 @@
    Feste Höhen überall, damit nichts hüpft. --k = Breite einer Handkarte (sieben nebeneinander, zwei Reihen) */
 body[data-spiel=romme]{--ro-filz:#5b1426;--ro-filz2:#3a0a17;--ro-rand:#21100c;--ro-messing:#d9b36a;--ro-ink:#f7ebdd;--ro-mute:#dcb9b6}
 body[data-spiel=romme][data-blatt=sage]{--ro-filz:#53323b;--ro-filz2:#2c1a20;--ro-rand:#1a1d20;--ro-messing:#b9c3c8;--ro-mute:#cfc4c8}
+body[data-spiel=romme][data-blatt=kranich]{--ro-filz:#1f2d58;--ro-filz2:#0b1127;--ro-rand:#4a140e;--ro-messing:#e6c06a;--ro-mute:#bcc6df}
 body[data-spiel=romme][data-blatt=dracula]{--ro-filz:#570b1a;--ro-filz2:#1d0409;--ro-rand:#12080b;--ro-messing:#c9a56a;--ro-mute:#d3aca9}
 :root[data-theme=light] body[data-spiel=romme]{--ro-filz:#8c2740;--ro-filz2:#67182c;--ro-rand:#5b3524}
+:root[data-theme=light] body[data-spiel=romme][data-blatt=kranich]{--ro-filz:#34488a;--ro-filz2:#1a2650;--ro-rand:#8f3022}
 :root[data-theme=light] body[data-spiel=romme][data-blatt=sage]{--ro-filz:#7d5662;--ro-filz2:#573a44;--ro-rand:#4a5055}
 :root[data-theme=light] body[data-spiel=romme][data-blatt=dracula]{--ro-filz:#84162c;--ro-filz2:#4d0b18;--ro-rand:#2c1218}
 main.wrap:has(>.ro-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom))}

@@ -27,8 +27,8 @@ function blattLaden(){
 // Das gewählte Design an der Seite eintragen (casino.css holt sich daraus Papier und Rückseite). Ruft route() in app.js auf
 function blattSetzen(){document.body.dataset.blatt=blatt();blattLaden()}
 // Auswahl: pro Design eine Kachel mit König, Dame und Rückseite. Steht in den Spiel-Einstellungen (⋯) und im Fenster aus der Übersicht
-const blattWahl=()=>`<div class="bl-wahl" role="group" aria-label="Kartendesign">${Object.entries(BLAETTER).map(([d,name])=>`<button type="button" class="bl" data-blatt="${d}" aria-pressed="${d===blatt()}">
-  <span class="bl-karten" aria-hidden="true">${back()}${['H12','S13'].map(c=>card(c).replace(kartenBild(c),kartenBild(c,d))).join('')}</span><b>${name}</b></button>`).join('')}</div>`;
+const blattWahl=()=>`<div class="bl-wahl" role="group" aria-label="Kartendesign">${Object.entries(BLAETTER).map(([d,name])=>{const zu=!blattFrei(d);return `<button type="button" class="bl${BLATT_PREIS[d]?' bl-edel':''}${zu?' bl-zu':''}" data-blatt="${d}" aria-pressed="${d===blatt()}">
+  ${BLATT_PREIS[d]?blattProbe(d):`<span class="bl-karten" aria-hidden="true">${back()}${['H12','S13'].map(c=>card(c).replace(kartenBild(c),kartenBild(c,d))).join('')}</span>`}<b>${name}</b>${zu?`<span class="bl-preis">${Profil.muenze}${BLATT_PREIS[d].toLocaleString('de-DE')}</span>`:''}</button>`}).join('')}</div>`;
 const blattZeile=()=>`<button type="button" class="card el-link bl-zeile" data-blattfenster><span class="g-txt"><b>Kartendesign</b><span>${BLAETTER[blatt()]}</span></span><span class="go" aria-hidden="true">→</span></button>`;
 // Umschalten tauscht nur die Bilder der sichtbaren Karten aus, das laufende Spiel merkt davon nichts
 function blattWechsel(d){
@@ -39,7 +39,7 @@ function blattWechsel(d){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('.bl');
-  if(b){if(b.dataset.blatt!==blatt()){blattWechsel(b.dataset.blatt);hopSmall(b.querySelector('.bl-karten'),true)}return}
+  if(b){if(!blattFrei(b.dataset.blatt))Profil.blattFenster(b.dataset.blatt);else if(b.dataset.blatt!==blatt()){blattWechsel(b.dataset.blatt);hopSmall(b.querySelector('.bl-karten,.bp'),true)}return}
   if(e.target.closest('[data-blattfenster]'))openDlg(`<div class="sheet-head"><h2>Kartendesign</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
     <p>Gilt für Durak, Poker, Blackjack und Rommé. Du kannst auch mitten im Spiel wechseln, über „⋯“.</p>${blattWahl()}`);
 });

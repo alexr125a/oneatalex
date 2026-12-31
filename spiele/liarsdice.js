@@ -30,6 +30,7 @@ function tischSeite(){
     <div class="card rg"><label class="set-row"><span>Einsen sind Joker<small>Sie zählen als jede Zahl mit. Auf Einsen bieten darf man dann nicht.</small></span><input type="checkbox" id="ldJoker" ${T.joker?'checked':''}></label>
       <label class="set-row"><span>Tempo<small>So schnell spielen die anderen.</small></span>${wahl('ldTempo',TEMPO)}</label>
       <label class="set-row"><span>So oft bluffen die Computer<small>Je höher die Stufe, desto geschickter.</small></span>${wahl('ldBluff',BLUFF)}</label></div>
+    <div class="card rg"><h3>Deine Würfel</h3>${wuerfelWahl()}</div>
     <a class="btn wide" href="#liarsdice/${D.partie.game?'partie':'stufen'}">${D.partie.game?'Partie fortsetzen':'Spielen'}</a><a class="btn ghost wide" href="#liarsdice/spiel">${D.game?'Übungsspiel fortsetzen':'Übungsspiel mit Karlo'}</a>`;
   const zeig=()=>{
     main.querySelectorAll('[data-n]').forEach(b=>{const an=+b.dataset.n===nZahl();b.classList.toggle('ghost',!an);b.setAttribute('aria-pressed',an)});
@@ -250,7 +251,7 @@ function game(P){
   function opts(){
     if(fertig&&!K)return;
     gameOpts({D:P,levelHint:'„Leicht“ macht Anfängerfehler',start,redraw:()=>{if(!fertig)draw()},bind:waehle,
-      extra:`<p class="hint">${g.n} Spieler${g.joker?', Einsen sind Joker':''}.</p><label class="set-row"><span>Tempo der Computer</span>${wahl('ldTempo',TEMPO)}</label>
+      extra:`<p class="hint">${g.n} Spieler${g.joker?', Einsen sind Joker':''}.</p>${wuerfelWahl()}<label class="set-row"><span>Tempo der Computer</span>${wahl('ldTempo',TEMPO)}</label>
         ${K?'':`<label class="set-row"><span>Computer bluffen<small>gilt ab dem nächsten Zug</small></span>${wahl('ldBluff',BLUFF)}</label>`}${P.real?'':'<a class="btn ghost wide" href="#liarsdice/tisch">Mannschaft und Joker für neue Spiele</a>'}`});
   }
   const werIst=p=>openDlg(`<div class="sheet-head"><h2>${nm(p)}</h2><button type="button" class="btn ghost" data-close>Fertig</button></div><div class="ld-wer">${bild(p)}<p>${WESEN[g.wer[p]]}${bluffen(K?K.e.bluff:T.bluff)?'':' Bluffen ist gerade ausgeschaltet.'}</p></div>`);
