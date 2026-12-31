@@ -245,7 +245,7 @@ function lektion(l){
     weiterKn(false);
     ({info(){geschafft();if(s.laeuft)s.dann=()=>werk.start(s.laeuft);if(s.feier)nach(300,()=>funken(q('.buehne')))},tipp:tippen,frage:fragen,stecke:stecken,versuch:versuchen,code:coden,aufgabe:coden,luecke:luecken,zerlege:zerlegen,finde:finden,kette:verketten,entdecke:entdecken,messen:messen,klick:klicken})[s.art]();
     // Erst wenn alles seinen Platz hat, fährt die Kamera. Beim Stecken führt stecken() sie selbst
-    brett.stelle=null;brett.messen(true);if(s.art!=='stecke')brett.kamera(s.blick==='BOARD'?FLAECHEN.NAH:s.blick||(lebt?'schaltung':'alles'));else if(brett.k.s<1)brett.kamera('alles');s.dann?.();
+    brett.stelle=null;brett.messen(true);if(s.art!=='stecke')brett.kamera(s.blick==='BOARD'?FLAECHEN.NAH:FLAECHEN[s.blick]||s.blick||(lebt?'schaltung':'alles'));else if(brett.k.s<1)brett.kamera('alles');s.dann?.();
     if(!store.fertig[l.id]){store.stand[l.id]=i;sichern()}
   }
   /* Etwas auf dem Bild antippen */
@@ -253,7 +253,7 @@ function lektion(l){
     masse([['gut',s.danach]]);
     const orte=Array.isArray(s.ziel)?s.ziel:null;
     tipp=(x,y)=>{
-      const ok=orte?brett.naechster(x,y,orte,14):(([a,b,w,h])=>x>a-5&&x<a+w+5&&y>b-5&&y<b+h+5)(FLAECHEN[s.ziel]);
+      const ok=orte?brett.beiPin(x,y,orte):(([a,b,w,h])=>x>a-5&&x<a+w+5&&y>b-5&&y<b+h+5)(FLAECHEN[s.ziel]);
       if(!ok){const n=Object.keys(FLAECHEN).find(f=>{const [a,b,w,h]=FLAECHEN[f];return x>a&&x<a+w&&y>b&&y<b+h});hinweis({USB:'Das ist der USB-Anschluss.',CHIP:'Das ist der Chip.',ANTENNE:'Das ist die Antenne.',BRETT:'Das ist das Steckbrett. Schau weiter unten auf das Board.',DIGITAL:'Fast. Hier sind die Pins, schau auf die Beschriftung.',POWER:'Fast. Schau auf die Beschriftung.',ANALOG:'Das sind die Messpins A0 bis A5.'}[n]||'Noch nicht ganz. Schau noch mal.');if(!s.ok&&++s.mal>=2||(s.mal??=1)>=2)brett.zeig(orte?{pins:orte}:{flaeche:[s.ziel]});return}
       tipp=null;brett.zeig(orte?{pins:orte}:{flaeche:[s.ziel]});geschafft(s.danach);
     };

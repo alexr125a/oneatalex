@@ -6,8 +6,8 @@
 window.Neues=(()=>{
   const KEY='oneatalex-neues';
   const LISTE=[
-    {nr:14,datum:'31. Dezember 2026',titel:'Neues Tool: Brotbrett',punkte:{
-      Brotbrett:['Neues Tool: den Arduino Uno im Simulator lernen','20 Lektionen, von „Was ist Arduino?“ bis zum Servo','Zweites Board zur Wahl: ESP32 mit 16 Lektionen zu VS Code und WLAN','Projekte, freies Basteln und ein Starterkit zum Nachbauen','Nachschlagen: Begriffe, Befehle und das Board zum Antippen','Alle Schaltungen übersichtlicher verkabelt','Läuft flüssiger und braucht weniger Akku'],
+    {nr:15,datum:'31. Dezember 2026',titel:'Neues Tool: Brotbrett',punkte:{
+      Brotbrett:['Neues Tool: den Arduino Uno im Simulator lernen','20 Lektionen, von „Was ist Arduino?“ bis zum Servo','Zweites Board zur Wahl: ESP32 mit 16 Lektionen zu VS Code und WLAN','Projekte, freies Basteln und ein Starterkit zum Nachbauen','Nachschlagen: Begriffe, Befehle und das Board zum Antippen','Alle Schaltungen übersichtlicher verkabelt','Läuft flüssiger und braucht weniger Akku','Pins am Handy leichter zu treffen, Strompunkte bleiben auf dem Kabel'],
       'Alle Tools':['Tools öffnen schneller und ohne dunklen Zwischenmoment']}},
     {nr:7,datum:'30. Dezember 2026',titel:'Sicherung, Freunde und Trainingsmodus',punkte:{
       'Alle Tools':['Automatische Sicherung'],

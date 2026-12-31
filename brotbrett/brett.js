@@ -353,6 +353,8 @@ class Brett{
   /* ---------- Antippen und (wenn herangezoomt) Verschieben ---------- */
   punkt(e){const r=this.welt.getBoundingClientRect();return [(e.clientX-r.left)/r.width*BW+X0,(e.clientY-r.top)/r.height*BH+Y0]}
   naechster(x,y,orte=ORTE,weit=9){let b=null,d=weit;for(const o of orte){const [a,c]=platz(o),k=Math.hypot(a-x,c-y);if(k<d){d=k;b=o}}return b}
+  /* Wie naechster, aber die Beschriftung neben dem Pin zählt mit (oben steht sie darunter, unten darüber) */
+  beiPin(x,y,orte,weit=14){let b=null,d=weit;for(const o of orte){const [a,c]=platz(o),[v,n]=OBEN[o]?[c,c+24]:[c-24,c],k=Math.hypot(a-x,Math.max(v-y,0,y-n));if(k<d){d=k;b=o}}return b}
   treffer(x,y){let b=null;for(const t of this.teile){if(t.t==='kabel'){for(let i=1;i<12;i++){const [a,c]=this.aufKurve(kurve(...t.p,t.bieg),i/12);if(Math.hypot(a-x,c-y)<7)b=t}}else{const k=kasten(t);if(t.t==='widerstand'){const [p,q]=t.p.map(platz),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;if(Math.hypot(mx-x,my-y)<12)b=t}else if(x>k[0]&&x<k[0]+k[2]&&y>k[1]&&y<k[1]+k[3]-2)b=t}}return b}
   gesten(){
     let p=null;const h=this.host;
@@ -392,18 +394,21 @@ class Brett{
   }
   wegPutzen(){this.putz??=setTimeout(()=>{this.putz=null;for(const [k,g] of this.wegEl)if(g.o==='0'){if(performance.now()-g.seit>2900)this.wegLoeschen(k);else this.wegPutzen()}},3000)}
   wegLoeschen(k){const g=this.wegEl.get(k);g.laeufe.forEach(a=>a.cancel());g.remove();this.wegEl.delete(k)}
-  /* Kette aus Punkten entlang des Linienzugs l */
+  /* Kette aus Punkten entlang des Linienzugs l. An jeder Ecke beginnt ein neuer Punkt, dazwischen sind sie gleichmäßig verteilt.
+     So hat jede Bewegung nur Anfang und Ende. Mit Zwischenstationen fuhr das iPhone an den Ecken geradeaus weiter, neben das Kabel */
   kette(l){
-    const g=document.createElement('div'),m=[0],still=ruhig();g.laeufe=[];
-    for(let i=1;i<l.length;i++)m.push(m[i-1]+Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]));
-    const lang=m.at(-1),ort=q=>{let i=1;while(i<m.length-1&&m[i]<q)i++;const a=l[i-1],b=l[i]||a,t=(q-m[i-1])/(m[i]-m[i-1]||1);return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
-    for(let q=still?ABSTAND/2:0;q<lang;q+=ABSTAND){
-      const e=document.createElement('i'),p=ort(q);this.setzPos(e,...p,PUNKT);g.append(e);if(still)continue;
-      const ende=Math.min(lang,q+ABSTAND),bild=x=>{const [u,v]=ort(x);return {offset:Math.min(1,(x-q)/ABSTAND),transform:`translate(${((u-p[0])/PUNKT*100).toFixed(1)}%,${((v-p[1])/PUNKT*100).toFixed(1)}%)`}};
-      let f=[q,...m.filter(x=>x>q+.01&&x<ende-.01),ende].map(bild);
-      if(ende<q+ABSTAND){const z=f.at(-1);f=[...f.map(b=>({...b,opacity:1})),{...z,opacity:0},{...z,offset:1,opacity:0}]}   // der letzte verschwindet am Ziel
-      else f.at(-1).offset=1;
-      const a=e.animate(f,{duration:TAKT,iterations:Infinity});a.startTime=0;g.laeufe.push(a);                             // gleiche Uhr für alle: Neue Wege reihen sich nahtlos ein
+    const g=document.createElement('div'),still=ruhig(),p=[l[0]];g.laeufe=[];
+    const weit=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),ecke=i=>{const [a,b,c]=[l[i-1],l[i],l[i+1]],w=Math.abs(Math.atan2(c[1]-b[1],c[0]-b[0])-Math.atan2(b[1]-a[1],b[0]-a[0]));return Math.min(w,2*Math.PI-w)>.35};
+    for(let i=1,von=0;i<l.length;i++){
+      if(i<l.length-1&&(!ecke(i)||weit(l[von],l[i])<4))continue;
+      const m=[0];for(let j=von+1;j<=i;j++)m.push(m.at(-1)+weit(l[j-1],l[j]));
+      const n=Math.max(1,Math.round(m.at(-1)/ABSTAND));
+      for(let s=1;s<=n;s++){const q=m.at(-1)*s/n;let j=1;while(j<m.length-1&&m[j]<q)j++;const a=l[von+j-1],b=l[von+j],t=(q-m[j-1])/(m[j]-m[j-1]||1);p.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}
+      von=i;
+    }
+    for(let i=0;i<p.length-1;i++){
+      const e=document.createElement('i'),[x,y]=p[i],[u,v]=p[i+1];this.setzPos(e,x,y,PUNKT);g.append(e);if(still)continue;
+      const a=e.animate([{transform:'translate(0,0)'},{transform:`translate(${((u-x)/PUNKT*100).toFixed(1)}%,${((v-y)/PUNKT*100).toFixed(1)}%)`}],{duration:TAKT,iterations:Infinity});a.startTime=0;g.laeufe.push(a);   // gleiche Uhr für alle: Neue Wege reihen sich nahtlos ein
     }
     this.strom.append(g);return g;
   }

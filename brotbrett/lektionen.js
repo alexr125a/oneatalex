@@ -246,13 +246,13 @@ const LEKTIONEN=[
   {art:'entdecke',titel:'Die digitalen Pins',text:'In die obere Leiste steckst du Kabel. Digital heißt: <b>an oder aus</b>, nichts dazwischen.',strom:true,blick:'BOARD',glieder:[
     {n:'Pins 2 bis 13',t:'Hier schließt du LEDs, Taster und vieles mehr an. Jeder Pin kann schalten <b>oder</b> zuhören.',f:['P213']},
     {n:'Pins 0 und 1',t:'Darüber spricht das Board mit dem Computer. Lass sie am besten frei.',f:['P01']}]},
-  {art:'tipp',titel:'Die kleine Schlange',text:'Vor manchen Zahlen steht ein <b>~</b>. Tippe auf einen dieser Pins.',ziel:['D3','D5','D6','D9','D10','D11'],strom:true,blick:'BOARD',danach:'Genau. Diese sechs Pins können auch <b>dimmen</b>. Dazu schalten sie blitzschnell an und aus, das heißt PWM.'},
-  {art:'tipp',titel:'Die analogen Pins',text:'Analog heißt: auch alles dazwischen. Diese Pins <b>messen</b>, wie viel Spannung ankommt. Tippe auf einen von <b>A0 bis A5</b>.',ziel:['A0','A1','A2','A3','A4','A5'],strom:true,blick:'BOARD',danach:'Richtig. Hier kommen Drehregler und viele Sensoren hin. Heraus kommt eine Zahl von 0 bis 1023.'},
+  {art:'tipp',titel:'Die kleine Schlange',text:'Vor manchen Zahlen steht ein <b>~</b>. Tippe auf einen dieser Pins.',ziel:['D3','D5','D6','D9','D10','D11'],strom:true,blick:'DIGITAL',danach:'Genau. Diese sechs Pins können auch <b>dimmen</b>. Dazu schalten sie blitzschnell an und aus, das heißt PWM.'},
+  {art:'tipp',titel:'Die analogen Pins',text:'Analog heißt: auch alles dazwischen. Diese Pins <b>messen</b>, wie viel Spannung ankommt. Tippe auf einen von <b>A0 bis A5</b>.',ziel:['A0','A1','A2','A3','A4','A5'],strom:true,blick:[106,UY+UH-34,150,31],danach:'Richtig. Hier kommen Drehregler und viele Sensoren hin. Heraus kommt eine Zahl von 0 bis 1023.'},
   {art:'entdecke',titel:'Strom für deine Teile',text:'Unten links gibt das Board Strom ab. Tippe die drei Pins an.',strom:true,blick:'BOARD',glieder:[
     {n:'5V',t:'Die Spannung für die meisten Bauteile. Sie ist <b>immer an</b>, egal was dein Programm macht.',f:['P5V']},
     {n:'3.3V',t:'Für empfindliche Teile, die keine 5 Volt vertragen.',f:['P33']},
     {n:'VIN',t:'Hier liegt die Spannung vom Netzteil an, noch vor dem Regler.',f:['PVIN']}]},
-  {art:'tipp',titel:'Der Rückweg',text:'Strom fließt immer im Kreis. Der Rückweg heißt <b>GND</b>, kurz für Ground, auf Deutsch Masse. Tippe auf einen der drei GND-Pins.',ziel:['GND1','GND2','GND3'],strom:true,blick:'BOARD',danach:'Richtig. Alle drei sind miteinander verbunden, du kannst jeden nehmen.'},
+  {art:'tipp',titel:'Der Rückweg',text:'Strom fließt immer im Kreis. Der Rückweg heißt <b>GND</b>, kurz für Ground, auf Deutsch Masse. Tippe auf einen der drei GND-Pins.',ziel:['GND1','GND2','GND3'],strom:true,blick:[86,UY+3,110,UH-6],danach:'Richtig. Alle drei sind miteinander verbunden, du kannst jeden nehmen.'},
   {art:'entdecke',titel:'Und der Rest?',text:'Diese Anschlüsse brauchst du am Anfang nicht. Tippe sie kurz an, dann hast du alles gesehen.',strom:true,blick:'BOARD',glieder:[
     {n:'SDA, SCL',t:'Zwei Leitungen für Anzeigen und Sensoren, die ganze Nachrichten schicken.',f:['PSDA']},
     {n:'AREF, IOREF',t:'Sagen anderen Teilen, mit welcher Spannung hier gearbeitet wird.',f:['PAREF','PIOREF']},
