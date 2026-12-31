@@ -118,7 +118,7 @@ let leave=null;   // räumt die alte Ansicht auf (z. B. wartende Computer-Züge)
 // So kann man mitten im Spiel nicht aus Versehen ganz zu One@Alex zurück (Aussehen: style.css unter „Kopf“)
 async function route(){
   const [id,...rest]=location.hash.slice(1).split('/'), nr=++seite, info=eintrag(id);
-  const raus=()=>{if(leave){leave();leave=null}document.querySelectorAll('.confetti').forEach(c=>c.remove())};
+  const raus=()=>{handZug=handZiehen=null;if(leave){leave();leave=null}document.querySelectorAll('.confetti').forEach(c=>c.remove())};
   if(info&&!games[id]){                                                   // beim ersten Mal: Dateien des Spiels holen, solange bleibt die alte Seite stehen
     const zeig=(t,knopf='')=>{raus();document.body.dataset.spiel=id;document.body.dataset.view='laden';leiste(false);const up=$('upLink');up.hidden=false;up.href='#start';up.textContent='‹ Alle Spiele';main.innerHTML=`<div class="card laedt"><h2>${info.name}</h2><p>${t}</p>${knopf}</div>`};
     const uhr=setTimeout(()=>{if(nr===seite)zeig('Wird geladen …')},400);

@@ -11,7 +11,7 @@
 const Romme=(()=>{
   const FARBEN='SHDC', REGELN={n:3,erst:40,ablage:'immer',runden:3};
   const joker=c=>c[0]==='J', farbe=c=>c[0], wert=c=>parseInt(c.slice(1),10), art=c=>joker(c)?'J':c.replace(/[ab]$/,'');
-  const augen=p=>p===1?1:p===14?11:Math.min(p,10);                          // p = Platz in der Reihenfolge, 1 = Ass vor der Zwei, 14 = Ass nach dem König
+  const augen=p=>p===1?10:Math.min(p,10);                                   // p = Platz in der Reihenfolge, 1 = Ass vor der Zwei, 14 = Ass nach dem König. Das Ass zählt immer 10
   const strafe=c=>joker(c)?20:augen(wert(c)), summe=l=>l.reduce((s,c)=>s+strafe(c),0);
 
   /* ---------- Was ist diese Gruppe? ---------- → {satz:true, wert, punkte} oder {folge:true, f: Farbe, von: Platz der ersten Karte, punkte}, null = keine gültige Gruppe */

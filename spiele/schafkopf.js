@@ -201,7 +201,7 @@ function game(P){                                     // P: siehe Kopf von lerne
         <div class="sk-ich">${stoss(0)}<span>Deine Augen</span><b>${g.pts[0]}</b></div></div>
       ${coachHtml({real:P.real&&P.level,mine:my||g.phase==='trick',tip:tip?.txt,note:P.real&&g.phase==='trick'?txt:note,head,txt:!tip&&(P.help||!my)?txt:''})}
       ${acts(my)}
-      <div aria-label="Deine Karten" role="group" class="hand acht ${D.cards!=='einfach'?'gross':''}" style="--k:${g.hands[0].length};--n:${Math.max(6,g.hands[0].length)}">${sorted(g.hands[0]).map(c=>card(c,{trump:T,btn:1,cls:(P.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
+      <div aria-label="Deine Karten" role="group" class="hand acht ${D.cards!=='einfach'?'gross':''}" style="--k:${g.hands[0].length};--n:${Math.max(6,g.hands[0].length)}">${ordne(P,g.hands[0],sorted).map(c=>card(c,{trump:T,btn:1,cls:(P.help&&my&&g.phase==='play'?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
     if(first)main.innerHTML=html;else umbau(html);                       // siehe effekte.js
     // Karten bewegen: Der Geber teilt die Hand aus, Karten der anderen fliegen verdeckt von ihrem Platz herein
     const box=kasten(g.dealer?platz(g.dealer):tisch()), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
@@ -339,6 +339,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     $('dlg').querySelectorAll('[data-suit]').forEach(b=>b.onclick=()=>{closeDlg();if(mine()&&g.phase==='bid')doBid({type,suit:b.dataset.suit})});
   }
 
+  ordnen('.hand',P);
   main.onclick=e=>{
     const a=e.target.closest('[data-act]')?.dataset.act, c=e.target.closest('.hand [data-card]'), b=e.target.closest('[data-bid]');
     if(a==='again')return start();
@@ -346,7 +347,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(a==='order')return openDlg(`<div class="sheet-head"><h2>Wer schlägt wen?</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>${orderHtml(G())}<h3>Augen</h3><p>${AUGEN}</p>`);
     if(a==='opts'){
       const redraw=()=>{if(!busy&&P.game&&g.phase!=='end'){draw();step()}};
-      return gameOpts({D:P,levelHint:'„Leicht“ macht absichtlich Fehler',redraw,start,
+      return gameOpts({D:P,hand:true,levelHint:'„Leicht“ macht absichtlich Fehler',redraw,start,
         extra:`<label class="set-row"><span>Kartenbild<small>„Einfach“ zeigt nur Buchstabe und Farbe</small></span><select id="oCards"><option value="bild">Bayerisch</option><option value="einfach">Einfach</option></select></label>`,
         bind(){$('oCards').value=D.cards;$('oCards').onchange=e=>{D.cards=e.target.value;save();redraw()}}});
     }

@@ -169,7 +169,7 @@ function game(P){                                     // P: siehe Kopf von lerne
 
   function start(){
     clearTimeout(timer);
-    g=Durak.create(R);P.game=g;save();tip=null;busy=false;
+    g=Durak.create(R);P.game=g;P.ord=null;save();tip=null;busy=false;
     note=erster();
     draw(true);step(viele()?1400:1000);
   }
@@ -237,7 +237,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       ${coachHtml({real:P.real&&P.level,mine,tip:tip?.txt,note,head,txt:P.help||!mine?txt:''})}
       <div class="acts ${P.real?'eins':''}">${P.real?'':`<button type="button" class="btn ghost" data-act="tip" ${mine?'':'disabled'}>💡 Tipp</button>`}
         ${mine&&g.phase==='defend'?`<button type="button" class="btn ${l.length?'ghost':''}" data-act="take">Aufnehmen</button>`:`<button type="button" class="btn ${l.length?'ghost':''}" data-act="done" ${mine&&Durak.canDone(g)?'':'disabled'}>Fertig</button>`}</div>
-      <div class="hand blatt">${reihen(sorted(g.hands[0])).map(R=>`<div class="reihe" style="--k:${R.length}">${R.map(c=>card(c,{trump:g.trump,btn:1,cls:(P.help&&mine?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`).join('')}</div>`;
+      <div class="hand blatt">${reihen(ordne(P,g.hands[0],sorted,true)).map(R=>`<div class="reihe" style="--k:${R.length}">${R.map(c=>card(c,{trump:g.trump,btn:1,cls:(P.help&&mine?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`).join('')}</div>`;
     if(first){main.innerHTML=html;messen()}else umbau(html);                           // siehe effekte.js
     animate(old,first,zog,head);
   }
@@ -349,7 +349,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     coachNo(txt);
   }
   function opts(){
-    gameOpts({D:P,levelHint:'„Leicht“ macht absichtlich Fehler',redraw:()=>{if(!busy&&!g.over)draw()},start,
+    gameOpts({D:P,hand:true,levelHint:'„Leicht“ macht absichtlich Fehler',redraw:()=>{if(!busy&&!g.over)draw()},start,
       extra:`<p class="hint">Dieses Spiel: ${regelTxt(g.R)}.</p><h3>Kartendesign</h3>${blattWahl()}${P.real?'':'<a class="btn ghost wide" href="#durak/regeln">Gegner und Regeln ändern</a>'}`});
   }
   // Karte antippen. Kann sie beides (abwehren und schieben), wird kurz gefragt
@@ -362,6 +362,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     $('dlg').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{closeDlg();if(alive&&dran()&&g.phase==='defend')move({act:b.dataset.w,card:c})});
   }
 
+  ordnen('.hand',P);
   main.onclick=e=>{
     const a=e.target.closest('[data-act]')?.dataset.act, c=e.target.closest('.hand [data-card]');
     if(a==='again')return start();

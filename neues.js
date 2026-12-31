@@ -6,8 +6,8 @@
 window.Neues=(()=>{
   const KEY='oneatalex-neues';
   const LISTE=[
-    {nr:17,datum:'31. Dezember 2026',titel:'Brotbrett und Rommé',punkte:{
-      Spielesammlung:['Neues Spiel: Rommé mit 11 kurzen Lektionen, allein oder online mit Freunden','Neues Kartendesign: Traditionell'],
+    {nr:18,datum:'31. Dezember 2026',titel:'Brotbrett und Rommé',punkte:{
+      Spielesammlung:['Neues Spiel: Rommé mit 11 kurzen Lektionen, allein oder online mit Freunden','Neues Kartendesign: Traditionell','Handkarten selbst sortieren: Karte an eine andere Stelle ziehen (Durak, Schafkopf, Watten, Drei Reihen, Rommé)','Rommé: Das Ass zählt jetzt immer 10 Punkte'],
       Brotbrett:['Neues Tool: den Arduino Uno im Simulator lernen','20 Lektionen, von „Was ist Arduino?“ bis zum Servo','Zweites Board zur Wahl: ESP32 mit 16 Lektionen zu VS Code und WLAN','Projekte, freies Basteln und ein Starterkit zum Nachbauen','Nachschlagen: Begriffe, Befehle und das Board zum Antippen','Alle Schaltungen übersichtlicher verkabelt','Läuft flüssiger und braucht weniger Akku','Pins am Handy leichter zu treffen, Strompunkte bleiben auf dem Kabel'],
       'Alle Tools':['Tools öffnen schneller und ohne dunklen Zwischenmoment']}},
     {nr:7,datum:'30. Dezember 2026',titel:'Sicherung, Freunde und Trainingsmodus',punkte:{

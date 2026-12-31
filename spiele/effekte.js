@@ -83,7 +83,7 @@ function angleichen(a,n){
   }
 }
 function umbau(html){
-  const t=document.createElement('template');t.innerHTML=html;angleichen(main,t.content);
+  const t=document.createElement('template');t.innerHTML=html;angleichen(main,t.content);zugNach();
   const b=main.querySelector('.coach .bubble');if(b)b.scrollTop=0;
 }
 

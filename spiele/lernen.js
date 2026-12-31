@@ -195,7 +195,11 @@ function zaehle(P,erg){
   save();
 }
 // Einstellungen (⋯). levels: [[wert,name],…], extra: weitere Zeilen, redraw: neu zeichnen, start: neues Spiel
-function gameOpts({D,levels=LEVELS,levelHint,extra='',redraw,start,bind}){
+function gameOpts({D,levels=LEVELS,levelHint,extra='',redraw,start,bind,hand}){
+  if(hand){                                                                  // Handkarten selbst sortieren, siehe ordnen.js
+    const b=bind;extra=`<div class="set-row"><span>Handkarten sortieren<small>Zieh eine Karte an die Stelle, wo du sie haben willst.</small></span><button type="button" class="btn ghost" id="oOrd" ${D.ord?'':'disabled'}>Automatisch</button></div>${extra}`;
+    bind=()=>{b?.();$('oOrd').onclick=()=>{D.ord=null;save();$('oOrd').disabled=true;redraw()}};
+  }
   if(D.netz)return D.netz.optionen(extra,bind);                            // Online-Runde: Fenster mit Raum, Mitspielern und Verlassen
   if(D.real){                                                                // normales Spiel: Stufe steht fest, nur Aufgeben geht
     const zaehlt=games[D.id].begonnen(D.game);

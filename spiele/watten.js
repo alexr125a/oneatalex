@@ -214,7 +214,7 @@ function game(P){                                     // P: siehe Kopf von lerne
         ${g.phase==='rund'?`<div class="wt-res ${g.res.t?'':'gut'}"><b>+${g.res.n}</b><span>${g.res.t?'für die Gegner':'für euch'}</span></div>`:''}</div>
       ${coachHtml({real:P.real&&P.level,mine:my||g.phase==='trick'||g.phase==='rund',tip:tip?.txt,note:P.real&&laut?txt:note,head,txt:!tip&&(P.help||!my||laut)?txt:''})}
       ${acts(my)}
-      <div aria-label="Deine Karten" role="group" class="hand acht wt-hand ${einfach()?'':'gross'}" style="--k:${g.hands[0].length};--n:5">${sorted(g.hands[0]).map(c=>wkarte(c,g,{btn:1,cls:(P.help&&spiel?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
+      <div aria-label="Deine Karten" role="group" class="hand acht wt-hand ${einfach()?'':'gross'}" style="--k:${g.hands[0].length};--n:5">${ordne(P,g.hands[0],sorted).map(c=>wkarte(c,g,{btn:1,cls:(P.help&&spiel?(l.includes(c)?'can':'off'):'')+(tip?.card===c?' tipped':'')})).join('')}</div>`;
     if(first)main.innerHTML=html;else umbau(html);                       // siehe effekte.js
     // Karten bewegen: Der Geber teilt die Hand aus, Karten der anderen fliegen verdeckt von ihrem Platz herein
     const box=kasten(g.dealer?platz(g.dealer):tisch()), mid={left:box.left+box.width/2-23,top:box.top+box.height/2-32,width:46,height:65};
@@ -331,6 +331,7 @@ function game(P){                                     // P: siehe Kopf von lerne
       :my?`Der Hauptschlag wurde als erste Karte ausgespielt. Du musst ${suitTxt(g.trumpf)} oder einen Kritischen legen, weil du so eine Karte hast.${el.dataset.card[1]===g.schlag?' Ein Blinder zählt hier nicht.':''}`:'Einen Moment, du bist noch nicht dran.');
   }
 
+  ordnen('.hand',P);
   main.onclick=e=>{
     const t=e.target.closest('button'), a=e.target.closest('[data-act]')?.dataset.act, c=e.target.closest('.hand [data-card]');
     if(a==='again')return start();
@@ -338,7 +339,7 @@ function game(P){                                     // P: siehe Kopf von lerne
     if(a==='order')return openDlg(`<div class="sheet-head"><h2>Wer schlägt wen?</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>${ansage(g)}${orderHtml(g,sorted(g.hands[0]))}`);
     if(a==='opts'){
       const redraw=()=>{if(!busy&&P.game){draw();step()}};
-      return gameOpts({D:P,levelHint:'„Leicht“ macht absichtlich Fehler',redraw,start,
+      return gameOpts({D:P,hand:true,levelHint:'„Leicht“ macht absichtlich Fehler',redraw,start,
         extra:`<label class="set-row"><span>Kartenbild<small>gilt auch für Schafkopf</small></span><select id="oCards"><option value="bild">Bayerisch</option><option value="einfach">Einfach</option></select></label>`,
         bind(){$('oCards').value=einfach()?'einfach':'bild';$('oCards').onchange=e=>{setBild(e.target.value);redraw()}}});
     }

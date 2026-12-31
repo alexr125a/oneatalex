@@ -271,6 +271,7 @@ function game(P){
       extra:`<p class="hint">${g.n} Spieler, ${rundenTxt(g.R.runden)}, erste Auslage ab ${g.R.erst} Punkten${g.R.ablage==='nach'?', Ablage erst danach':''}.</p>${K?'':tempo}<h3>Kartendesign</h3>${blattWahl()}${P.real?'':'<a class="btn ghost wide" href="#romme/tisch">Tisch und Regeln für neue Spiele</a>'}`});
   }
 
+  ordnen('.ro-hand',l=>{ord=l;sichern()});                              // selbst sortieren (ordnen.js)
   main.onclick=e=>{
     const t=e.target.closest('[data-act]'), was=t?.dataset.act, k=e.target.closest('.ro-hand [data-card]'), m=e.target.closest('[data-m]');
     if(was==='again')return start();
@@ -306,7 +307,7 @@ function game(P){
 }
 
 /* ---------- Online mit Freunden (online-runde.js) ---------- Ein Zug = ein Eintrag: S, A · L Karten:Karten (auslegen) · N Karte Gruppe Seite (anlegen) · T Karte Gruppe (tauschen) · W Karte (abwerfen) */
-const runde=onlineRunde({id:'romme',D,plaetze:[2,3,4],game,figuren:[{name:'Leni',zeichen:'L'},...[1,2,3].map(p=>({name:NAME[p],zeichen:NAME[p][0]}))],
+const runde=onlineRunde({id:'romme',version:2,D,plaetze:[2,3,4],game,figuren:[{name:'Leni',zeichen:'L'},...[1,2,3].map(p=>({name:NAME[p],zeichen:NAME[p][0]}))],
   einst:[{k:'runden',text:'Runden',werte:[['1','1'],['3','3'],['5','5']],std:'3'},{k:'erst',text:'Erste Auslage',werte:[['40','40 Punkte'],['30','30 Punkte']],std:'40'},{k:'ablage',text:'Ablage nehmen',klein:'Darf man die oberste Karte immer nehmen?',werte:[['immer','Immer'],['nach','Nach Auslage']],std:'immer'}],
   neu:(e,n,w)=>Romme.neu({n,runden:+e.runden,erst:+e.erst,ablage:e.ablage},w),
   dran:g=>g.phase==='zieh'||g.phase==='spiel'?g.dran:-1,auto:g=>g.phase==='runde',weiter:g=>Romme.weiter(g),

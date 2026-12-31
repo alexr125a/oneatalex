@@ -243,7 +243,7 @@ function game(P){                                                               
     clearTimeout(timer);zLeer();
     const V=Object.keys(DR_VOLK), andere=V.filter(v=>v!==T.volk), w=T.gegner==='zufall'?andere[Math.random()*andere.length|0]:T.gegner, a=meinDeck(T.volk), b=fertig(w);
     if(T.gegner==='zufall'||Math.random()<.5){const c=Object.keys(DR_VOLK[w].chefs);b.chef=c[Math.random()*c.length|0]}
-    g=X.neu({v:T.volk,chef:a.chef,k:a.k},{v:w,chef:b.chef,k:b.k});P.game=g;nr++;seite={};bilder();
+    g=X.neu({v:T.volk,chef:a.chef,k:a.k},{v:w,chef:b.chef,k:b.k});P.game=g;P.ord=null;nr++;seite={};bilder();
     wahl=letzte=null;tip=note='';busy=aus=false;save();draw(true);
   }
 
@@ -292,7 +292,7 @@ function game(P){                                                               
     }
     const ende=g.phase==='rundenende', eins=wahl&&(o.alle||o.ziele.length===1);
     const html=`<div class="dr-spiel ${P.real?'dr-real':''}">${kopf(1)}${feld(g,o)}${kopf(0)}
-      <div class="dr-hand" style="--k:${Math.max(2,g.hand[0].length)}">${sortiert(g.hand[0]).map(c=>kart(c,{btn:1,cls:c===wahl?'raus':mine&&X.wohin(g,0,c).length||ende?'':'off'})).join('')||'<span class="empty">Keine Handkarten mehr</span>'}</div>
+      <div class="dr-hand" style="--k:${Math.max(2,g.hand[0].length)}">${ordne(P,g.hand[0],sortiert,true).map(c=>kart(c,{btn:1,cls:c===wahl?'raus':mine&&X.wohin(g,0,c).length||ende?'':'off'})).join('')||'<span class="empty">Keine Handkarten mehr</span>'}</div>
       ${zuletzt()}${coachHtml({real:P.real&&P.level,mine:mine||ende,tip:tip&&!wahl?tip:'',note:wahl?tip?`💡 ${tip}`:'':note,head,txt:P.help||wahl||ende||P.real?txt:'',face:ende?g.gew===0?'cheer':g.gew?'sad':'think':denkt?'think':''})}
       <div class="dr-acts">${ende?`<button type="button" class="btn" data-act="weiter">${g.sieger!==null?'Zum Ergebnis':`Weiter zu Runde ${g.runde+1}`}</button>`
         :wahl?`<button type="button" class="btn ghost" data-act="weg">Zurück</button>${eins?'<button type="button" class="btn" data-act="leg">Ausspielen</button>':''}`
@@ -494,8 +494,9 @@ function game(P){                                                               
     openDlg(`<div class="sheet-head"><h2>${p?`Friedhof von ${er()}`:'Dein Friedhof'}</h2><button type="button" class="btn ghost" data-close>Zurück</button></div><p>Im Stapel ${g.deck[p].length===1?'liegt noch 1 Karte':`liegen noch ${g.deck[p].length} Karten`}. ${l.length?'Gefallene Einheiten:':'Noch ist keine Einheit gefallen.'}</p><div class="dr-gitter">${l.map(c=>kart(c)).join('')}</div>`);
   }
   function chefInfo(){const [n,,t]=DR_VOLK[g.v[1]].chefs[g.chef[1]];openDlg(`<div class="dr-gross"><span class="pc dr-k dr-held"><img src="${chefBild(g.v[1],g.chef[1])}" alt=""></span><div><h2>${n}</h2><p class="dr-art">${DR_VOLK[g.v[1]].name}</p></div></div><p>${t}${g.chefWeg[1]?' <b>Schon benutzt.</b>':''}</p><p class="hint">Kraft des Volks: ${DR_VOLK[g.v[1]].kraft}</p><button type="button" class="btn ghost wide" data-close>Schließen</button>`)}
-  const opts=()=>gameOpts({D:P,levelHint:'„Leicht“ passt oft zum falschen Zeitpunkt',redraw:()=>{if(g.phase!=='ende')draw()},start,extra:P.real?'':'<a class="btn ghost wide" href="#dreireihen/deck">Volk und Deck ändern</a>'});
+  const opts=()=>gameOpts({D:P,hand:true,levelHint:'„Leicht“ passt oft zum falschen Zeitpunkt',redraw:()=>{if(g.phase!=='ende')draw()},start,extra:P.real?'':'<a class="btn ghost wide" href="#dreireihen/deck">Volk und Deck ändern</a>'});
 
+  ordnen('.dr-hand',P);
   main.onclick=e=>{
     const a=e.target.closest('[data-act]')?.dataset.act, k=e.target.closest('[data-karte]'), r=e.target.closest('[data-reihe]'), c=k?.dataset.karte;
     if(a==='again')return start();

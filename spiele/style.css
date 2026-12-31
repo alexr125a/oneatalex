@@ -194,6 +194,8 @@ html{position:relative;min-height:calc(100% + env(safe-area-inset-top))}
 .l-row.hand{margin:0;padding-top:18px;border-top:1px solid var(--line)}
 .cap{flex-basis:100%;color:var(--mute);font-size:13px;font-weight:700}
 .hand .pc:active{transform:scale(.95)}
+#main>.hand .pc,.ro-spiel .ro-hand .pc,.dr-hand .pc{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}   /* Karten ziehen, siehe ordnen.js */
+#main>.hand .reihe:has(+.reihe) .pc,#main>.hand .reihe+.reihe .pc{touch-action:pan-y}   /* zwei Reihen passen am Handy nicht ganz: senkrecht scrollen muss gehen */
 .opts{display:grid;gap:10px}
 .opt{min-height:56px;padding:10px 16px;border:1px solid var(--line);border-radius:18px;background:var(--glas);font:600 17px/1.3 var(--fun);cursor:pointer;box-shadow:var(--kante);transition:transform .15s var(--soft)}
 .opt:active{transform:scale(.98)}
