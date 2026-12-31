@@ -103,8 +103,19 @@ function teilBild(t){
   if(t.t==='poti')return `<path d="${q.map(([a,b])=>`M${a} ${b}V${b-12}`).join('')}" stroke="#aab1b5" stroke-width="1.8"/><rect x="${x-17}" y="${y-43}" width="34" height="33" rx="4" fill="#24528f"/><rect x="${x-17}" y="${y-43}" width="34" height="4" rx="2" fill="#3a6db1"/><circle cx="${x}" cy="${y-26}" r="13" fill="#e9e6de"/><circle cx="${x}" cy="${y-26}" r="13" fill="none" stroke="#b5b0a3"/><g class="zeiger" transform="rotate(0 ${x} ${y-26})"><path d="M${x} ${y-28}v-8.5" stroke="#d2483a" stroke-width="3" stroke-linecap="round"/></g>`;
   if(t.t==='summer')return `<path d="${q.map(([a,b])=>`M${a} ${b}V${b-8}`).join('')}" stroke="#aab1b5" stroke-width="1.8"/><circle cx="${x}" cy="${y-19}" r="16" fill="#1b1b1d"/><circle cx="${x}" cy="${y-19}" r="15" fill="none" stroke="#3a3a3e"/><circle cx="${x}" cy="${y-19}" r="4" fill="#050505" stroke="#444"/>`+txt(q[0][0]-1,y-23,'+',8,'#d9d9d4');
   if(t.t==='abstand')return `<path d="${q.map(([a,b])=>`M${a} ${b}V${b-12}`).join('')}" stroke="#aab1b5" stroke-width="1.8"/><rect x="${x-50}" y="${y-60}" width="100" height="50" rx="3" fill="#1d5fa3"/>${[-26,26].map(d=>`<circle cx="${x+d}" cy="${y-38}" r="19" fill="#b9bfc2"/><circle cx="${x+d}" cy="${y-38}" r="15.5" fill="#2a2d30"/><circle cx="${x+d}" cy="${y-38}" r="10" fill="#3d4246"/><circle cx="${x+d}" cy="${y-38}" r="3.5" fill="#16181a"/>`).join('')}${['VCC','TRIG','ECHO','GND'].map((n,i)=>`<text font-size="4.3" fill="#e6f0fb" transform="translate(${q[i][0]+1.5} ${y-12}) rotate(-90)">${n}</text>`).join('')}`;
+  const beine=h=>`<path d="${q.map(([a,b])=>`M${a} ${b}V${b-h}`).join('')}" stroke="#aab1b5" stroke-width="1.8"/>`,namen=(l,h,f,s=4.3)=>l.map((n,i)=>`<text font-size="${s}" fill="${f}" transform="translate(${q[i][0]+1.5} ${y-h}) rotate(-90)">${n}</text>`).join('');
+  if(t.t==='rgb'){const f=t.hin?['#4a4543','#2b2725','#141211']:['#ffffff','#dcdcd6','#a3a39b'],hin=t.hin;
+    return `<path d="${q.map(([a,b],i)=>`M${a} ${b}v-8L${x-6+i*4} ${y-15}V${y-22}`).join('')}" stroke="#aab1b5" stroke-width="1.7" fill="none"/>${ledKorpus(x,y,f,'a'+(hin?'hin':'rgb'))}${hin?'':`<g fill-opacity=".8"><circle cx="${x-4}" cy="${y-30}" r="1.9" fill="#d2483a"/><circle cx="${x}" cy="${y-30}" r="1.9" fill="#2f9a52"/><circle cx="${x+4}" cy="${y-30}" r="1.9" fill="#2f6fd6"/></g>`}<path d="M${x-6.5} ${y-36}a6.5 6.5 0 0 1 5-6" stroke="#fff" stroke-opacity=".8" stroke-width="1.8" fill="none" stroke-linecap="round"/>`+txt(q[0][0]-5,y-9,'R',5.5,'#b3372d','font-weight="700"')+txt(q[3][0]+5,y-9,'B',5.5,'#2f6fd6','font-weight="700"')}
+  if(t.t==='ldr')return `<path d="M${q[0]}V${y-14}L${x-4} ${y-20}M${q[1]}V${y-14}L${x+4} ${y-20}" stroke="#aab1b5" stroke-width="1.8" fill="none"/><circle cx="${x}" cy="${y-24}" r="11.5" fill="#a8642a"/><circle cx="${x}" cy="${y-24}" r="10.2" fill="#e6b06a"/><path d="M${x-6.5} ${y-29.5}h11a2.2 2.2 0 0 1 0 3.7h-9.5a2.2 2.2 0 0 0 0 3.7h9.5a2.2 2.2 0 0 1 0 3.7h-11" fill="none" stroke="#7d3f16" stroke-width="1.7" stroke-linecap="round"/><path d="M${x-7.5} ${y-28}a8.5 8.5 0 0 1 5-4.6" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  if(t.t==='ntc')return `<path d="M${q[0]}V${y-13}L${x-2.5} ${y-23}M${q[1]}V${y-13}L${x+2.5} ${y-23}" stroke="#aab1b5" stroke-width="1.8" fill="none"/><path d="M${x} ${y-36}c5.4 0 8 3.8 8 7.6 0 4.6-3.4 8.4-8 8.4s-8-3.8-8-8.4c0-3.8 2.6-7.6 8-7.6z" fill="#23262b" stroke="#0e0f11" stroke-width=".8"/><path d="M${x-4.6} ${y-29}a5.4 5.4 0 0 1 3.4-4.3" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" fill="none" stroke-linecap="round"/>`+txt(x+.6,y-25.4,'103',5,'#c9cdd2');
+  if(t.t==='joystick')return `${beine(12)}<rect x="${x-34}" y="${y-78}" width="68" height="67" rx="4" fill="#1a1c1f"/><rect x="${x-34}" y="${y-78}" width="68" height="67" rx="4" fill="none" stroke="#3b3f45"/><g fill="#0b0b0c" stroke="#c9b46b" stroke-width="1.1"><circle cx="${x-28}" cy="${y-72}" r="2.6"/><circle cx="${x+28}" cy="${y-72}" r="2.6"/></g><circle cx="${x}" cy="${y-51}" r="23.5" fill="#2b2e33"/><circle cx="${x}" cy="${y-51}" r="20.5" fill="#101113"/><g class="knauf"><g class="kappe"><circle cx="${x}" cy="${y-51}" r="13.5" fill="#4a4f57"/><circle cx="${x}" cy="${y-51}" r="13.5" fill="none" stroke="#6b717a"/><circle cx="${x}" cy="${y-51}" r="8.5" fill="#383c43"/></g></g>${namen(['GND','+5V','VRx','VRy','SW'],12.5,'#e8e8e8')}`;
+  if(t.t==='pir')return `${beine(12)}<rect x="${x-32}" y="${y-60}" width="64" height="49" rx="3" fill="#1c6b4a"/><g fill="#0d0d0d" stroke="#d9c98f" stroke-width="1.1"><circle cx="${x-27}" cy="${y-37}" r="2.4"/><circle cx="${x+27}" cy="${y-37}" r="2.4"/></g><rect x="${x-21}" y="${y-59}" width="42" height="38" rx="3" fill="#d5d5cf"/><circle cx="${x}" cy="${y-40}" r="18" fill="#f4f4ef" stroke="#bdbdb4" stroke-width=".9"/><g fill="none" stroke="#c6c6bd" stroke-width=".9"><circle cx="${x}" cy="${y-40}" r="6.5"/><circle cx="${x}" cy="${y-40}" r="12.5"/><path d="M${x} ${y-46.5}v-11.5M${x} ${y-33.5}v11.5M${x-6.5} ${y-40}h-11.5M${x+6.5} ${y-40}h11.5M${x-4.6} ${y-44.6}l-8.1-8.1M${x+4.6} ${y-44.6}l8.1-8.1M${x-4.6} ${y-35.4}l-8.1 8.1M${x+4.6} ${y-35.4}l8.1 8.1"/></g><path d="M${x-12} ${y-48}a14.5 14.5 0 0 1 8.5-6.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>${namen(['VCC','OUT','GND'],11.8,'#e6f5ee',3.7)}`;
+  if(t.t==='servo'){const f=['#6b4326','#d2483a','#f07a1f'];
+    return `${q.map(([a],i)=>`<path d="M${a} ${y-16}C${a} ${y-24} ${x-22+i*3.4} ${y-18} ${x-22+i*3.4} ${y-31}" stroke="${f[i]}" stroke-width="3" fill="none"/>`).join('')}<rect x="${x-15}" y="${y-18}" width="30" height="21" rx="2" fill="#1b1c1f"/><path d="M${x-10} ${y-14}v9M${x} ${y-14}v9M${x+10} ${y-14}v9" stroke="#3b3e44" stroke-width="2.4" stroke-linecap="round"/><rect x="${x-39}" y="${y-51}" width="78" height="15" rx="2.5" fill="#1d4f9e"/><g fill="#0d1c36"><circle cx="${x-34.5}" cy="${y-43.5}" r="2"/><circle cx="${x+34.5}" cy="${y-43.5}" r="2"/></g><rect x="${x-29}" y="${y-58}" width="58" height="29" rx="3.5" fill="#2766c4"/><rect x="${x-29}" y="${y-58}" width="58" height="5" rx="2.5" fill="#4c8ae0"/><circle cx="${x}" cy="${y-43.5}" r="12.5" fill="#1d4f9e"/>${hornBild(x,y-43.5,'horn0')}`}
   return '';
 }
+/* Arm des Servos: zeigt in der Zeichnung nach oben (90 Grad). Auf dem Brett ist er ein eigenes Element, damit er sich flüssig dreht */
+const hornBild=(x,y,k)=>`<g class="${k}"><path d="M${x-6.5} ${y}L${x-3.2} ${y-29}a3.2 3.2 0 0 1 6.4 0L${x+6.5} ${y}a6.5 6.5 0 0 1-13 0z" fill="#f4f4ef" stroke="#a9a9a1" stroke-width=".9"/><g fill="#8f8f87"><circle cx="${x}" cy="${y-27}" r="1.2"/><circle cx="${x}" cy="${y-21}" r="1.2"/><circle cx="${x}" cy="${y-15}" r="1.2"/></g><circle cx="${x}" cy="${y}" r="3" fill="#c9c9c1" stroke="#8f8f87" stroke-width=".9"/></g>`;
 function ledKorpus(x,y,f,id){
   return `<defs><radialGradient id="led${id}" cx=".4" cy=".35"><stop offset="0" stop-color="${f[0]}"/><stop offset=".45" stop-color="${f[1]}"/><stop offset="1" stop-color="${f[2]}"/></radialGradient></defs><path d="M${x-10.5} ${y-36}a10.5 10.5 0 0 1 21 0v13h-21z" fill="url(#led${id})"/><rect x="${x-12.5}" y="${y-24}" width="25" height="5" rx="1.5" fill="${f[1]}"/>`;
 }
@@ -116,6 +127,11 @@ function kasten(t){
   if(t.t==='summer')return [m-17,y1-37,34,41];
   if(t.t==='abstand')return [m-51,y1-62,102,66];
   if(t.t==='taster')return [m-13,52,26,28];
+  if(t.t==='rgb')return [m-20,y1-49,40,53];
+  if(t.t==='ldr'||t.t==='ntc')return [m-14,y1-38,28,42];
+  if(t.t==='joystick')return [m-35,y1-79,70,83];
+  if(t.t==='pir')return [m-33,y1-61,66,65];
+  if(t.t==='servo')return [m-40,y1-78,80,82];
   return [x1-4,y1-4,x2-x1+8,y2-y1+8];
 }
 
@@ -226,26 +242,38 @@ class Brett{
     }
     // Lichter der LEDs: je ein HTML-Element über der Zeichnung, dessen Durchsichtigkeit die Helligkeit ist
     for(const id in this.lichter)if(!da.has(id)){this.lichter[id].remove();delete this.lichter[id]}
-    for(const t of teile)if(t.t==='led'||t.t==='summer'){
+    for(const t of teile)if(['led','rgb','summer','pir','servo'].includes(t.t)){
       const sig=t.p+(t.farbe||'');let l=this.lichter[t.id];
       if(l&&l.sig!==sig){l.remove();l=null}
       if(!l){
         l=this.lichter[t.id]=document.createElement('i');l.sig=sig;const [x,y]=mitteOben(t);
         if(t.t==='led'){const f=LEDF[t.farbe]||LEDF.rot;l.className='licht';l.style.setProperty('--c',f[5]);l.innerHTML=`<svg viewBox="${x-52} ${y-82} 104 104">${ledKorpus(x,y,['#fff6ea',f[3],f[4]],'n'+(t.farbe||'rot'))}</svg>`;this.setzPos(l,x,y-30,104)}
-        else{l.className='toene';l.innerHTML='<b></b><b></b><b></b>';this.setzPos(l,x,y-19,70)}
+        else if(t.t==='rgb'){l.className='licht bunt';l.innerHTML=`<svg viewBox="${x-52} ${y-82} 104 104"><defs><radialGradient id="ledrgb" cx=".45" cy=".4"><stop offset="0" stop-color="#fff"/><stop offset=".5" style="stop-color:rgb(var(--h))"/><stop offset="1" style="stop-color:rgb(var(--c))"/></radialGradient></defs><path d="M${x-10.5} ${y-36}a10.5 10.5 0 0 1 21 0v13h-21z" fill="url(#ledrgb)"/><rect x="${x-12.5}" y="${y-24}" width="25" height="5" rx="1.5" style="fill:rgb(var(--c))"/></svg>`;this.setzPos(l,x,y-30,104)}
+        else if(t.t==='servo'){l.className='horn';l.innerHTML=`<svg viewBox="${x-36} ${y-79.5} 72 72">${hornBild(x,y-43.5,'')}</svg>`;this.setzPos(l,x,y-43.5,72);if(neu.includes(t.id)&&!ruhig())l.animate([{opacity:0},{opacity:0,offset:.6},{opacity:1}],{duration:500+neu.indexOf(t.id)*pause,fill:'backwards'})}
+        else{l.className='toene';l.innerHTML='<b></b><b></b><b></b>';this.setzPos(l,x,y-(t.t==='pir'?40:19),70)}
         this.oben.append(l);
       }
     }
   }
   drehe(id,wert){const t=this.teile.find(x=>x.id===id);if(!t)return;const g=this.bild[id]?.querySelector('.zeiger');if(g){const [x,y]=mitteOben(t);g.setAttribute('transform',`rotate(${(-135+wert*270).toFixed(1)} ${x} ${y-26})`)}}
+  /* Joystick: x und y von 0 bis 1, k = gedrückt */
+  knauf(id,{x,y,k}){this.bild[id]?.querySelector('.knauf')?.setAttribute('transform',`translate(${((x-.5)*17).toFixed(1)} ${((.5-y)*17).toFixed(1)})`);this.druck(id,k)}
+  /* Servos: {id: Winkel}. Der echte braucht für 60 Grad gut eine Zehntelsekunde */
+  servo(winkel){for(const id in winkel){const e=this.lichter[id],w=winkel[id];if(!e||e.w===w)continue;const d=Math.abs(w-(e.w??90));e.w=w;e.style.transitionDuration=d<8?'0s':Math.round(d*2)+'ms';e.style.transform=`rotate(${90-w}deg)`}}
   druck(id,an){this.bild[id]?.classList.toggle('gedrueckt',!!an)}
   /* Helligkeit aller LEDs, L-Lämpchen am Board, Summer */
   licht(led,l,summer={},an=true){
     for(const id in this.lichter){const e=this.lichter[id],v=led[id]?.hell||0;
-      if(e.className.startsWith('toene')){const s=!!summer[id];if(e.an!==s){e.an=s;e.classList.toggle('an',s)}}
+      if(e.className==='horn')continue;if(led[id]?.rgb)this.farbe(e,led[id].rgb);
+      if(e.className.startsWith('toene')){const s=!!(summer[id]||summer['#'+id]);if(e.an!==s){e.an=s;e.classList.toggle('an',s)}}
       else{const o=v<.02?0:Math.min(1,.22+v*.78).toFixed(2);if(e.o!==o){e.o=o;e.style.opacity=o}}}
     if(this.lled.o!==l){this.lled.o=l;this.lled.style.opacity=l}
     if(this.an!==an){this.an=an;this.host.querySelector('.onled').style.opacity=an?1:0}
+  }
+  /* Mischfarbe der RGB-LED aus drei Helligkeiten. Gemischt wird Licht: Rot und Grün ergibt Gelb */
+  farbe(e,l){
+    const m=Math.max(...l);if(m<.02)return;const f=[[255,30,20],[20,230,60],[30,70,255]],r=[0,1,2].map(k=>f.reduce((s,x,i)=>s+x[k]*l[i]/m,0)),g=Math.max(...r,255),c=r.map(x=>Math.round(x/g*255)),t=c.join(' ');
+    if(e.f!==t){e.f=t;e.style.setProperty('--c',t);e.style.setProperty('--h',c.map(x=>Math.round(x+(255-x)*.45)).join(' '))}
   }
   /* Orange Hervorhebungen: Spalten/Schienen (als Streifen), Flächen am Board, Ziele zum Antippen */
   zeig({streifen=[],flaeche=[],pins=[],teile=[],ziele=[],linie}={}){
@@ -292,6 +320,7 @@ class Brett{
         const t=s.id&&this.teile.find(q=>q.id===s.id);
         if(t?.t==='kabel'){const k=kurve(...t.p),um=t.p[0]!==s.von;for(let i=0;i<=14;i++)dazu(...this.aufKurve(k,um?1-i/14:i/14))}
         else if(t?.t==='led'||t?.t==='summer'){const [x,y]=mitteOben(t),a=platz(s.von),b=platz(s.nach);dazu(...a);dazu(a[0],y-18);dazu(x,y-26);dazu(b[0],y-18);dazu(...b)}
+        else if(t?.t==='rgb'){const [x,y]=mitteOben(t),a=platz(s.von),b=platz(s.nach);dazu(...a);dazu(x+(a[0]-x)*.4,y-15);dazu(x,y-28);dazu(x+(b[0]-x)*.4,y-15);dazu(...b)}
         else{dazu(...platz(s.von));dazu(...platz(s.nach))}
       }
       let w=0;const m=[0];for(let i=1;i<l.length;i++)m.push(w+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]));

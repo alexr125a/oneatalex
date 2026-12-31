@@ -6,7 +6,7 @@
      frage    antworten:[[Text, Erklärung, richtig?], …]
      stecke   teile:[{…Teil, sag}] nacheinander stecken, weg:[ids] vorher abbauen, rest:[Teile, die von selbst dazukommen]
      versuch  Knopf, der etwas vorführt: knopf, teile (Schaltung danach), danach (Text)
-     code     Programm laufen lassen: fertig = 'zeilen' (6 Zeilen oder Abspielen), 'druck' (Taster), 'dreh' (Regler), 'text' (Monitor), 'ende' (einzelne Befehle sind durch)
+     code     Programm laufen lassen: fertig = 'zeilen' (6 Zeilen oder Abspielen), 'druck' (Taster, Bewegungsmelder), 'dreh' (Regler oder Joystick), 'text' (Monitor), 'ende' (einzelne Befehle sind durch)
      zerlege  Programmstück verstehen: zeile = der Code, teile:[{s:'Stück'} oder {z:[von,bis]}, t:Erklärung, wort:Übersetzung] der Reihe nach
      finde    richtige Zeile antippen: zeile = der Code, zeilen:[Nummern], richtig = Code danach, block:[von,bis], daneben / falsch:{nr:Text}
      kette    glieder:[{n:Name, zeig}] leuchten nacheinander auf
@@ -104,6 +104,68 @@ const DIMMTEILE=mit(LED1,K('k9','D9','a10','gelb'),...DREH);
 const AMPELTEILE=[...[[5,'rot',12],[8,'gelb',11],[11,'gruen',10]].flatMap(([c,f,p])=>[L('l'+p,c,f),R('r'+p,'b'+(c-1),'-'+(c-1)),K('k'+p,'D'+p,'a'+c,{rot:'orange',gelb:'gelb',gruen:'gruen'}[f])]),K('gnd','GND1','-9','schwarz'),TA('t',19,'blau'),K('tg','a19','-19','schwarz'),K('t2','D2','a21','blau')];
 const BLINKERTEILE=[...[[5,12],[17,8]].flatMap(([c,p])=>[L('l'+p,c,'gelb'),R('r'+p,'b'+(c-1),'-'+(c-1)),K('k'+p,'D'+p,'a'+c,'gelb')]),K('gnd','GND1','-9','schwarz'),TA('tl',9,'gelb'),TA('tr',21,'gelb'),K('t3','D3','a11','blau'),K('t2','D2','a23','gruen'),K('tlg','b9','-10','schwarz'),K('trg','b21','-21','schwarz')];
 const PARKTEILE=[{id:'s',t:'abstand',p:['e6','e7','e8','e9']},{id:'b',t:'summer',p:['e19','e21']},K('gnd','GND1','-11','schwarz'),K('v5','5V','+15','rot'),K('sv','a6','+6','rot'),K('sg','a9','-9','schwarz'),K('st','D10','a7','gelb'),K('se','D9','a8','gruen'),K('b6','D6','a19','orange'),K('bg','a21','-21','schwarz')];
+
+/* Sensoren und Bewegung */
+const RGB={id:'rgb',t:'rgb',p:['e12','e13','e14','e15']},RGBTEILE=[RGB,K('rg','a13','-13','schwarz'),R('rr','b12','b9'),K('k11','D11','a9','rot'),R('rgr','b14','b17'),K('k10','D10','a17','gruen'),R('rb','c15','c20'),K('k9','D9','a20','blau'),K('gnd','GND1','-6','schwarz')];
+const FARBE3='pinMode(11,OUTPUT);pinMode(10,OUTPUT);pinMode(9,OUTPUT);';
+const LICHTTEILE=[{id:'ldr',t:'ldr',p:['e18','e20']},R('rm','b20','-22',10000),K('la','A0','a20','blau'),K('l5','a18','+18','rot'),K('p5','5V','+15','rot')];
+const WARMTEILE=[{id:'ntc',t:'ntc',p:['e18','e20']},...LICHTTEILE.slice(1)],LED9=mit(LED1,K('k9','D9','a10','gelb')),NACHT=mit(LED9,...LICHTTEILE),HEISS=mit(LED1,P13,...WARMTEILE);
+const STICK={id:'j',t:'joystick',p:['e12','e13','e14','e15','e16']},STICKTEILE=[L('ll',5,'gelb'),R('rl','b4','-4'),K('k11','D11','a5','gelb'),L('lr',23,'gruen'),R('rr','b22','-22'),K('k3','D3','a23','gruen'),K('gnd','GND1','-7','schwarz'),STICK,K('jg','a12','-12','schwarz'),K('j5','a13','+13','rot'),K('jx','A0','a14','blau'),K('jy','A1','a15','lila'),K('js','D7','a16','orange'),K('p5','5V','+17','rot')];
+const MELDER={id:'m',t:'pir',p:['e17','e18','e19']},MELDERTEILE=mit(LED1,P13,MELDER,K('m5','a17','+17','rot'),K('mo','D2','a18','blau'),K('mg','a19','-19','schwarz'),K('p5','5V','+15','rot'));
+const SERVO={id:'s',t:'servo',p:['e7','e8','e9']},SERVOTEILE=[SERVO,K('sg','a7','-7','schwarz'),K('s5','a8','+8','rot'),K('ss','D9','a9','orange'),K('gnd','GND1','-11','schwarz'),K('p5','5V','+15','rot')],LENKTEILE=mit(SERVOTEILE,...DREH.filter(t=>t.id!=='p5'));
+const NACHTLICHT=`void setup() {
+  pinMode(9, OUTPUT);
+}
+
+void loop() {
+  int wert = analogRead(A0);
+  if (wert < 400) {
+    digitalWrite(9, HIGH);
+  } else {
+    digitalWrite(9, LOW);
+  }
+  delay(50);
+}`;
+const FLURLICHT=`void setup() {
+  pinMode(13, OUTPUT);
+  pinMode(2, INPUT);
+}
+
+void loop() {
+  if (digitalRead(2) == HIGH) {
+    digitalWrite(13, HIGH);
+    delay(100);
+  } else {
+    digitalWrite(13, LOW);
+  }
+}`;
+const WARNUNG=`void setup() {
+  pinMode(13, OUTPUT);
+}
+
+void loop() {
+  int wert = analogRead(A0);
+  int grad = map(wert, 240, 760, 0, 50);
+  if (grad > 35) {
+    digitalWrite(13, HIGH);
+  } else {
+    digitalWrite(13, LOW);
+  }
+  delay(100);
+}`;
+const HINHER=`#include <Servo.h>
+Servo motor;
+
+void setup() {
+  motor.attach(9);
+}
+
+void loop() {
+  motor.write(0);
+  delay(1000);
+  motor.write(180);
+  delay(1000);
+}`;
 
 const LEKTIONEN=[
 {id:'board',titel:'Was ist das Board?',kurz:'Pins, Strom und Masse',gruppe:'Grundlagen',start:[],
@@ -280,6 +342,212 @@ void loop() {
 }`,
    pruefe(c){const p=probe(DIMMTEILE,c,1500);if(p.fehler)return p.fehler;return p.text.split('\n').length>3||'Es kommt noch kein Text an.'},
    danach:'Beide gefunden. Genau so suchst du später auch am echten Board.'},
+ ]},
+{id:'rgb',titel:'Die RGB-LED',kurz:'Farben mischen',gruppe:'Sensoren und Bewegung',start:[],
+ kannst:['Du schließt eine LED mit drei Farben an','Du mischst Farben mit analogWrite','Du baust dir einen eigenen Befehl'],
+ schritte:[
+  {art:'info',titel:'Drei LEDs in einer',text:'In dieser LED stecken drei kleine: <b>R</b>ot, <b>G</b>rün und <b>B</b>lau. Aus diesen drei Farben lässt sich fast jede andere mischen. Jeder Bildschirm macht das genauso.'},
+  {art:'stecke',titel:'Ein Bein ist für alle da',teile:[{...RGB,sag:'Vier Beine. Das längste, das zweite von links, kommt in Spalte 13.'},{...RGBTEILE[1],sag:'Das längste Bein ist das Minus für alle drei Farben.'}]},
+  {art:'stecke',titel:'Jede Farbe braucht ihren Widerstand',teile:[{...RGBTEILE[2],sag:'Links ist das Bein für Rot. Der Widerstand führt es zur Seite.'},{...RGBTEILE[3],sag:'Rot hängt dann an Pin 11.'}],rest:RGBTEILE.slice(4)},
+  {art:'code',titel:'Nur Rot',text:'<b>analogWrite</b> kennst du vom Dimmen: 0 ist aus, 255 ist ganz hell. Rot hängt an Pin 11, Grün an 10 und Blau an 9.',kurz:FARBE3,code:'analogWrite(11, 255);\nanalogWrite(10, 0);\nanalogWrite(9, 0);',fertig:'ende',danach:'Rot ist an, die anderen beiden sind aus.'},
+  {art:'code',titel:'Zwei Farben zusammen',text:'Jetzt sind Rot und Grün gleichzeitig an. Was kommt wohl heraus? Spiele ab.',kurz:FARBE3,code:'analogWrite(11, 255);\nanalogWrite(10, 255);\nanalogWrite(9, 0);',fertig:'ende',danach:'Gelb! Licht mischt sich anders als Farbe aus dem Malkasten.'},
+  {art:'aufgabe',titel:'Misch ein Lila',text:'Lila entsteht aus <b>Rot und Blau</b>. Grün bleibt aus. Die drei Zahlen gehören der Reihe nach zu Rot, Grün und Blau.',kurz:FARBE3,code:'analogWrite(11, 255);\nanalogWrite(10, 255);\nanalogWrite(9, 0);',wichtig:[/analogWrite\(\d+, (\d+)/g],
+   pruefe(c){const p=probe(RGBTEILE,c,200);if(p.fehler)return p.fehler;if([...c.matchAll(/analogWrite\(\d+, (\d+)/g)].some(m=>+m[1]>255))return '255 ist das Höchste.';const [r,g,b]=['r','g','b'].map(f=>hellBei(p.led['rgb.'+f],150));return r>.3&&b>.3&&g<.1||(g>=.1?'Grün ist noch an. Es soll auf 0 stehen.':r<=.3&&b<=.3?'Jetzt ist es fast dunkel.':b<=.3?'Blau fehlt noch. Das ist die letzte Zahl.':'Rot fehlt noch. Das ist die erste Zahl.')},
+   danach:'Schönes Lila. Mit kleineren Zahlen wird es dunkler oder kippt mehr zu einer Seite.'},
+  {art:'zerlege',titel:'Ein eigener Befehl',text:'Drei Zeilen für jede Farbe sind viel Tipperei. Bau dir einen Befehl, der alle drei erledigt. Tippe die Teile an.',zeile:'void farbe(int r, int g, int b) {\n  analogWrite(11, r);\n  analogWrite(10, g);\n  analogWrite(9, b);\n}',teile:[{s:'farbe',t:'So heißt dein Befehl. Den Namen darfst du dir aussuchen.'},{s:'int r, int g, int b',t:'Drei Zahlen gibst du ihm mit: wie viel Rot, wie viel Grün, wie viel Blau.'},{s:'analogWrite(11, r);',t:'Die erste Zahl geht an den roten Pin. Darunter genauso für Grün und Blau.'}]},
+  {art:'luecke',titel:'Farbwechsel',text:'Die LED soll erst <b>Rot</b>, dann <b>Grün</b> und dann <b>Lila</b> leuchten. Setze den neuen Befehl ein.',code:`void farbe(int r, int g, int b) {
+  analogWrite(11, r);
+  analogWrite(10, g);
+  analogWrite(9, b);
+}
+
+void setup() {
+  pinMode(11, OUTPUT);
+  pinMode(10, OUTPUT);
+  pinMode(9, OUTPUT);
+}
+
+void loop() {
+  ⟦farbe(255, 0, 0);⟧
+  delay(1000);
+  ⟦farbe(0, 255, 0);⟧
+  delay(1000);
+  ⟦farbe(255, 0, 255);⟧
+  delay(1000);
+}`,wahl:['farbe(0, 255, 0);','farbe(255, 0, 255);','farbe(255, 0, 0);'],danach:'Super. Eine Zeile pro Farbe, und das Programm bleibt kurz.'},
+ ]},
+{id:'licht',titel:'Der Lichtsensor',kurz:'Ein Nachtlicht bauen',gruppe:'Sensoren und Bewegung',start:LED9,
+ kannst:['Du misst, wie hell es ist','Du weißt, wozu der zweite Widerstand da ist','Du schaltest eine LED bei Dunkelheit ein'],
+ schritte:[
+  {art:'info',titel:'Ein Widerstand, der Licht spürt',text:'Der Lichtsensor ist ein <b>Widerstand</b>, der sich ändert. Im Hellen lässt er viel Strom durch, im Dunkeln fast keinen.'},
+  {art:'stecke',titel:'Sensor einstecken',teile:[{...LICHTTEILE[0],sag:'Er hat kein Plus und kein Minus, du kannst ihn beliebig herum stecken.'},{...LICHTTEILE[3],sag:'Linkes Bein zur Plus-Schiene.'}],rest:[LICHTTEILE[4]]},
+  {art:'stecke',titel:'Der Partner',teile:[{...LICHTTEILE[1],sag:'Ein fester Widerstand vom rechten Bein zur Minus-Schiene.'},{...LICHTTEILE[2],sag:'Dazwischen misst Pin A0.'}]},
+  {art:'info',titel:'Warum zwei?',text:'Das Board kann nur <b>Spannung</b> messen, keinen Widerstand. Die beiden teilen sich die 5 Volt, so wie im Drehregler. Je heller es ist, desto mehr kommt bei A0 an.',blick:'schaltung',zeig:{streifen:['a20'],teile:['ldr','rm']}},
+  {art:'code',titel:'Hell und dunkel',text:'Das Programm kennst du schon. Spiele ab, verschiebe das <b>Licht</b> und schau auf die Zahlen.',code:MONITOR,fertig:'dreh',monitor:true,danach:'Viel Licht, große Zahl. Wenig Licht, kleine Zahl.'},
+  {art:'frage',titel:'Du hältst die Hand über den Sensor. Was macht der Wert?',text:'Denk an die Zahlen von eben.',blick:'schaltung',antworten:[['Er wird größer','Andersherum: Größer wird er, wenn mehr Licht kommt.'],['Er wird kleiner','Richtig. Weniger Licht, weniger Spannung, kleinere Zahl.',true],['Er bleibt gleich','Dann würde der Sensor ja nichts merken.']]},
+  {art:'code',titel:'Das Nachtlicht',text:'Ist der Wert <b>kleiner als 400</b>, geht die LED an. Spiele ab und mach es dunkel.',code:NACHTLICHT,fertig:'dreh',werte:true,danach:'Im Dunkeln an, im Hellen aus. Ganz von allein.'},
+  {art:'aufgabe',titel:'Erst wenn es richtig dunkel ist',text:'Die LED geht zu früh an. Bei <b>30 % Licht</b> soll sie noch aus sein, im Dunkeln aber an. Ändere die Grenze.',code:NACHTLICHT,wichtig:[/wert < (\d+)/g],
+   pruefe(c){const p=probe(NACHT,c,900,[[300,{ldr:.03}],[600,{ldr:.95}]],{ldr:.3});if(p.fehler)return p.fehler;const [a,b,d]=[250,550,880].map(t=>hellBei(p.led.led,t)>.3);return !a&&b&&!d||(a?'Bei 30 % ist sie noch an. Nimm eine kleinere Zahl.':!b?'Jetzt geht sie auch im Dunkeln nicht mehr an. Nimm eine größere Zahl.':'Im Hellen soll sie aus sein.')},
+   danach:'Genau so stellt man eine Grenze ein: ausprobieren, bis es passt.'},
+  {art:'luecke',titel:'Sanft statt plötzlich',text:'Je dunkler es wird, desto heller die LED. Diesmal rechnet <b>map</b> rückwärts.',code:`void setup() {
+  pinMode(9, OUTPUT);
+}
+
+void loop() {
+  int wert = ⟦analogRead(A0)⟧;
+  int hell = ⟦map⟧(wert, 0, 1023, ⟦255, 0⟧);
+  analogWrite(9, hell);
+  delay(20);
+}`,wahl:['255, 0','analogRead(A0)','map'],danach:'Klasse. Verschiebe das Licht und schau, wie sie mitgeht.'},
+ ]},
+{id:'joystick',titel:'Der Joystick',kurz:'In alle Richtungen steuern',gruppe:'Sensoren und Bewegung',start:STICKTEILE.slice(0,7),
+ kannst:['Du liest beide Richtungen eines Joysticks','Du prüfst mehrere Fälle mit else if','Du fragst den Knopf im Stick ab'],
+ schritte:[
+  {art:'info',titel:'Zwei Regler und ein Taster',text:'Unter dem Stick sitzen zwei <b>Drehregler</b>: einer für links und rechts, einer für hoch und runter. Drückst du von oben drauf, schaltet noch ein <b>Taster</b>.'},
+  {art:'stecke',titel:'Joystick anschließen',teile:[{...STICK,sag:'Fünf Beine nebeneinander, das linke in Spalte 12.'},{...STICKTEILE[8],sag:'GND geht zur Minus-Schiene.'},{...STICKTEILE[9],sag:'+5V geht zur Plus-Schiene.'}],rest:[STICKTEILE[13]]},
+  {art:'stecke',titel:'Drei Signale',teile:[{...STICKTEILE[10],sag:'VRx meldet links und rechts. Er kommt an A0.'},{...STICKTEILE[11],sag:'VRy meldet hoch und runter. Er kommt an A1.'},{...STICKTEILE[12],sag:'SW ist der Taster. Er kommt an Pin 7.'}]},
+  {art:'code',titel:'Links und rechts',text:'Spiele ab und zieh den <b>Stick</b> nach links und rechts. Zieh ihn auch mal nach oben.',fertig:'dreh',monitor:true,code:`void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int x = analogRead(A0);
+  Serial.println(x);
+  delay(200);
+}`,danach:'Links 0, rechts 1023. Hoch und runter merkt A0 nicht, dafür ist A1 da.'},
+  {art:'frage',titel:'Du lässt den Stick los. Was misst A0 ungefähr?',text:'Er springt von selbst in die Mitte.',blick:'schaltung',antworten:[['0','Das kommt nur, wenn du ihn ganz nach links ziehst.'],['512','Richtig, die Mitte zwischen 0 und 1023.',true],['1023','Das kommt nur ganz rechts.']]},
+  {art:'zerlege',titel:'Mehr als zwei Fälle',text:'Links, rechts oder Mitte: Das sind drei Fälle. Dafür gibt es <b>else if</b>. Tippe die Teile an.',zeile:'if (x < 300) {\n  digitalWrite(11, HIGH);\n} else if (x > 700) {\n  digitalWrite(3, HIGH);\n}',teile:[{s:'x < 300',t:'<b>Erste Frage:</b> Ist der Stick links? Dann geht die linke LED an Pin 11 an.'},{s:'else if',t:'<b>else if</b> heißt „sonst, wenn“. Diese Frage kommt nur dran, wenn die erste nicht gestimmt hat.'},{s:'x > 700',t:'<b>Zweite Frage:</b> Ist er rechts? Dann geht die rechte LED an Pin 3 an.'}]},
+  {art:'luecke',titel:'Zeig mir die Richtung',text:'Links soll die gelbe LED leuchten, rechts die grüne. In der Mitte sind beide aus.',code:`void setup() {
+  pinMode(11, OUTPUT);
+  pinMode(3, OUTPUT);
+}
+
+void loop() {
+  int x = analogRead(⟦A0⟧);
+  digitalWrite(11, LOW);
+  digitalWrite(3, LOW);
+  if (x ⟦<⟧ 300) {
+    digitalWrite(11, HIGH);
+  } ⟦else if⟧ (x ⟦>⟧ 700) {
+    digitalWrite(3, HIGH);
+  }
+  delay(50);
+}`,wahl:['>','else if','A0','<'],danach:'Läuft! Zieh den Stick und schau auf die beiden LEDs.'},
+  {art:'code',titel:'Hoch heißt heller',text:'Die andere Richtung liegt an <b>A1</b>. Spiele ab und zieh den Stick langsam nach oben und nach unten.',fertig:'dreh',werte:true,code:`void setup() {
+  pinMode(11, OUTPUT);
+  pinMode(3, OUTPUT);
+}
+
+void loop() {
+  int y = analogRead(A1);
+  int hell = map(y, 0, 1023, 0, 255);
+  analogWrite(11, hell);
+  analogWrite(3, hell);
+  delay(20);
+}`,danach:'Oben hell, unten dunkel. Je nach Bauart kann das beim echten Joystick andersherum sein.'},
+  {art:'luecke',titel:'Und jetzt drücken',text:'Der Taster im Stick arbeitet wie jeder andere: Gedrückt verbindet er mit GND.',code:`void setup() {
+  pinMode(11, OUTPUT);
+  pinMode(3, OUTPUT);
+  pinMode(7, ⟦INPUT_PULLUP⟧);
+}
+
+void loop() {
+  if (⟦digitalRead(7)⟧ == ⟦LOW⟧) {
+    digitalWrite(11, HIGH);
+    digitalWrite(3, HIGH);
+  } else {
+    digitalWrite(11, LOW);
+    digitalWrite(3, LOW);
+  }
+}`,wahl:['LOW','digitalRead(7)','INPUT_PULLUP'],danach:'Stark, jetzt kennst du alle drei Signale vom Joystick.'},
+ ]},
+{id:'bewegung',titel:'Bewegungsmelder',kurz:'Licht geht von allein an',gruppe:'Sensoren und Bewegung',start:mit(LED1,P13),
+ kannst:['Du erkennst Bewegung mit einem Sensor','Du weißt, wann INPUT ohne PULLUP reicht','Du zählst mit, wie oft etwas passiert'],
+ schritte:[
+  {art:'info',titel:'Er spürt Wärme',text:'Menschen und Tiere strahlen Wärme ab. Bewegt sich etwas Warmes vor der weißen Kuppel, meldet der Sensor das. Lichter im Treppenhaus gehen oft genauso an.'},
+  {art:'stecke',titel:'Bewegungsmelder anschließen',teile:[{...MELDER,sag:'Drei Beine: Strom, Signal und Masse.'},{...MELDERTEILE.find(t=>t.id==='m5'),sag:'VCC geht zur Plus-Schiene.'},{...MELDERTEILE.find(t=>t.id==='mo'),sag:'OUT in der Mitte ist das Signal. Es kommt an Pin 2.'},{...MELDERTEILE.find(t=>t.id==='mg'),sag:'GND geht zur Minus-Schiene.'}],rest:[MELDERTEILE.find(t=>t.id==='p5')]},
+  {art:'messen',titel:'Was meldet er?',text:'Drücke auf <b>Bewegen</b> und schau auf den Wert. Danach kurz warten.',pin:'D2',danach:'Bewegung heißt <b>HIGH</b>. Danach bleibt er noch ein paar Sekunden an.'},
+  {art:'frage',titel:'Beim Taster stand INPUT_PULLUP. Hier reicht INPUT. Warum?',text:'Denk daran, was der Taster ohne Druck gemacht hat.',blick:'schaltung',antworten:[['Der Sensor schickt immer selbst HIGH oder LOW','Richtig. Ein Taster ist losgelassen einfach offen, der Sensor nie.',true],['Pin 2 kann kein PULLUP','Doch, beim Taster hing er genau an diesem Pin.'],['Der Sensor braucht keinen Strom','Doch, dafür sind VCC und GND da.']]},
+  {art:'code',titel:'Licht an!',text:'Spiele ab und drücke ein paar Mal auf <b>Bewegen</b>.',code:FLURLICHT,fertig:'druck',danach:'Bewegt sich etwas, geht das Licht an. Kurz danach geht es wieder aus.'},
+  {art:'aufgabe',titel:'Lass das Licht länger an',text:'So kurz ist unpraktisch. Nach einer Bewegung soll es <b>mindestens 10 Sekunden</b> brennen. Ändere die Pause.',code:FLURLICHT,wichtig:[/delay\((\d+)/g],
+   pruefe(c){const p=probe(MELDERTEILE,c,16000,[[500,{m:1}],[700,{m:0}]]);if(p.fehler)return p.fehler;const l=abschnitte(p.led.led),a=l.find(x=>x.an);return !a?'Das Licht geht gerade gar nicht an.':Number.isNaN(a.ms)||a.ms>=9900||`Gerade sind es nur ungefähr ${Math.round(a.ms/1000)} Sekunden. 10 Sekunden sind 10000.`},
+   danach:'Passt. Solange sich weiter etwas bewegt, bleibt es sogar noch länger an.'},
+  {art:'luecke',titel:'Wie oft war jemand da?',text:'Eine Variable ganz oben zählt mit. Dort merkt sie sich den Wert über alle Runden.',monitor:true,code:`int anzahl = 0;
+
+void setup() {
+  pinMode(2, INPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  if (digitalRead(2) == ⟦HIGH⟧) {
+    ⟦anzahl++⟧;
+    Serial.println(⟦anzahl⟧);
+    delay(5000);
+  }
+}`,wahl:['anzahl','HIGH','anzahl++'],danach:'Jetzt zählt dein Board mit. Drücke alle paar Sekunden auf Bewegen.'},
+ ]},
+{id:'thermometer',titel:'Das Thermometer',kurz:'Temperatur messen',gruppe:'Sensoren und Bewegung',start:mit(LED1,P13),
+ kannst:['Du misst eine Temperatur','Du machst aus Messwerten echte Grad','Du lässt dich warnen, wenn es zu warm wird'],
+ schritte:[
+  {art:'info',titel:'Ein Widerstand, der Wärme spürt',text:'Der <b>Temperaturfühler</b> arbeitet wie der Lichtsensor, nur mit Wärme: Je wärmer es ist, desto mehr Strom lässt er durch.'},
+  {art:'stecke',titel:'Fühler anschließen',teile:[{...WARMTEILE[0],sag:'Auch hier ist egal, wie herum er steckt.'},{...WARMTEILE[1],sag:'Der feste Partner, vom rechten Bein zur Minus-Schiene.'},{...WARMTEILE[2],sag:'Dazwischen misst wieder A0.'}],rest:WARMTEILE.slice(3)},
+  {art:'code',titel:'Erst mal nur Zahlen',text:'Spiele ab und ändere die <b>Temperatur</b>. Was schreibt das Board?',code:MONITOR,fertig:'dreh',monitor:true,danach:'Wärmer heißt größere Zahl. Grad sind das aber noch nicht.'},
+  {art:'zerlege',titel:'Aus Zahlen werden Grad',text:'Du brauchst zwei Punkte, die du kennst. Den Rest rechnet <b>map</b> aus. Tippe die Teile an.',zeile:'map(wert, 240, 760, 0, 50)',teile:[{s:'wert',t:'Die Zahl, die das Board gemessen hat.'},{s:'240, 760',t:'<b>Gemessen:</b> Bei 0 Grad kommt ungefähr 240 heraus, bei 50 Grad ungefähr 760.'},{s:'0, 50',t:'<b>Gesucht:</b> Aus 240 werden 0 Grad, aus 760 werden 50 Grad. Dazwischen stimmt es auf ein bis zwei Grad genau.'}]},
+  {art:'luecke',titel:'Dein Thermometer',text:'Im Monitor soll zum Beispiel „22 Grad“ stehen.',monitor:true,code:`void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int wert = analogRead(A0);
+  int grad = ⟦map⟧(wert, 240, 760, 0, 50);
+  Serial.⟦print⟧(⟦grad⟧);
+  Serial.⟦println⟧(" Grad");
+  delay(500);
+}`,wahl:['println','grad','map','print'],danach:'Fertig ist dein Thermometer. Ändere die Temperatur und lies mit.'},
+  {art:'aufgabe',titel:'Achtung, warm!',text:'Die LED warnt dich, wenn es wärmer als 35 Grad wird. Sie soll sich schon ab <b>26 Grad</b> melden.',code:WARNUNG,wichtig:[/grad > (\d+)/g],
+   pruefe(c){const p=probe(HEISS,c,1200,[[600,{ntc:28}]],{ntc:23});if(p.fehler)return p.fehler;const a=hellBei(p.led.led,550)>.3,b=hellBei(p.led.led,1180)>.3;return !a&&b||(a?'Jetzt warnt sie schon bei 23 Grad. Das ist zu früh.':'Bei 28 Grad ist sie noch aus. Ändere die Zahl hinter dem >.')},
+   danach:'Richtig. So passt ein Board auf ein Terrarium, ein Gewächshaus oder den Serverschrank auf.'},
+ ]},
+{id:'servo',titel:'Der Servo',kurz:'Etwas gezielt bewegen',gruppe:'Sensoren und Bewegung',start:[],
+ kannst:['Du holst dir fertige Befehle aus einer Bibliothek','Du drehst einen Servo auf einen genauen Winkel','Du steuerst ihn mit einem Drehregler'],
+ schritte:[
+  {art:'info',titel:'Ein Motor, der Winkel kennt',text:'Ein normaler Motor dreht sich einfach. Ein <b>Servo</b> dreht seinen Arm genau dorthin, wo du ihn haben willst, zwischen 0 und 180 Grad. So lenken zum Beispiel Modellautos.'},
+  {art:'stecke',titel:'Servo anschließen',teile:[{...SERVO,sag:'Sein Stecker hat drei Kabel. Braun kommt in Spalte 7.'},{...SERVOTEILE[1],sag:'Braun ist GND, also zur Minus-Schiene.'},{...SERVOTEILE[2],sag:'Rot ist der Strom, also zur Plus-Schiene.'},{...SERVOTEILE[3],sag:'Orange ist das Signal. Es kommt an Pin 9.'}],rest:SERVOTEILE.slice(4)},
+  {art:'zerlege',titel:'Fertige Befehle holen',text:'Einen Servo anzusteuern ist knifflig. Zum Glück hat das schon jemand programmiert. Tippe beide Zeilen an.',zeile:'#include <Servo.h>\nServo motor;',teile:[{s:'#include <Servo.h>',t:'Diese Zeile holt eine <b>Bibliothek</b> dazu: eine Sammlung fertiger Befehle, hier für Servos. Sie steht immer ganz oben.'},{s:'Servo motor;',t:'So legst du einen Servo an und gibst ihm einen Namen. Hier heißt er <b>motor</b>.'}]},
+  {art:'zerlege',titel:'Zwei neue Befehle',text:'Vor dem Punkt steht, <b>wer</b> etwas tun soll. Dahinter steht, <b>was</b>.',zeile:'motor.attach(9);\nmotor.write(90);',teile:[{s:'motor.attach(9);',t:'<b>attach</b> heißt anschließen: Der Servo hängt an Pin 9. Das muss das Board nur einmal wissen.'},{s:'motor.write(90);',t:'<b>write</b> sagt ihm den Winkel. 90 Grad ist genau die Mitte.'}]},
+  {art:'code',titel:'Hin und her',text:'Spiele ab und schau auf den weißen Arm.',code:HINHER,fertig:'zeilen',danach:'Von 0 bis 180 Grad ist es genau ein halber Kreis.'},
+  {art:'aufgabe',titel:'Nicht so weit',text:'Der Arm soll nur noch zwischen <b>45 und 135 Grad</b> hin und her gehen.',code:HINHER,wichtig:[/write\((\d+)/g],
+   pruefe(c){const p=probe(SERVOTEILE,c,5000);if(p.fehler)return p.fehler;const w=[...new Set(p.servo.slice(1).map(x=>x[1]))].sort((a,b)=>a-b);return w.join()==='45,135'||(w.length<2?'Gerade bewegt er sich nicht hin und her.':`Gerade geht er von ${w[0]} bis ${w.at(-1)} Grad.`)},
+   danach:'Genau, ein Viertelkreis.'},
+  {art:'luecke',titel:'Ganz langsam',text:'Mit einer Schleife geht es Grad für Grad. Der Arm soll von 0 bis 180 wandern und dann zurückspringen.',code:`#include <Servo.h>
+Servo motor;
+
+void setup() {
+  motor.⟦attach⟧(9);
+}
+
+void loop() {
+  for (int w = 0; w <= ⟦180⟧; ⟦w++⟧) {
+    motor.write(⟦w⟧);
+    delay(15);
+  }
+  delay(500);
+}`,wahl:['w++','180','attach','w'],danach:'Schön sanft. Jede Runde ein Grad weiter.'},
+  {art:'stecke',titel:'Jetzt lenkst du',teile:[{...POTI,sag:'Den kennst du schon. Er kommt in die Spalten 19, 20 und 21.'},{...DREH[4],sag:'Das mittlere Bein geht wieder zu A0.'}],rest:[DREH[1],DREH[3]]},
+  {art:'luecke',titel:'Der Arm folgt dir',text:'Der Regler liefert 0 bis 1023, der Servo braucht 0 bis 180. Du weißt schon, was da hilft.',code:`#include <Servo.h>
+Servo motor;
+
+void setup() {
+  motor.attach(9);
+}
+
+void loop() {
+  int wert = analogRead(A0);
+  int winkel = ⟦map⟧(wert, 0, 1023, ⟦0, 180⟧);
+  motor.⟦write⟧(winkel);
+  delay(20);
+}`,wahl:['0, 180','write','map'],danach:'Fantastisch! Dreh am Regler, der Servo macht jede Bewegung mit.'},
  ]},
 
 {id:'ampel',titel:'Ampel',kurz:'Mit Taste für Fußgänger',gruppe:'Projekte',symbol:'ampel',start:[],

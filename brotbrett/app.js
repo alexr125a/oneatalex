@@ -12,13 +12,15 @@ const I={                                               // kleine Symbole
   schritt:'<svg viewBox="0 0 16 16"><path d="M4 3.8v8.4L10 8z" fill="currentColor" stroke-width="1.5"/><path d="M12.6 3.6v8.8"/></svg>',stift:'<svg viewBox="0 0 16 16"><path d="m3 13 .7-3L10.5 3.2a1.5 1.5 0 0 1 2.3 2.3L6 12.3z"/></svg>',plus:'<svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>',
   undo:'<svg viewBox="0 0 16 16"><path d="M5.5 3 2.8 5.7l2.7 2.7M3 5.7h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>',nah:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.2 3.2M7 5v4M5 7h4"/></svg>',weg:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.2 3.2M5 7h4"/></svg>',ok:'<svg viewBox="0 0 16 16"><path d="m3.2 8.5 3.1 3.1 6.5-7"/></svg>',x:'<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>',
   mehr:'<svg viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></g></svg>'};
-const NAME={kabel:'Kabel',led:'LED',widerstand:'Widerstand',taster:'Taster',poti:'Drehregler',summer:'Summer',abstand:'Abstandssensor'};
+const NAME={kabel:'Kabel',led:'LED',widerstand:'Widerstand',taster:'Taster',poti:'Drehregler',summer:'Summer',abstand:'Abstandssensor',rgb:'RGB-LED',ldr:'Lichtsensor',joystick:'Joystick',pir:'Bewegungsmelder',ntc:'Temperaturfühler',servo:'Servo'};
+const teilName=t=>NAME[t.t]+(t.t==='widerstand'?` ${(t.ohm||220)>=1000?t.ohm/1000+' k':(t.ohm||220)+' '}Ω`:'');
 /* Bild eines Bauteils für Listen */
 const symbol={};
-function teilSymbol(t,farbe){
-  const k=t+(farbe||'');if(symbol[k])return symbol[k];
-  const m={kabel:[{t:'kabel',p:['a3','a7'],farbe:farbe||'gelb'},[28,92,54,30]],led:[{t:'led',p:['e10','e9'],farbe:farbe||'rot'},[80,24,40,56]],widerstand:[{t:'widerstand',p:['c10','c14'],ohm:220},[100,84,50,24]],taster:[{t:'taster',p:['e9','f9','e11','f11'],farbe},[86,48,38,36]],
-    poti:[{t:'poti',p:['e9','e10','e11']},[84,28,42,52]],summer:[{t:'summer',p:['e9','e11']},[84,38,42,42]],abstand:[{t:'abstand',p:['e9','e10','e11','e12']},[56,14,108,66]]}[t];
+function teilSymbol(t,farbe,ohm){
+  const k=t+(farbe||'')+(ohm||'');if(symbol[k])return symbol[k];
+  const m={kabel:[{t:'kabel',p:['a3','a7'],farbe:farbe||'gelb'},[28,92,54,30]],led:[{t:'led',p:['e10','e9'],farbe:farbe||'rot'},[80,24,40,56]],widerstand:[{t:'widerstand',p:['c10','c14'],ohm:ohm||220},[100,84,50,24]],taster:[{t:'taster',p:['e9','f9','e11','f11'],farbe},[86,48,38,36]],
+    poti:[{t:'poti',p:['e9','e10','e11']},[84,28,42,52]],summer:[{t:'summer',p:['e9','e11']},[84,38,42,42]],abstand:[{t:'abstand',p:['e9','e10','e11','e12']},[56,14,108,66]],
+    rgb:[{t:'rgb',p:['e9','e10','e11','e12']},[88,26,44,54]],ldr:[{t:'ldr',p:['e9','e11']},[86,38,38,42]],ntc:[{t:'ntc',p:['e9','e11']},[86,37,38,42]],joystick:[{t:'joystick',p:['e8','e9','e10','e11','e12']},[68,-4,74,84]],pir:[{t:'pir',p:['e9','e10','e11']},[70,13,70,66]],servo:[{t:'servo',p:['e9','e10','e11']},[62,-3,86,84]]}[t];
   return symbol[k]=`<svg class="sym" viewBox="${m[1].join(' ')}" aria-hidden="true">${teilBild(m[0]).replace(/leda/g,'sy'+k)}</svg>`;
 }
 
@@ -45,7 +47,7 @@ class Werk{
   zeigen(S){
     const an=!!(this.sim||this.strom),r=an?S.rechne():{led:{},warnung:null};S.anders=false;
     this.erg=r;this.summ=an&&S.lauf?S.summer():{};
-    this.brett.licht(r.led,S.pins[13]?.art===1&&S.pins[13].an?1:0,this.summ,an||!!this.boardAn);
+    this.brett.licht(r.led,S.pins[13]?.art===1&&S.pins[13].an?1:0,{...this.summ,...S.wach},an||!!this.boardAn);if(an&&S.lauf)this.brett.servo(S.winkel());
     this.brett.fluss(an?S.wege():[]);Ton.an(this.modus==='laeuft'?Object.values(this.summ)[0]:0);
     if(r.warnung&&an)this.warnen(r.warnung);else this.warnT=0;
   }
@@ -96,25 +98,37 @@ class Werk{
     this.brett.malen(ms);
     if(this.modus==='laeuft'||this.brett.wege.length&&!ruhig())this.wecken();
   }
-  stell(id,v){this.regler[id]=v;const S=this.sim||this.statisch;if(S){S.regler=this.regler;S.neu=true}const t=this.teile.find(x=>x.id===id);if(t?.t==='poti')this.brett.drehe(id,v);if(t?.t==='taster')this.brett.druck(id,v);if(this.modus!=='laeuft'&&S)this.zeigen(S);this.bewegt?.(id,v);this.wecken()}
+  stell(id,v){this.regler[id]=v;const S=this.sim||this.statisch;if(S){S.regler=this.regler;S.neu=true}const t=this.teile.find(x=>x.id===id);if(t?.t==='poti')this.brett.drehe(id,v);if(t?.t==='taster')this.brett.druck(id,v);if(t?.t==='joystick')this.brett.knauf(id,v);if(this.modus!=='laeuft'&&S)this.zeigen(S);this.bewegt?.(id,v);this.wecken()}
   weg(){this.tot=true;Ton.an(0);this.brett.weg()}
 }
-/* Bedienung für Taster, Drehregler und Abstandssensor */
+/* Bedienung für Taster, Regler und Sensoren. SCHIEBER: Name, von, bis, Anfang, Teiler, Einheit (null = Prozent) */
+const SCHIEBER={poti:['Drehregler',0,1000,.5,1000],ldr:['Licht',0,1000,.5,1000],abstand:['Hindernis',3,200,150,1,'cm'],ntc:['Temperatur',0,50,22,1,'°C']};
 function reglerBauen(host,werk,rasten){
-  const l=werk.teile.filter(t=>['taster','poti','abstand'].includes(t.t)),sig=l.map(t=>t.id+t.farbe).join()+rasten;if(host.sig===sig)return;host.sig=sig;host.hidden=!l.length;host.innerHTML='';
+  const l=werk.teile.filter(t=>SCHIEBER[t.t]||['taster','joystick','pir'].includes(t.t)),sig=l.map(t=>t.id+t.farbe).join()+rasten;if(host.sig===sig)return;host.sig=sig;host.hidden=!l.length;host.innerHTML='';
   for(const t of l){
-    if(t.t==='taster'){
-      const b=document.createElement('button');b.type='button';b.className='taste';b.dataset.id=t.id;b.innerHTML=`<i class="f-${t.farbe||'rot'}"></i>${rasten?'Einschalten':'Gedrückt halten'}`;
-      const setz=v=>{b.classList.toggle('an',!!v);werk.stell(t.id,v)};
-      if(rasten)b.onclick=()=>{const v=werk.regler[t.id]?0:1;setz(v);b.lastChild.textContent=v?'Ausschalten':'Einschalten'};
-      else{b.onpointerdown=e=>{try{b.setPointerCapture(e.pointerId)}catch(_){}setz(1)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{if(werk.regler[t.id])setTimeout(()=>setz(0),60)};b.oncontextmenu=e=>e.preventDefault();b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)setz(1)};b.onkeyup=()=>setz(0)}
+    if(t.t==='joystick')host.append(stickBauen(t,werk));
+    if(!SCHIEBER[t.t]){
+      const stick=t.t==='joystick',rast=rasten&&t.t==='taster';
+      const b=document.createElement('button');b.type='button';b.className='taste';b.dataset.id=t.id;b.innerHTML=stick?'Drücken':t.t==='pir'?'<i class="f-gelb"></i>Bewegen':`<i class="f-${t.farbe||'rot'}"></i>${rast?'Einschalten':'Gedrückt halten'}`;
+      const setz=v=>{b.classList.toggle('an',!!v);werk.stell(t.id,stick?{...werk.regler[t.id],k:v}:v)};
+      if(rast)b.onclick=()=>{const v=werk.regler[t.id]?0:1;setz(v);b.lastChild.textContent=v?'Ausschalten':'Einschalten'};
+      else{b.onpointerdown=e=>{try{b.setPointerCapture(e.pointerId)}catch(_){}setz(1)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{if(b.classList.contains('an'))setTimeout(()=>setz(0),60)};b.oncontextmenu=e=>e.preventDefault();b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)setz(1)};b.onkeyup=()=>setz(0)}
       host.append(b);
     }else{
-      const w=document.createElement('label'),p=t.t==='poti',v=werk.regler[t.id]??=p?.5:150;w.className='schieber';
-      w.innerHTML=`<span>${p?'Drehregler':'Hindernis'}</span><input type="range" min="${p?0:3}" max="${p?1000:200}" value="${p?v*1000:v}" aria-label="${p?'Drehregler':'Abstand zum Hindernis'}"><b></b>`;
-      const i=w.querySelector('input'),z=()=>w.querySelector('b').textContent=p?Math.round(i.value/10)+' %':i.value+' cm',f=()=>i.style.setProperty('--v',(i.value-i.min)/(i.max-i.min)*100+'%');
-      i.oninput=()=>{werk.stell(t.id,p?i.value/1000:+i.value);z();f()};z();f();werk.stell(t.id,v);host.append(w)}
+      const w=document.createElement('label'),[n,von,bis,an,teiler,einheit]=SCHIEBER[t.t],v=werk.regler[t.id]??=an;w.className='schieber';
+      w.innerHTML=`<span>${n}</span><input type="range" min="${von}" max="${bis}" value="${v*teiler}" aria-label="${n}"><b></b>`;
+      const i=w.querySelector('input'),z=()=>w.querySelector('b').textContent=einheit?i.value+' '+einheit:Math.round(i.value/10)+' %',f=()=>i.style.setProperty('--v',(i.value-i.min)/(i.max-i.min)*100+'%');
+      i.oninput=()=>{werk.stell(t.id,i.value/teiler);z();f()};z();f();werk.stell(t.id,v);host.append(w)}
   }
+}
+/* Joystick: vom Feld aus in jede Richtung ziehen. Beim Loslassen springt er in die Mitte zurück, wie der echte */
+function stickBauen(t,werk){
+  const b=document.createElement('div'),setz=(x,y)=>{b.style.setProperty('--x',((x-.5)*26).toFixed(1)+'px');b.style.setProperty('--y',((.5-y)*26).toFixed(1)+'px');werk.stell(t.id,{...werk.regler[t.id],x,y})};let von=null;
+  b.className='stick';b.tabIndex=0;b.setAttribute('role','application');b.setAttribute('aria-label','Joystick, auch mit den Pfeiltasten');b.innerHTML='<i></i><span>Stick ziehen</span>';werk.regler[t.id]={x:.5,y:.5,k:0};setz(.5,.5);
+  const zu=e=>{const z=window.lupe?lupe(b):1,g=v=>Math.min(1,Math.max(0,.5+v/z/80));setz(g(e.clientX-von[0]),g(von[1]-e.clientY))};
+  b.onpointerdown=e=>{try{b.setPointerCapture(e.pointerId)}catch(_){}von=[e.clientX,e.clientY];b.classList.add('an')};b.onpointermove=e=>{if(von)zu(e)};b.onpointerup=b.onpointercancel=()=>{if(von){von=null;b.classList.remove('an');setz(.5,.5)}};b.oncontextmenu=e=>e.preventDefault();
+  b.onkeydown=e=>{const r={ArrowLeft:[0,.5],ArrowRight:[1,.5],ArrowUp:[.5,1],ArrowDown:[.5,0]}[e.key];if(r){e.preventDefault();if(!e.repeat)setz(...r)}};b.onkeyup=()=>setz(.5,.5);
+  return b;
 }
 /* Verlauf der Pins als Linie (letzte 4 Sekunden) */
 function spurZeichner(host){
@@ -263,7 +277,7 @@ function lektion(l){
     let n=0;const alle=s.teile;
     function teil(){
       const t=alle[n],zwei=t.t==='kabel'||t.t==='widerstand';let ende=0;
-      mitte.innerHTML=`<div class="teilkarte"><div class="dran-bild">${teilSymbol(t.t,t.farbe)}</div><div><b>${NAME[t.t]}${t.t==='widerstand'?' 220 Ω':''}</b><p>${t.sag}</p></div><small>${n+1}/${alle.length}</small></div>`;
+      mitte.innerHTML=`<div class="teilkarte"><div class="dran-bild">${teilSymbol(t.t,t.farbe,t.ohm)}</div><div><b>${teilName(t)}</b><p>${t.sag}</p></div><small>${n+1}/${alle.length}</small></div>`;
       brett.messen(true);const p=text.querySelector('.auf');
       const ziel=erstes=>{
         const orte=zwei?[t.p[ende]]:t.p,pins=t.p.filter(o=>!aufBrett(o));
@@ -378,7 +392,7 @@ function selbstTippen(code,fertig){
 }
 
 /* ---------- Seite 3: Freies Basteln ---------- */
-const AUSWAHL=['kabel','led','widerstand','taster','poti','summer','abstand'],LEDFARBEN=['rot','gelb','gruen','blau'],KFARBEN=['gelb','gruen','blau','orange','weiss','lila'];
+const AUSWAHL=['kabel','led','widerstand','taster','poti','summer','servo','rgb','ldr','ntc','pir','joystick','abstand'],LEDFARBEN=['rot','gelb','gruen','blau'],KFARBEN=['gelb','gruen','blau','orange','weiss','lila'];
 function basteln(){
   document.title='Freies Basteln · Alex’ Brotbrett';haupt.className='wrap arbeit basteln';haupt.dataset.reiter='aufbau';
   store.bast??={teile:[],code:BLINK};const B=store.bast;B.teile=B.teile.filter(t=>t&&NAME[t.t]&&Array.isArray(t.p)&&t.p.every(o=>ORTE.includes(o)));B.teile.forEach(t=>delete t.hin);
@@ -396,10 +410,10 @@ function basteln(){
   const reiter=r=>{haupt.dataset.reiter=r;haupt.querySelectorAll('.reiter button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.act===r));brett.messen();brett.kamera(r==='programm'&&innerWidth<1000&&B.teile.length?'schaltung':'alles')};
   function ladeMalen(){
     brett.waehle(aktiv);
-    if(wahl){lade.innerHTML=`<div class="teilkarte"><div class="dran-bild">${teilSymbol(wahl)}</div><div><b>${NAME[wahl]}</b><p>${({kabel:ende1?'Jetzt das andere Ende antippen.':'Tippe auf den Anfang, ein Loch oder einen Pin.',widerstand:ende1?'Jetzt das zweite Loch antippen.':'Tippe auf das erste Loch.',led:'Tippe auf das Loch für Minus. Plus steckt rechts daneben.',taster:'Tippe auf die Spalte, er sitzt über der Rille.',poti:'Tippe auf das Loch für das linke Bein.',summer:'Tippe auf das Loch für Plus.',abstand:'Tippe auf das Loch für das linke Bein (VCC).'})[wahl]}</p></div><button type="button" class="rund nur" data-act="ab" aria-label="Abbrechen">${I.x}</button></div>`;return}
+    if(wahl){lade.innerHTML=`<div class="teilkarte"><div class="dran-bild">${teilSymbol(wahl)}</div><div><b>${NAME[wahl]}</b><p>${({kabel:ende1?'Jetzt das andere Ende antippen.':'Tippe auf den Anfang, ein Loch oder einen Pin.',widerstand:ende1?'Jetzt das zweite Loch antippen.':'Tippe auf das erste Loch.',led:'Tippe auf das Loch für Minus. Plus steckt rechts daneben.',taster:'Tippe auf die Spalte, er sitzt über der Rille.',poti:'Tippe auf das Loch für das linke Bein.',summer:'Tippe auf das Loch für Plus.',abstand:'Tippe auf das Loch für das linke Bein (VCC).',rgb:'Tippe auf das Loch für das linke Bein (Rot).',ldr:'Tippe auf das Loch für das linke Bein.',ntc:'Tippe auf das Loch für das linke Bein.',joystick:'Tippe auf das Loch für das linke Bein (GND).',pir:'Tippe auf das Loch für das linke Bein (VCC).',servo:'Tippe auf das Loch für das braune Kabel (GND).'})[wahl]}</p></div><button type="button" class="rund nur" data-act="ab" aria-label="Abbrechen">${I.x}</button></div>`;return}
     const t=B.teile.find(x=>x.id===aktiv);
-    if(t){lade.innerHTML=`<div class="teilkarte"><div class="dran-bild">${teilSymbol(t.t,t.farbe)}</div><div><b>${NAME[t.t]}${t.ohm?` ${t.ohm>=1000?t.ohm/1000+' k':t.ohm+' '}Ω`:''}</b><p>${t.p.length===2?`Von ${ortText(t.p[0])} nach ${ortText(t.p[1])}`.replace('die Plus','der Plus').replace('die Minus','der Minus'):'Ab '+ortText(t.p[0])}</p></div><button type="button" class="rund nur" data-act="ab" aria-label="Fertig">${I.x}</button></div><div class="tun">${t.t==='led'?`<button type="button" data-act="dreh">Umdrehen</button><button type="button" data-act="farbe">Farbe</button>${t.hin?'<button type="button" data-act="heil">Neue LED</button>':''}`:t.t==='kabel'||t.t==='taster'?'<button type="button" data-act="farbe">Farbe</button>':t.t==='widerstand'?'<button type="button" data-act="ohm">Anderer Wert</button>':''}<button type="button" class="rot" data-act="weg-t">Entfernen</button></div>`;return}
-    lade.innerHTML=`<div class="teile">${AUSWAHL.map((k,i)=>`<button type="button" data-act="nimm" data-t="${k}" style="--i:${i}">${teilSymbol(k)}<span>${{abstand:'Abstand'}[k]||NAME[k]}</span></button>`).join('')}</div>`;
+    if(t){lade.innerHTML=`<div class="teilkarte"><div class="dran-bild">${teilSymbol(t.t,t.farbe,t.ohm)}</div><div><b>${teilName(t)}</b><p>${t.p.length===2?`Von ${ortText(t.p[0])} nach ${ortText(t.p[1])}`.replace('die Plus','der Plus').replace('die Minus','der Minus'):'Ab '+ortText(t.p[0])}</p></div><button type="button" class="rund nur" data-act="ab" aria-label="Fertig">${I.x}</button></div><div class="tun">${t.t==='led'?`<button type="button" data-act="dreh">Umdrehen</button><button type="button" data-act="farbe">Farbe</button>${t.hin?'<button type="button" data-act="heil">Neue LED</button>':''}`:t.t==='rgb'&&t.hin?'<button type="button" data-act="heil">Neue LED</button>':t.t==='kabel'||t.t==='taster'?'<button type="button" data-act="farbe">Farbe</button>':t.t==='widerstand'?'<button type="button" data-act="ohm">Anderer Wert</button>':''}<button type="button" class="rot" data-act="weg-t">Entfernen</button></div>`;return}
+    lade.innerHTML=`<div class="teile">${AUSWAHL.map((k,i)=>`<button type="button" data-act="nimm" data-t="${k}" style="--i:${i}">${teilSymbol(k)}<span>${{abstand:'Abstand',ldr:'Licht',ntc:'Wärme',pir:'Bewegung'}[k]||NAME[k]}</span></button>`).join('')}</div>`;
   }
   const pitch=()=>10*brett.F*brett.k.s;
   function tipp(x,y){
@@ -415,7 +429,7 @@ function basteln(){
       if(!ende1){ende1=o;brett.zeig({ziele:[o]});ladeMalen();brett.kamera('alles');return}
       if(wahl==='widerstand'&&Math.hypot(...platz(o).map((v,i)=>v-platz(ende1)[i]))<25)return nein(o,'Das ist zu eng. Er braucht mindestens drei Löcher Abstand.');
       p=[ende1,o];
-    }else p=wahl==='led'?[r+(c+1),r+c]:wahl==='taster'?['e'+c,'f'+c,'e'+(c+2),'f'+(c+2)]:wahl==='poti'?neb(0,1,2):wahl==='summer'?neb(0,2):neb(0,1,2,3);
+    }else p=wahl==='led'?[r+(c+1),r+c]:wahl==='taster'?['e'+c,'f'+c,'e'+(c+2),'f'+(c+2)]:neb(...{poti:[0,1,2],summer:[0,2],ldr:[0,2],ntc:[0,2],pir:[0,1,2],servo:[0,1,2],joystick:[0,1,2,3,4]}[wahl]||[0,1,2,3]);
     if(p.some(k=>!ORTE.includes(k)))return nein(o,'Hier ist zu wenig Platz bis zum Rand.');
     if(p.some(k=>da.has(k)))return nein(o,'Hier steckt schon etwas.');
     merke();const t={id:'t'+(++nr),t:wahl,p};
@@ -448,8 +462,8 @@ function basteln(){
   };
   function befehle(){
     fenster('Befehl einfügen',`<p class="hint">${blick.wahl?`Kommt unter Zeile ${blick.wahl}.`:'Kommt ans Ende von loop. Tippe vorher eine Zeile an, um die Stelle zu wählen.'}</p>`+BAUSTEINE.map((g,i)=>`<h3 class="set-h">${g[0]}</h3>${g[1].map((x,j)=>`<button type="button" class="set-row" data-tu="${i},${j}"><span>${x[0]}<small class="mono">${esc(x[1].split('\n')[0].replace(/{$/,'{ … }'))}</small></span><em>${I.plus}</em></button>`).join('')}`).join(''),v=>{
-      const [i,j]=v.split(',').map(Number),neu=BAUSTEINE[i][1][j][1].split('\n'),z=B.code.split('\n');
-      let n=blick.wahl;if(!n){const s=i===3?/void\s+setup/:/void\s+loop/;let k=z.findIndex(x=>s.test(x)),t=0;n=z.length;if(k>=0)for(;k<z.length;k++){t+=(z[k].match(/{/g)||[]).length-(z[k].match(/}/g)||[]).length;if(t===0&&/}/.test(z[k])){n=k;break}}}
+      const [i,j]=v.split(',').map(Number),neu=BAUSTEINE[i][1][j][1].split('\n'),ort=BAUSTEINE[i][1][j][2]||(i===3?'setup':'loop'),z=B.code.split('\n');
+      let n=ort==='oben'?0:blick.wahl;if(!n&&ort!=='oben'){const s=ort==='setup'?/void\s+setup/:/void\s+loop/;let k=z.findIndex(x=>s.test(x)),t=0;n=z.length;if(k>=0)for(;k<z.length;k++){t+=(z[k].match(/{/g)||[]).length-(z[k].match(/}/g)||[]).length;if(t===0&&/}/.test(z[k])){n=k;break}}}
       z.splice(n,0,...neu);blick.wahl=0;zu();neuerCode(ordnen(z.join('\n')));q('.zeilen-kn').hidden=true;blick.zl[n]?.classList.add('frisch');if(blick.zl[n])blick.insBild(blick.zl[n]);
     });
   }

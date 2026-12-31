@@ -7,6 +7,7 @@ const WOERTER={
   setup:'läuft genau einmal, wenn das Board startet.',loop:'läuft danach immer wieder von vorne.',void:'heißt: Dieser Teil gibt keine Antwort zurück.',
   pinMode:'legt fest, was ein Pin macht: schalten oder zuhören.',digitalWrite:'schaltet einen Pin an oder aus.',digitalRead:'fragt einen Pin: HIGH oder LOW?',analogRead:'misst die Spannung an einem Pin, von 0 bis 1023.',analogWrite:'dimmt einen Pin, von 0 (aus) bis 255 (ganz hell).',
   delay:'wartet. 1000 sind eine Sekunde.',delayMicroseconds:'wartet winzig kurz. Eine Million sind eine Sekunde.',map:'rechnet eine Zahl in einen anderen Bereich um.',tone:'spielt einen Ton. Die zweite Zahl ist die Tonhöhe.',noTone:'beendet den Ton.',pulseIn:'misst, wie lange ein Signal dauert.',
+  include:'holt eine Bibliothek dazu: eine Sammlung fertiger Befehle.',Servo:'ist die Bibliothek für Servomotoren. So gibst du deinem Servo auch einen Namen.',attach:'sagt dem Servo, an welchem Pin er hängt.',write:'dreht den Servo auf einen Winkel von 0 bis 180 Grad.',read:'fragt den Servo nach seinem Winkel.',detach:'lässt den Servo los.',
   Serial:'ist die Verbindung zum Computer.',begin:'öffnet die Verbindung.',print:'schreibt und bleibt in der Zeile.',println:'schreibt und springt in die nächste Zeile.',
   HIGH:'heißt an: 5 Volt.',LOW:'heißt aus: 0 Volt.',OUTPUT:'heißt Ausgang: Der Pin schaltet etwas.',INPUT:'heißt Eingang: Der Pin hört zu.',INPUT_PULLUP:'heißt Eingang für Taster: Ohne Druck steht der Pin auf HIGH.',
   int:'heißt ganze Zahl. So legst du eine Variable an.',bool:'merkt sich nur Ja oder Nein.',true:'heißt Ja, das stimmt.',false:'heißt Nein, das stimmt nicht.',
@@ -65,8 +66,9 @@ class CodeBlick{
 }
 /* Einrückung ordnen: nach jeder { zwei Leerzeichen mehr */
 function ordnen(code){let t=0;return code.replace(/\r/g,'').split('\n').map(z=>{const s=z.trim(),ohne=s.replace(/\/\/.*|"[^"]*"/g,'');if(/^[})]/.test(ohne))t--;const r=s?'  '.repeat(Math.max(0,t))+s:'';t+=(ohne.match(/{/g)||[]).length-(ohne.match(/}/g)||[]).length+(/^[})]/.test(ohne)?1:0);t=Math.max(0,t);return r}).join('\n').replace(/\n{3,}/g,'\n\n').trimEnd()}
-/* Bausteine für „Befehl einfügen“ */
+/* Bausteine für „Befehl einfügen“: [Text, Code, wohin], ohne Angabe ans Ende von loop (Gruppe „Für setup“: ans Ende von setup) */
 const BAUSTEINE=[['Schalten',[['Pin an- oder ausschalten','digitalWrite(13, HIGH);'],['Pin dimmen (nur ~)','analogWrite(9, 128);'],['Ton spielen','tone(6, 1000);'],['Ton aus','noTone(6);'],['Warten','delay(500);']]],
   ['Abfragen',[['Taster abfragen','int taste = digitalRead(2);'],['Spannung messen','int wert = analogRead(A0);'],['Wert umrechnen','int neu = map(wert, 0, 1023, 0, 255);'],['In den Monitor schreiben','Serial.println("Hallo");']]],
   ['Entscheiden und wiederholen',[['Wenn … dann …','if (digitalRead(2) == LOW) {\n  \n}'],['Wenn … sonst …','if (digitalRead(2) == LOW) {\n  \n} else {\n  \n}'],['Mehrmals wiederholen','for (int i = 0; i < 5; i++) {\n  \n}']]],
-  ['Für setup',[['Pin als Ausgang','pinMode(13, OUTPUT);'],['Pin als Eingang für Taster','pinMode(2, INPUT_PULLUP);'],['Monitor öffnen','Serial.begin(9600);']]]];
+  ['Für setup',[['Pin als Ausgang','pinMode(13, OUTPUT);'],['Pin als Eingang für Taster','pinMode(2, INPUT_PULLUP);'],['Monitor öffnen','Serial.begin(9600);']]],
+  ['Servo',[['Bibliothek und Name (ganz oben)','#include <Servo.h>\nServo motor;','oben'],['Pin festlegen (in setup)','motor.attach(9);','setup'],['Auf einen Winkel drehen','motor.write(90);']]]];

@@ -6,8 +6,8 @@
 window.Neues=(()=>{
   const KEY='oneatalex-neues';
   const LISTE=[
-    {nr:9,datum:'31. Dezember 2026',titel:'Neues Tool: Alex’ Brotbrett',punkte:{
-      'Alex’ Brotbrett':['Neues Tool: den Arduino Uno im Simulator lernen','9 Lektionen, 3 Projekte und freies Basteln','Wort im Programm antippen, Erklärung lesen']}},
+    {nr:10,datum:'31. Dezember 2026',titel:'Neues Tool: Alex’ Brotbrett',punkte:{
+      'Alex’ Brotbrett':['Neues Tool: den Arduino Uno im Simulator lernen','15 Lektionen, 3 Projekte und freies Basteln','Sensoren und Bewegung: vom Bewegungsmelder bis zum Servo','Wort im Programm antippen, Erklärung lesen']}},
     {nr:7,datum:'30. Dezember 2026',titel:'Sicherung, Freunde und Trainingsmodus',punkte:{
       'Alle Tools':['Automatische Sicherung'],
       Trainingstracker:['Neuer Trainingsmodus, eine Übung pro Bildschirm','Supersätze und Übungssuche'],

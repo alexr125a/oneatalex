@@ -4,17 +4,19 @@
      new Sprache.Lauf(prog,welt)  → führt es aus. Zeit läuft nur im Simulator (lauf.t in Mikrosekunden).
      lauf.zeile()                 → genau bis vor die nächste Zeile · lauf.bis(t) → bis zur Zeit t
      Sprache.erklaere(lauf)       → was die aktuelle Zeile tut, in einfachen Worten
-   welt = die Verbindung zum Board: {modus(pin,art), schreib(pin,0|1), pwm(pin,0..255), lies(pin), analog(pin), puls(pin), ton(pin,hz), text(s)}
-   Bewusst klein: keine Bibliotheken, keine Zeiger, keine Klassen. */
+   welt = die Verbindung zum Board: {modus(pin,art), schreib(pin,0|1), pwm(pin,0..255), lies(pin), analog(pin), puls(pin), ton(pin,hz), text(s),
+        servo(pin|null,winkel|null)}
+   Bewusst klein: keine Zeiger, keine eigenen Klassen. Einzige Bibliothek: Servo.h (attach, write, read, detach) */
 const Sprache=(()=>{
   class Fehler extends Error{constructor(text,zeile,fix){super(text);this.zeile=zeile;this.fix=fix}}
-  const TYPEN=new Set('int long short byte char bool boolean float double unsigned signed const static volatile void String word uint8_t int8_t uint16_t int16_t uint32_t int32_t size_t'.split(' '));
+  const TYPEN=new Set('int long short byte char bool boolean float double unsigned signed const static volatile void String word uint8_t int8_t uint16_t int16_t uint32_t int32_t size_t Servo'.split(' '));
   const WORTE=new Set('if else for while do switch case default break continue return true false'.split(' '));
   const KONST={HIGH:1,LOW:0,INPUT:0,OUTPUT:1,INPUT_PULLUP:2,LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,PI:Math.PI,DEC:10,BIN:2,HEX:16};
   // Befehle: [wenigste, meiste] Angaben in der Klammer
   const BEFEHLE={pinMode:[2,2],digitalWrite:[2,2],digitalRead:[1,1],analogRead:[1,1],analogWrite:[2,2],delay:[1,1],delayMicroseconds:[1,1],millis:[0,0],micros:[0,0],tone:[2,3],noTone:[1,1],pulseIn:[2,3],
-    map:[5,5],constrain:[3,3],min:[2,2],max:[2,2],abs:[1,1],random:[1,2],randomSeed:[1,1],round:[1,1],sqrt:[1,1],pow:[2,2],sq:[1,1],floor:[1,1],ceil:[1,1],sin:[1,1],cos:[1,1],
-    'Serial.begin':[1,2],'Serial.print':[1,2],'Serial.println':[0,2]};
+    map:[5,5],constrain:[3,3],min:[2,2],max:[2,2],abs:[1,1],random:[1,2],randomSeed:[1,1],round:[1,1],sqrt:[1,1],pow:[2,2],sq:[1,1],floor:[1,1],ceil:[1,1],sin:[1,1],cos:[1,1],log:[1,1],exp:[1,1],
+    'Serial.begin':[1,2],'Serial.print':[1,2],'Serial.println':[0,2],
+    'Servo.attach':[1,3],'Servo.write':[1,1],'Servo.read':[0,0],'Servo.detach':[0,0]};   // „Servo.“ steht für den Namen, den man ihm gegeben hat
 
   /* ---------- 1. Text in Wörter zerlegen ---------- */
   function zerlegen(code){
@@ -30,7 +32,8 @@ const Sprache=(()=>{
         let e=code.indexOf('\n',i);if(e<0)e=code.length;
         const zl=code.slice(i,e).replace(/\/\/.*/,'').trim(),m=zl.match(/^#define\s+([A-Za-z_]\w*)\s+(.+)$/);
         if(m)def[m[1]]={t:m[2],z};
-        else if(zl.startsWith('#include'))throw new Fehler('Fremde Bibliotheken (#include) kennt das Brotbrett nicht.',z);
+        else if(/^#include\s*[<"](Servo|Arduino)\.h[>"]$/.test(zl)){if(zl.includes('Servo'))w.servo=true}
+        else if(/^#\s*include/i.test(zl))throw new Fehler(/servo/i.test(zl)?'Diese Zeile muss genau so aussehen: #include <Servo.h>':'Von den Bibliotheken kennt das Brotbrett nur die für Servos: #include <Servo.h>',z,/servo/i.test(zl)?{s:i,e,t:'#include <Servo.h>'}:null);
         else throw new Fehler(`Mit „${zl.slice(0,20)}“ kann ich nichts anfangen.`,z);
         i=e;continue}
       if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(code[i+1]||''))){
@@ -56,7 +59,7 @@ const Sprache=(()=>{
   const naehe=(a,b)=>{a=a.toLowerCase();b=b.toLowerCase();if(a===b)return 0;const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let v=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const x=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,v+(a[i-1]!==b[j-1]));v=x}}return d[b.length]};
   const RANG=[['||'],['&&'],['|'],['^'],['&'],['==','!='],['<','>','<=','>='],['<<','>>'],['+','-'],['*','/','%']];
   function lesen(code){
-    const w=zerlegen(code),hinweise=[],rufe=[],namen=[new Set()],funk={};let p=0,inFor=false;
+    const w=zerlegen(code),hinweise=[],rufe=[],namen=[new Set()],funk={},servos=new Set();let p=0,inFor=false;
     const ist=t=>w[p].t===t&&w[p].a!=='text',weiter=()=>w[p++],vor=()=>w[Math.max(0,p-1)];
     const zeig=t=>t.a==='ende'?'das Ende vom Programm':`„${t.t}“`;
     function muss(t,wo){
@@ -72,6 +75,7 @@ const Sprache=(()=>{
     function typ(){                                    // „const unsigned long“ → {t:'ulong',konst:true}
       const a=[];while(w[p].a==='name'&&TYPEN.has(w[p].t))a.push(weiter().t);
       const h=x=>a.includes(x),u=h('unsigned');
+      if(h('Servo')){if(!w.servo)throw new Fehler('Für Servos fehlt ganz oben die Zeile #include <Servo.h>',vor().z,{s:0,e:0,t:'#include <Servo.h>\n'});return {t:'Servo'}}
       const t=h('void')?'void':h('String')?'String':h('float')||h('double')?'float':h('bool')||h('boolean')?'bool':h('byte')||h('uint8_t')?'byte':h('char')||h('int8_t')?(u?'byte':'char'):
         h('uint32_t')||(h('long')&&u)?'ulong':h('long')||h('int32_t')?'long':u||h('word')||h('uint16_t')||h('size_t')?'uint':'int';
       return {t,konst:h('const'),fest:h('static')};
@@ -92,12 +96,14 @@ const Sprache=(()=>{
       if(t.a==='name'){
         if(t.t==='true'||t.t==='false'){weiter();return {k:'zahl',v:+(t.t==='true'),z:t.z}}
         if(WORTE.has(t.t))throw new Fehler(`„${t.t}“ passt hier nicht hin.`,t.z);
-        let n=weiter().t;
-        if(ist('.')){weiter();const m=name();n+='.'+m;if(!ist('('))throw new Fehler(`Hinter ${n} fehlt die Klammer ( ).`,t.z)}
+        let n=weiter().t,obj=null;
+        if(ist('.')){weiter();const m=name();
+          if(servos.has(n))obj=n;else if(n!=='Serial'&&['attach','write','read','detach'].includes(m))throw new Fehler(`Einen Servo mit dem Namen „${n}“ gibt es noch nicht. Oben fehlt: Servo ${n};`,t.z);
+          n+='.'+m;if(!ist('('))throw new Fehler(`Hinter ${n} fehlt die Klammer ( ).`,t.z);if(obj)n='Servo.'+m}
         if(ist('(')){
           weiter();const a=[];
           if(!ist(')'))do{a.push(zuweisung())}while(ist(',')&&weiter());
-          muss(')');const r={k:'ruf',n,a,z:t.z};r.s=t.s;r.e=t.s+n.length;rufe.push(r);return r}
+          muss(')');const r={k:'ruf',n,a,z:t.z};r.obj=obj;r.sag=obj?obj+n.slice(5):n;r.s=t.s;r.e=t.s+r.sag.length;rufe.push(r);return r}
         if(!(n in KONST)&&!kennt(n)){
           if(n in BEFEHLE)throw new Fehler(`Hinter ${n} fehlt die Klammer ( ).`,t.z);
           const v=vorschlag(n,alleNamen());throw new Fehler(`„${n}“ kenne ich nicht.`+(v?` Meintest du ${v}?`:' Hast du die Variable schon angelegt?'),t.z,v&&{s:t.s,e:t.e,t:v})}
@@ -139,6 +145,7 @@ const Sprache=(()=>{
         if(ist('=')){weiter();
           if(ist('{')){weiter();start=[];if(!ist('}'))do{if(ist('}'))break;start.push(ausdruck())}while(ist(',')&&weiter());muss('}')}
           else start=ausdruck()}
+        if(y.t==='Servo'){if(start||lang!==null)throw new Fehler(`Ein Servo wird nur so angelegt: Servo ${n};`,z);servos.add(n)}
         if(y.t==='void')throw new Fehler('Eine Variable kann nicht „void“ sein. Meintest du int?',z);
         if(lang!==null&&!Array.isArray(start)&&start)throw new Fehler('Die Werte einer Liste stehen in geschweiften Klammern: { 1, 2, 3 }',z);
         namen.at(-1).add(n);v.push({n,lang,start});
@@ -215,9 +222,9 @@ const Sprache=(()=>{
     }
     for(const r of rufe){
       const f=funk[r.n],b=Object.hasOwn(BEFEHLE,r.n)?BEFEHLE[r.n]:null;
-      if(!f&&!b){const v=vorschlag(r.n,[...Object.keys(BEFEHLE),...Object.keys(funk)]);throw new Fehler(`Den Befehl ${r.n} gibt es nicht.`+(v?` Meintest du ${v}?`+(v.toLowerCase()===r.n.toLowerCase()?' Groß und klein ist wichtig.':''):''),r.z,v&&{s:r.s,e:r.e,t:v})}
+      if(!f&&!b){const kennt=Object.keys(BEFEHLE).filter(x=>x.startsWith('Servo.')===!!r.obj);let v=vorschlag(r.n,r.obj?kennt:[...kennt,...Object.keys(funk)]);if(v&&r.obj)v=r.obj+v.slice(5);throw new Fehler(`Den Befehl ${r.sag} gibt es nicht.`+(v?` Meintest du ${v}?`+(v.toLowerCase()===r.sag.toLowerCase()?' Groß und klein ist wichtig.':''):''),r.z,v&&{s:r.s,e:r.e,t:v})}
       const [von,bis]=f?[f.par.length,f.par.length]:b;
-      if(r.a.length<von||r.a.length>bis)throw new Fehler(`${r.n} braucht ${von===bis?von||'keine':von+' bis '+bis} ${von===1&&bis===1?'Angabe':'Angaben'} in der Klammer, da ${r.a.length===1?'steht':'stehen'} aber ${r.a.length||'keine'}.`,r.z);
+      if(r.a.length<von||r.a.length>bis)throw new Fehler(`${r.sag} braucht ${von===bis?von||'keine':von+' bis '+bis} ${von===1&&bis===1?'Angabe':'Angaben'} in der Klammer, da ${r.a.length===1?'steht':'stehen'} aber ${r.a.length||'keine'}.`,r.z);
     }
     for(const n of ['setup','loop'])if(!funk[n]){const v=Object.keys(funk).find(x=>naehe(x,n)<2);throw new Fehler(v?`Aus „${v}“ muss ${n} werden.`:`Es fehlt der Teil void ${n}() { }.`,v?funk[v].z:1)}
     return {global,funk,hinweise,code};
@@ -288,7 +295,7 @@ const Sprache=(()=>{
               const n=d.lang===-1?st.length:yield* this.w(d.lang);
               if(n>1000||n<1)throw new Fehler('Eine Liste darf hier 1 bis 1000 Werte haben.',s.z);
               zelle={t:s.t,l:Array.from({length:n},(_,i)=>st[i]??(s.t==='String'?'':0)),konst:s.konst};
-            }else zelle={t:s.t,v:d.start?fassen(yield* this.w(d.start),s.t):s.t==='String'?'':0,konst:s.konst};
+            }else zelle={t:s.t,v:d.start?fassen(yield* this.w(d.start),s.t):s.t==='String'?'':s.t==='Servo'?null:0,konst:s.konst};
             this.env[d.n]=zelle;if(s.fest)s.merk[d.n]=zelle;
           }return;
         case 'wenn':{const b=yield* this.w(s.b);return b?yield* this.mach(s.a):s.c?yield* this.mach(s.c):undefined}
@@ -307,7 +314,7 @@ const Sprache=(()=>{
     }
     halt(s){this.jetzt=s;this.t+=20;this.leer=false}
     zelle(x){const c=this.env[x.n];if(!c)throw new Fehler(`„${x.n}“ gibt es hier nicht.`,x.z);return c}
-    setz(x,c,i,v){if(c.konst)throw new Fehler(`${x.n} ist fest (const) und lässt sich nicht ändern.`,x.z);v=fassen(v,c.t);if(i===null)c.v=v;else c.l[i]=v;this.f=c.t==='float';return v}
+    setz(x,c,i,v){if(c.t==='Servo')throw new Fehler(`Einen Servo drehst du so: ${x.n}.write(90);`,x.z);if(c.konst)throw new Fehler(`${x.n} ist fest (const) und lässt sich nicht ändern.`,x.z);v=fassen(v,c.t);if(i===null)c.v=v;else c.l[i]=v;this.f=c.t==='float';return v}
     *platz(x){                                          // Variable oder Fach einer Liste → [zelle, nummer]
       const c=this.zelle(x);
       if(x.k==='var'){if(c.l)throw new Fehler(`${x.n} ist eine Liste. Welches Fach meinst du? Zum Beispiel ${x.n}[0].`,x.z);return [c,null]}
@@ -379,10 +386,14 @@ const Sprache=(()=>{
         case 'random':{const [u,o]=a.length>1?a:[0,a[0]];this.saat=(this.saat*48271)%2147483647;r=o>u?Math.trunc(u)+this.saat%Math.trunc(o-u):u;break}
         case 'randomSeed':this.saat=(Math.abs(Math.trunc(a[0]))%2147483646)+1;break;
         case 'round':case 'floor':case 'ceil':r=Math[x.n](a[0]);break;
-        case 'sqrt':case 'sin':case 'cos':r=Math[x.n](a[0]);f=true;break;
+        case 'sqrt':case 'sin':case 'cos':case 'log':case 'exp':r=Math[x.n](a[0]);f=true;break;
         case 'pow':r=a[0]**a[1];f=true;break;
         case 'sq':r=a[0]*a[0];f=a.f;break;
         case 'Serial.begin':this.seriell=true;break;
+        case 'Servo.attach':{const c=this.zelle({n:x.obj,z});c.pin=this.pin(a[0],z);W.servo(c.pin,c.v??=90);break}
+        case 'Servo.write':{const c=this.zelle({n:x.obj,z});c.v=Math.max(0,Math.min(180,Math.trunc(a[0])));W.servo(c.pin,c.v);break}
+        case 'Servo.read':r=this.zelle({n:x.obj,z}).v??90;break;
+        case 'Servo.detach':{const c=this.zelle({n:x.obj,z});if(c.pin!=null)W.servo(c.pin,null);c.pin=null;break}
         case 'Serial.print':case 'Serial.println':{
           if(!this.seriell)break;
           const kom=a.length&&a.f&&typeof a[0]==='number',v=a.length?a[0]:'';
@@ -409,7 +420,7 @@ const Sprache=(()=>{
     /* Alle Variablen, die gerade sichtbar sind (für die Anzeige) */
     werte(){
       const r=[],da=new Set();
-      for(let e=this.env;e;e=Object.getPrototypeOf(e))for(const n of Object.keys(e)){const c=e[n];if(c.eigen||da.has(n))continue;da.add(n);r.push({n,w:c.l?'{ '+c.l.join(', ')+' }':c.t==='bool'?(c.v?'true':'false'):zahlText(c.v,c.t==='float'),fest:!!c.konst})}
+      for(let e=this.env;e;e=Object.getPrototypeOf(e))for(const n of Object.keys(e)){const c=e[n];if(c.eigen||c.t==='Servo'||da.has(n))continue;da.add(n);r.push({n,w:c.l?'{ '+c.l.join(', ')+' }':c.t==='bool'?(c.v?'true':'false'):zahlText(c.v,c.t==='float'),fest:!!c.konst})}
       return r;
     }
     /* Vorschau ohne Nebenwirkung: Wert einer einfachen Rechnung, sonst null */
@@ -431,6 +442,7 @@ const Sprache=(()=>{
   function erklaere(lauf){
     const s=lauf.jetzt;if(!s)return '';
     const b=x=>lauf.blick(x);
+    if(s.k==='neu'&&s.t==='Servo')return `Der Servo bekommt den Namen ${s.v[0].n}.`;
     if(s.k==='neu')return s.v[0].lang!==null?`Die Liste ${s.v[0].n} wird angelegt.`:`Die Variable ${s.v[0].n} wird angelegt. Sie merkt sich einen Wert.`;
     if(s.k==='wenn'){const v=b(s.b);return 'Stimmt die Bedingung in der Klammer?'+(v===null?(s.c?' Sonst geht es bei else weiter.':' Nur dann läuft der Teil darunter.'):v?' Ja, also läuft der Teil darunter.':s.c?' Nein, also geht es bei else weiter.':' Nein, der Teil darunter wird übersprungen.')}
     if(s.k==='fuer'){const v=b(s.b);return v===0?'Die Bedingung stimmt nicht mehr, die Schleife ist fertig.':'Die Schleife macht noch eine Runde.'}
@@ -459,6 +471,8 @@ const Sprache=(()=>{
           case 'delayMicroseconds':return 'Eine winzige Pause.';
           case 'tone':return v===null?`${pinName(p)} spielt einen Ton.`:`${pinName(p)} spielt einen Ton mit ${v} Hertz.`;
           case 'noTone':return 'Der Ton hört auf.';
+          case 'Servo.attach':return `${x.obj} hängt ab jetzt an ${pinName(p).replace('der Pin','seinem Pin')}.`;
+          case 'Servo.write':return p===null?`${x.obj} dreht sich auf einen neuen Winkel.`:`${x.obj} dreht sich auf ${p} Grad.`;
           case 'Serial.begin':return 'Das Board öffnet die Verbindung zum Computer.';
           case 'Serial.print':case 'Serial.println':return x.a[0]?.k==='text'?'Das Board schreibt diesen Text in den Monitor.':'Das Board schreibt den Wert in den Monitor.';
         }

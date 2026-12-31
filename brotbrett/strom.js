@@ -1,10 +1,14 @@
 /* Der Stromkreis für Alex’ Brotbrett: Welche Löcher hängen zusammen, und wie viel Strom fließt wo?
    Nur Rechnen, keine Anzeige, deshalb einzeln testbar.
    Orte heißen wie auf dem echten Brett: „a14“ (Reihe a, Spalte 14), „+3“/„-3“ (Stromschienen), am Board „D13“, „A0“, „5V“, „3V3“, „VIN“, „GND1“ bis „GND3“ …
-   Bauteile: {t:'kabel'|'widerstand'|'led'|'taster'|'poti'|'summer'|'abstand', p:[Orte], …} – Reihenfolge der Orte:
-     led [plus, minus] · summer [plus, minus] · poti [links, Mitte, rechts] · taster [links unten, links oben, rechts unten, rechts oben] · abstand [VCC, Trig, Echo, GND] */
+   Bauteile: {t:Art, p:[Orte], …} – Reihenfolge der Orte (kabel und widerstand: egal):
+     led [plus, minus] · summer [plus, minus] · poti [links, Mitte, rechts] · taster [links unten, links oben, rechts unten, rechts oben] · abstand [VCC, Trig, Echo, GND]
+     rgb [Rot, Minus (langes Bein), Grün, Blau] · ldr (Lichtsensor) und ntc (Temperaturfühler): egal · joystick [GND, 5V, VRx, VRy, SW] · pir (Bewegungsmelder) [VCC, OUT, GND] · servo [GND, 5V, Signal] */
 const Strom=(()=>{
   const FARBE={rot:2,gelb:2.1,gruen:2.2,blau:3};        // so viel Spannung „verbraucht“ eine LED
+  const RGB=[['r',0,2],['g',2,3],['b',3,3]];             // Farbe, Nummer des Beins, Spannung
+  /* Widerstand der Sensoren: Licht 0 bis 1 (dunkel 100 k, hell 1 k), Temperatur in Grad (10 k bei 25 Grad) */
+  const ohmLicht=x=>1000*100**(1-x),ohmWarm=c=>1e4*Math.exp(3950*(1/(c+273.15)-1/298.15));
   const R_PIN=25,R_LED=12,MIN=1e-9;
   /* Knoten eines Ortes, ohne Kabel: Die fünf Löcher einer Spalte sind im Brett verbunden */
   const knoten=o=>{
@@ -29,9 +33,14 @@ const Strom=(()=>{
       const n=t.p.map(netz);
       if(t.t==='widerstand')l.push([n[0],n[1],t.ohm||220]);
       if(t.t==='taster'&&regler[t.id])l.push([n[0],n[2],.05]);
-      if(t.t==='poti'){const x=Math.min(.999,Math.max(.001,regler[t.id]??.5));l.push([n[0],n[1],1e4*x],[n[1],n[2],1e4*(1-x)])}
+      if(t.t==='poti'){const x=Math.min(.9999,Math.max(.0001,regler[t.id]??.5));l.push([n[0],n[1],1e4*x],[n[1],n[2],1e4*(1-x)])}
       if(t.t==='summer')l.push([n[0],n[1],150]);
       if(t.t==='abstand')l.push([n[0],n[3],400]);
+      if(t.t==='ldr')l.push([n[0],n[1],ohmLicht(regler[t.id]??.5)]);
+      if(t.t==='ntc')l.push([n[0],n[1],ohmWarm(regler[t.id]??22)]);
+      if(t.t==='joystick'){const j=regler[t.id]||{x:.5,y:.5},x=Math.min(.9999,Math.max(.0001,j.x)),y=Math.min(.9999,Math.max(.0001,j.y));l.push([n[0],n[2],1e4*x],[n[2],n[1],1e4*(1-x)],[n[0],n[3],1e4*y],[n[3],n[1],1e4*(1-y)]);if(j.k)l.push([n[4],n[0],.05])}
+      if(t.t==='pir')l.push([n[0],n[2],5000]);
+      if(t.t==='servo')l.push([n[0],n[1],500]);
     }
     return l;
   }
@@ -48,7 +57,7 @@ const Strom=(()=>{
   }
   /* quellen: [[netz, Volt, Ohm]] */
   function loesen(teile,netz,regler,quellen){
-    const str=strecken(teile,netz,regler),leds=teile.filter(t=>t.t==='led'&&!t.hin).map(t=>({t,a:netz(t.p[0]),k:netz(t.p[1]),v:FARBE[t.farbe]||2,an:false}));
+    const str=strecken(teile,netz,regler),leds=teile.filter(t=>!t.hin).flatMap(t=>t.t==='led'?[{id:t.id,a:netz(t.p[0]),k:netz(t.p[1]),v:FARBE[t.farbe]||2,an:false}]:t.t==='rgb'?RGB.map(([f,i,v])=>({id:t.id+'.'+f,a:netz(t.p[i]),k:netz(t.p[1]),v,an:false})):[]);
     const namen=[...new Set([...str.flatMap(s=>[s[0],s[1]]),...leds.flatMap(l=>[l.a,l.k]),...quellen.map(q=>q[0])])].filter(n=>n!=='GND'),nr=Object.fromEntries(namen.map((n,i)=>[n,i]));
     let U;const u=n=>n==='GND'?0:U[nr[n]]??0;
     for(let runde=0;runde<2*leds.length+2;runde++){
@@ -65,10 +74,11 @@ const Strom=(()=>{
       for(const l of leds){const d=u(l.a)-u(l.k)-l.v,x=l.an?-d:d;if(x>g){g=x;w=l}}
       if(!w)break;w.an=!w.an;
     }
-    return {u,leds:new Map(leds.map(l=>[l.t.id,l.an?Math.max(0,(u(l.a)-u(l.k)-l.v)/R_LED):0]))};
+    return {u,leds:new Map(leds.map(l=>[l.id,l.an?Math.max(0,(u(l.a)-u(l.k)-l.v)/R_LED):0]))};
   }
   /* Alles auf einmal. pins: {nr:{art:0 Eingang|1 Ausgang|2 Eingang mit Pull-up, an:0|1, pwm:0..255|null}}, an = Board hat Strom
-     → {u(ort), fest(ort) (hängt an etwas, sonst schwebt der Eingang), led:{id:{ma,hell}}, warnung, summer:{id:pin}} */
+     regler['#'+id] = der Bewegungsmelder meldet gerade etwas
+     → {u(ort), fest(ort) (hängt an etwas, sonst schwebt der Eingang), led:{id:{ma,hell}} (RGB-LED zusätzlich id.r, id.g, id.b), warnung, summer:{id:pin}} */
   function rechnen(teile,pins={},regler={},an=true){
     const netz=verbinden(teile),grund=[],pwm=[];
     if(an){
@@ -78,6 +88,7 @@ const Strom=(()=>{
         if(p.art===1){if(p.pwm!=null&&p.pwm>0&&p.pwm<255)pwm.push([n,p.pwm/255]);else grund.push([n,(p.pwm!=null?p.pwm===255:p.an)?5:0,R_PIN])}
         else if(p.art===2)grund.push([n,5,35000]);
       }
+      for(const t of teile)if(t.t==='pir'&&netz(t.p[0])===netz('5V')&&netz(t.p[2])==='GND')grund.push([netz(t.p[1]),regler['#'+t.id]?3.3:0,1000]);
     }
     const benutzt=new Set(teile.flatMap(t=>t.p.map(netz))),q0=grund.filter(q=>q[0]==='GND'||benutzt.has(q[0]));
     // Gedimmte Pins schalten blitzschnell an und aus: jeden Abschnitt einzeln rechnen und nach Dauer gewichten
@@ -88,6 +99,7 @@ const Strom=(()=>{
       for(const [id,s] of r.leds){const x=led[id]??={ma:0,hell:0};x.ma=Math.max(x.ma,s*1000);x.hell+=d*Math.min(1,Math.pow(s/.013,.6))}
       for(const [n,v,ohm] of quellen)strom5=Math.max(strom5,Math.abs(v-r.u(n))/ohm*(ohm<2?1:0));
     }
+    for(const t of teile)if(t.t==='rgb'){const l=RGB.map(([f])=>led[t.id+'.'+f]||{ma:0,hell:0});led[t.id]={ma:Math.max(...l.map(x=>x.ma)),hell:Math.max(...l.map(x=>x.hell)),rgb:l.map(x=>x.hell)}}
     // Hängt ein Ort an etwas Festem (Strom, Masse, Ausgang)? Sonst „schwebt“ er und liefert Zufallswerte
     const fest=new Set(['GND',...grund.map(q=>q[0]),...pwm.map(q=>q[0])]);
     for(let neu=true;neu;){neu=false;for(const [a,b] of strecken(teile,netz,regler))if(fest.has(a)!==fest.has(b)){fest.add(a);fest.add(b);neu=true}}
@@ -97,7 +109,7 @@ const Strom=(()=>{
     if(an&&(netz('5V')==='GND'||netz('3V3')==='GND'||netz('VIN')==='GND'))warnung={art:'kurz',t:'Kurzschluss! Plus und Minus sind direkt verbunden.'};
     else if(gegen)warnung={art:'kurz',t:'Kurzschluss! Ein eingeschalteter Pin hängt direkt an GND.'};
     else if(strom5>1)warnung={art:'kurz',t:'Kurzschluss! Hier fließt viel zu viel Strom.'};
-    else for(const t of teile)if(t.t==='led'&&(led[t.id]?.ma||0)>35){warnung={art:'led',id:t.id,ma:Math.round(led[t.id].ma),t:'Zu viel Strom für die LED. Es fehlt ein Widerstand.'};break}
+    else for(const t of teile)if((t.t==='led'||t.t==='rgb')&&(led[t.id]?.ma||0)>35){warnung={art:'led',id:t.id,ma:Math.round(led[t.id].ma),t:'Zu viel Strom für die LED. Es fehlt ein Widerstand.'};break}
     return {netz,led,warnung,u:o=>erste.u(netz(o)),fest:o=>fest.has(netz(o))};
   }
 
@@ -125,5 +137,5 @@ const Strom=(()=>{
     const hin=suche(verb.p[0],quelle,true),zur=suche(verb.p[1],masse,false);
     return hin&&zur?[...hin,{art:'teil',id:verb.id,von:verb.p[0],nach:verb.p[1]},...zur]:null;
   }
-  return {rechnen,weg,knoten,verbinden,FARBE};
+  return {rechnen,weg,knoten,verbinden,FARBE,RGB};
 })();
