@@ -1,4 +1,4 @@
-/* Gemeinsames für Blackjack und Poker: Kartendesign (unten, auch für Durak) und Spiel-Chips (nur zum Spielen, kein echtes Geld).
+/* Gemeinsames für Blackjack und Poker: Kartendesign (unten, auch für Durak und Rommé) und Spiel-Chips (nur zum Spielen, kein echtes Geld).
    chip(100)      = ein Chip von oben, mit Zahl
    stapel(345)    = Chip-Stapel in Schrägansicht für einen Betrag (höchstens 8 Chips, große Werte unten)
    betrag(12500)  = Zahl schön geschrieben: 12.500
@@ -22,7 +22,7 @@ function stapel(n,max=8){
 // Kartenbilder vorab laden, sonst ruckelt das erste Austeilen
 function blattLaden(){
   const d=blatt();
-  bilderLaden([`karten/${d}/back.png`,...[...'SHDC'].flatMap(s=>Array.from({length:13},(_,i)=>kartenBild(s+(i+2),d)))]);
+  bilderLaden([`karten/${d}/back.png`,...(document.body.dataset.spiel==='romme'?[kartenBild('J',d)]:[]),...[...'SHDC'].flatMap(s=>Array.from({length:13},(_,i)=>kartenBild(s+(i+2),d)))]);
 }
 // Das gewählte Design an der Seite eintragen (casino.css holt sich daraus Papier und Rückseite). Ruft route() in app.js auf
 function blattSetzen(){document.body.dataset.blatt=blatt();blattLaden()}
@@ -33,7 +33,7 @@ const blattZeile=()=>`<button type="button" class="card el-link bl-zeile" data-b
 // Umschalten tauscht nur die Bilder der sichtbaren Karten aus, das laufende Spiel merkt davon nichts
 function blattWechsel(d){
   store.blatt=d;save();blattSetzen();
-  document.querySelectorAll('.pc.fr img').forEach(b=>{if(!b.closest('.bl'))b.src=kartenBild(b.getAttribute('src').match(/([SHDC]\d+)\.\w+$/)[1],d)});
+  document.querySelectorAll('.pc.fr img').forEach(b=>{if(!b.closest('.bl'))b.src=kartenBild(b.getAttribute('src').match(/([SHDC]\d+|J)\.\w+$/)[1],d)});
   document.querySelectorAll('.bl').forEach(b=>b.setAttribute('aria-pressed',b.dataset.blatt===d));
   document.querySelectorAll('.bl-zeile .g-txt span').forEach(s=>{s.textContent=BLAETTER[d]});
 }
@@ -41,5 +41,5 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('.bl');
   if(b){if(b.dataset.blatt!==blatt()){blattWechsel(b.dataset.blatt);hopSmall(b.querySelector('.bl-karten'),true)}return}
   if(e.target.closest('[data-blattfenster]'))openDlg(`<div class="sheet-head"><h2>Kartendesign</h2><button type="button" class="btn ghost" data-close>Fertig</button></div>
-    <p>Gilt für Durak, Poker und Blackjack. Du kannst auch mitten im Spiel wechseln, über „⋯“.</p>${blattWahl()}`);
+    <p>Gilt für Durak, Poker, Blackjack und Rommé. Du kannst auch mitten im Spiel wechseln, über „⋯“.</p>${blattWahl()}`);
 });

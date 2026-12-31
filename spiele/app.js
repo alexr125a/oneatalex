@@ -26,7 +26,7 @@ const shake=el=>anim(el,[{transform:'none'},{transform:'translateX(-6px)'},{tran
 const SUIT_NAME={S:'Pik',H:'Herz',D:'Karo',C:'Kreuz',e:'Eichel',g:'Gras',h:'Herz',s:'Schellen'}, RANK_NAME={11:'Bube',12:'Dame',13:'König',14:'Ass',A:'Sau',K:'König',O:'Ober',U:'Unter',Z:'10'}, RANK_SHORT={11:'B',12:'D',13:'K',14:'A',Z:'10'};
 const german=c=>c[0]>'a';
 const rankName=r=>RANK_NAME[r]||String(r);
-const cardName=c=>SUIT_NAME[c[0]]+(german(c)&&'AKOU'.includes(c[1])?'-':' ')+rankName(c.slice(1));
+const cardName=c=>c==='J'?'Joker':SUIT_NAME[c[0]]+(german(c)&&'AKOU'.includes(c[1])?'-':' ')+rankName(c.slice(1));
 const suitCls=s=>german(s)?'c-'+s:s==='H'||s==='D'?'red':'';
 const ico=s=>`<svg class="su ${suitCls(s)}" aria-hidden="true"><use href="#s-${s}"/></svg>`;
 const suitTxt=s=>`<b class="ct">${ico(s)}${SUIT_NAME[s]}</b>`;     // Farbe im Text
@@ -34,12 +34,13 @@ const cardTxt=c=>`<b class="ct">${ico(c[0])}${cardName(c)}</b>`;     // Karte im
 // Schafkopf-Karten gibt es als bayerisches Bild (Ordner karten/) oder einfach (großer Buchstabe). Umschalten: „⋯“ im Übungsspiel
 const bildKarte=c=>german(c)&&store.schafkopf?.cards!=='einfach';
 // Gezeichnetes französisches Blatt für diese Spiele
-const BLATT_SPIELE=['durak','poker','blackjack'];
+const BLATT_SPIELE=['durak','poker','blackjack','romme'];
 // Kartendesigns zum Auswählen: Ordnername in karten/ → Anzeigename. Das gewählte steht in store.blatt und gilt für alle Spiele in BLATT_SPIELE
 const BLAETTER={fr:'Klassisch',sage:'Dunkle Sage',dracula:'Dracula'};
 const blatt=()=>Object.hasOwn(BLAETTER,store.blatt)?store.blatt:'fr';
 // Bild einer Karte. Bube bis Ass sind außer bei „Klassisch“ fertige Bilder (PNG): Als SVG ruckelten die vielen Linien beim Austeilen
-const kartenBild=(c,d=blatt())=>`karten/${d}/${c}.${d!=='fr'&&c.slice(1)>10?'png':'svg'}`;
+// Der Joker heißt überall nur „J“ (Rommé)
+const kartenBild=(c,d=blatt())=>`karten/${d}/${c}.${d!=='fr'&&(c==='J'||c.slice(1)>10)?'png':'svg'}`;
 // Bilder vorab laden und festhalten, damit eine Karte sofort da ist, wenn sie erscheint. Klappt eins nicht, wird es beim nächsten Mal neu versucht
 const bildVorrat=new Map();
 const bilderLaden=l=>l.forEach(n=>{if(bildVorrat.has(n))return;const b=new Image();bildVorrat.set(n,b);b.onerror=()=>bildVorrat.delete(n);b.src=n});
@@ -47,11 +48,11 @@ const bilderLaden=l=>l.forEach(n=>{if(bildVorrat.has(n))return;const b=new Image
 const BAYERISCH=['schafkopf','watten'];
 const bayerischLaden=()=>bilderLaden([...'eghs'].flatMap(s=>[...'AZKOU987'].map(r=>`karten/${s}${r}.svg`)));
 const blattKarte=c=>!german(c)&&BLATT_SPIELE.includes(document.body.dataset.spiel);
-// Eine Karte. o: {trump: Trumpf-Farbe oder Funktion „ist Trumpf?“ (→ Stern), cls, btn: antippbar, off: gedimmt}
+// Eine Karte. o: {trump: Trumpf-Farbe oder Funktion „ist Trumpf?“ (→ Stern), cls, btn: antippbar, off: gedimmt, id: eigene Kennung, falls es die Karte zweimal gibt}
 function card(c,o={}){
-  const r=c.slice(1), tr=typeof o.trump==='function'?o.trump(c):o.trump===c[0], tag=o.btn?'button':'span', bild=bildKarte(c), fr=blattKarte(c);
-  return `<${tag}${o.btn?` type="button" data-card="${c}"`:' role="img"'} data-id="${c}" class="pc ${bild?'bild':fr?'fr':''} ${suitCls(c[0])} ${o.cls||''}" aria-label="${cardName(c)}${tr?' (Trumpf)':''}">
-    ${bild?`<img src="karten/${c}.svg" alt="" draggable="false" decoding="sync">`:fr?`<img src="${kartenBild(c)}" alt="" draggable="false" decoding="sync"><span class="r r${r}">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg>`:`<span class="r">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg><svg aria-hidden="true"><use href="#s-${c[0]}"/></svg>`}${tr?'<i class="tr" aria-hidden="true">★</i>':''}</${tag}>`;
+  const r=c.slice(1), tr=typeof o.trump==='function'?o.trump(c):o.trump===c[0], tag=o.btn?'button':'span', bild=bildKarte(c), fr=blattKarte(c), id=o.id||c;
+  return `<${tag}${o.btn?` type="button" data-card="${id}"`:' role="img"'} data-id="${id}" class="pc ${bild?'bild':fr?'fr':''} ${suitCls(c[0])} ${o.cls||''}" aria-label="${cardName(c)}${tr?' (Trumpf)':''}">
+    ${bild?`<img src="karten/${c}.svg" alt="" draggable="false" decoding="sync">`:fr?`<img src="${kartenBild(c)}" alt="" draggable="false" decoding="sync">${c==='J'?'':`<span class="r r${r}">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg>`}`:`<span class="r">${RANK_SHORT[r]||r}</span><svg class="eck" aria-hidden="true"><use href="#s-${c[0]}"/></svg><svg aria-hidden="true"><use href="#s-${c[0]}"/></svg>`}${tr?'<i class="tr" aria-hidden="true">★</i>':''}</${tag}>`;
 }
 const back=(cls='')=>`<span class="pc back ${cls}" aria-hidden="true"></span>`;
 

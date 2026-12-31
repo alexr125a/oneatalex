@@ -1,0 +1,125 @@
+/* Rommé: weinroter Tisch mit Messingkante. Alle Namen beginnen mit ro-
+   .ro-spiel füllt genau den Bildschirm: oben die Gegner, dann der Tisch (nimmt die Resthöhe), Stapel und Ablage, deine Karten, Knöpfe.
+   Feste Höhen überall, damit nichts hüpft. --k = Breite einer Handkarte (sieben nebeneinander, zwei Reihen) */
+body[data-spiel=romme]{--ro-filz:#5b1426;--ro-filz2:#3a0a17;--ro-rand:#21100c;--ro-messing:#d9b36a;--ro-ink:#f7ebdd;--ro-mute:#dcb9b6}
+body[data-spiel=romme][data-blatt=sage]{--ro-filz:#53323b;--ro-filz2:#2c1a20;--ro-rand:#1a1d20;--ro-messing:#b9c3c8;--ro-mute:#cfc4c8}
+body[data-spiel=romme][data-blatt=dracula]{--ro-filz:#570b1a;--ro-filz2:#1d0409;--ro-rand:#12080b;--ro-messing:#c9a56a;--ro-mute:#d3aca9}
+:root[data-theme=light] body[data-spiel=romme]{--ro-filz:#8c2740;--ro-filz2:#67182c;--ro-rand:#5b3524}
+:root[data-theme=light] body[data-spiel=romme][data-blatt=sage]{--ro-filz:#7d5662;--ro-filz2:#573a44;--ro-rand:#4a5055}
+:root[data-theme=light] body[data-spiel=romme][data-blatt=dracula]{--ro-filz:#84162c;--ro-filz2:#4d0b18;--ro-rand:#2c1218}
+main.wrap:has(>.ro-spiel){padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.ro-spiel{--k:min(calc((100vw - 32px - 18px) / 7),62px);display:grid;grid-template-columns:100%;grid-template-rows:auto 1fr auto auto auto;gap:9px;
+  height:calc(100vh - 86px);height:calc(100svh - 86px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:440px}
+.ro-ueb{grid-template-rows:auto 1fr auto auto auto auto}
+
+/* Gegner */
+.ro-geg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.ro-g{position:relative;display:flex;align-items:center;gap:8px;height:50px;padding:0 9px;border:1px solid var(--line);border-radius:18px;background:var(--glas);box-shadow:var(--kante)}
+.ro-g .robo{flex:none;width:36px;height:36px}
+.ro-g>span{line-height:1.25}.ro-g b{display:block;overflow:hidden;font-size:14px;text-overflow:ellipsis;white-space:nowrap}.ro-g small{display:block;color:var(--mute);font-size:12px;white-space:nowrap}
+.ro-g::after{content:"";position:absolute;inset:-1px;border:1.500px solid var(--accent);border-radius:inherit;opacity:0;transition:opacity .25s;pointer-events:none}
+.ro-g.ro-dran::after{opacity:1}
+.ro-g .ro-wenig{color:var(--accent-ink);font-weight:700}
+
+/* Tisch */
+.ro-tisch{position:relative;border-radius:26px;color:var(--ro-ink)}
+.ro-platte{position:absolute;inset:0;border-radius:inherit;will-change:transform;   /* eigene Ebene: sonst wird der Filz bei jeder Karte neu gemalt */
+  background:radial-gradient(ellipse 85% 75% at 50% 32%,#ffffff1c,#0000 75%),url(korn.png) 0 0/80px,linear-gradient(var(--ro-filz),var(--ro-filz2));
+  box-shadow:inset 0 0 0 7px var(--ro-rand),inset 0 0 0 8.500px var(--ro-messing),inset 0 0 34px 8px #0009}
+/* Messingecken */
+.ro-platte::before{content:"";position:absolute;inset:13px;border-radius:14px;opacity:.55;
+  --e:var(--ro-messing);background:linear-gradient(var(--e),var(--e)) 0 0/22px 1px,linear-gradient(var(--e),var(--e)) 0 0/1px 22px,linear-gradient(var(--e),var(--e)) 100% 0/22px 1px,linear-gradient(var(--e),var(--e)) 100% 0/1px 22px,
+  linear-gradient(var(--e),var(--e)) 0 100%/22px 1px,linear-gradient(var(--e),var(--e)) 0 100%/1px 22px,linear-gradient(var(--e),var(--e)) 100% 100%/22px 1px,linear-gradient(var(--e),var(--e)) 100% 100%/1px 22px;background-repeat:no-repeat;border-radius:0}
+.ro-aus{position:absolute;inset:17px 15px 25px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:var(--rz,15px) 11px}   /* kein overflow: sonst sind Karten, die aus der Hand kommen, am Tischrand abgeschnitten */
+.ro-aus.ro-roll{overflow-y:auto;scrollbar-width:none}
+.ro-m{position:relative;display:flex;flex:none;height:calc(var(--w) * 1.42);padding:0;border:0;background:none;color:inherit;font:inherit}
+.ro-m .pc{--w:inherit}.ro-m .pc+.pc{margin-left:calc(var(--w) * -.52)}
+.ro-m .pc.fr .r{font-size:calc(var(--w) * .42);top:2%;left:6%}.ro-m .pc.fr .r10{left:2%}.ro-m .pc.fr .eck{top:34%;left:7%;width:29%;height:21%}   /* von den Karten ist nur die linke Hälfte zu sehen: Zeichen größer */
+.ro-m i{position:absolute;left:0;right:0;top:calc(100% + 2px);overflow:hidden;color:var(--ro-mute);font:600 10px/1.1 var(--fun);text-align:center;text-overflow:ellipsis;white-space:nowrap}
+.ro-dicht i{display:none}.ro-dicht.ro-aus{bottom:24px}
+button.ro-m{cursor:pointer}
+.ro-m::after{content:"";position:absolute;inset:-4px;border:2px solid var(--ro-messing);border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+.ro-m.ro-geht::after{opacity:1}
+.ro-wahl .ro-m:not(.ro-geht){opacity:.45}.ro-m{transition:opacity .2s;will-change:transform}   /* eigene Ebene pro Gruppe: sonst malt das iPhone nach jedem Zug den ganzen Tisch neu */
+.ro-leer{position:absolute;inset:0 0 14px;display:grid;place-content:center;padding:0 26px;color:var(--ro-mute);font-size:14px;line-height:1.4;text-align:center}
+.ro-stand{position:absolute;left:18px;right:18px;bottom:11px;overflow:hidden;color:var(--ro-mute);font:600 11px/1.1 var(--fun);text-align:center;text-overflow:ellipsis;white-space:nowrap}
+.ro-stand b{color:var(--ro-ink)}
+
+/* Stapel, Anzeige, Ablage */
+.ro-mitte{display:grid;grid-template-columns:54px 1fr 54px;gap:12px;align-items:center;height:84px}
+.ro-st{position:relative;display:grid;justify-items:center;gap:4px;padding:0;border:0;background:none;color:var(--mute);font:600 12px/1.1 var(--fun)}
+.ro-st:not(:disabled){cursor:pointer;color:var(--accent-ink)}
+.ro-st>span{position:relative;display:block;width:48px;height:69px}
+.ro-st .pc{--w:48px;position:absolute;left:0;top:0}.ro-st .ro-u{transform:translate(3px,1px) rotate(4deg)}
+.ro-st>span::after{content:"";position:absolute;inset:-4px;border:2px solid var(--accent);border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.ro-st.ro-an>span::after{opacity:1}
+.ro-st:not(:disabled):active>span{transform:scale(.95)}
+.ro-frei{position:absolute;inset:0;border:1.500px dashed var(--line);border-radius:7px}
+.ro-info{height:100%;display:grid;align-content:center;gap:5px;text-align:center;font-size:14px;line-height:1.3}
+.ro-info b{font-size:16px}.ro-info small{color:var(--mute);font-size:13px}
+.ro-bal{height:7px;border-radius:4px;overflow:hidden;background:var(--card2)}.ro-bal i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent2),var(--accent));transform-origin:0 50%;transition:transform .35s var(--soft)}
+.ro-info .coach{display:block;height:auto}.ro-info .coach .bubble{padding:0;border:0;background:none;box-shadow:none;max-height:58px;text-align:center}.ro-info .coach .bubble::before,.ro-info .coach .bubble::after{display:none}
+.ro-info .coach .bubble>b{font:700 16px/1.25 var(--fun)}.ro-info .coach p{margin:0;font-size:13px;line-height:1.3}.ro-info .coach .err{margin:0;padding:0;border:0}.ro-info .coach .bubble:has(.err)>b{display:none}
+.ro-info .st-chip{display:none}
+/* Karlo (Übungsspiel) */
+.ro-karlo{height:92px}
+.ro-karlo .coach{height:100%;gap:9px}.ro-karlo .karlo{width:50px}.ro-karlo .bubble{padding:7px 13px}
+.ro-karlo .coach p{font-size:13.500px;line-height:1.32}.ro-karlo .bubble>b:first-child,.ro-karlo .coach .note+b{font-size:16px;line-height:1.25}
+.ro-karlo .coach :is(.tip,.err){margin-top:0;padding-top:0;border:0}.ro-karlo .bubble:is(:has(.tip),:has(.err))>:is(b,.note){display:none}
+
+/* deine Karten: zwei Reihen zu sieben, die zweite liegt etwas auf der ersten */
+.ro-hand{--w:var(--k);position:relative;height:calc(var(--k) * 2.68 + 10px);padding-top:10px}
+.ro-reihe{display:flex;justify-content:center;gap:3px}.ro-reihe+.ro-reihe{margin-top:calc(var(--k) * -.16)}
+.ro-hand .pc{--w:var(--k);transition:transform .2s var(--soft)}
+.ro-hand .pc.fr .r{font-size:calc(var(--w) * .37)}
+.ro-hand .pc.ro-mk{transform:translateY(-9px)}
+.ro-hand .pc::before{content:"";position:absolute;z-index:1;inset:-2px;border:2.500px solid var(--accent);border-radius:calc(var(--w) * .13);opacity:0;transition:opacity .15s;pointer-events:none}
+.ro-hand .pc.ro-mk::before{opacity:1}
+.ro-hand .pc.ro-neu::after{content:"";position:absolute;z-index:1;right:6%;top:4%;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px #0007}
+/* Hilfe: schon fertige Gruppen haben oben eine Messingkante */
+.ro-hand .pc.ro-fertig{box-shadow:inset 0 3.500px 0 var(--accent2),0 3px 8px -3px #000a}
+.ro-hand .pc:active{transform:translateY(-4px) scale(.97)}
+
+.ro-kn{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.ro-ueb .ro-kn{grid-template-columns:46px 1fr 1fr 1fr}.ro-kn.ro-eins{grid-template-columns:1fr!important}
+.ro-kn .btn{min-height:48px;padding:0 6px;font-size:15.500px;transition:opacity .2s}
+
+/* Abrechnung auf dem Tisch */
+.ro-erg{position:absolute;inset:14px 18px 14px;display:grid;align-content:center;gap:6px;overflow-y:auto;scrollbar-width:none}
+.ro-erg h3{margin:0;font:700 19px/1.2 var(--fun);text-align:center}.ro-erg p{margin:0;color:var(--ro-mute);font-size:13px;line-height:1.3;text-align:center}
+.ro-erg table{width:100%;max-width:330px;margin:0 auto;border-collapse:collapse;font-size:14.500px;line-height:1.2}
+.ro-erg td,.ro-erg th{padding:3.500px 5px;text-align:right;font-variant-numeric:tabular-nums}.ro-erg th{color:var(--ro-mute);font-weight:600;font-size:12px}.ro-erg :is(td,th):first-child{overflow:hidden;max-width:130px;text-align:left;text-overflow:ellipsis;white-space:nowrap}
+.ro-erg tr+tr{border-top:1px solid #ffffff1f}.ro-erg .ro-best td{color:var(--ro-messing);font-weight:700}
+
+/* Lektionen */
+.ro-lm{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 16px;margin:0 0 18px}.ro-lm .ro-m{--w:52px}
+.ro-lm .ro-m i{color:var(--mute);font-size:12px}.ro-lm:has(i){margin-bottom:30px}
+.ro-ltisch{margin:0 -6px 18px;padding:16px 10px 24px;border-radius:20px;color:var(--ro-ink);background:url(korn.png) 0 0/80px,linear-gradient(var(--ro-filz),var(--ro-filz2));box-shadow:inset 0 0 0 1.500px color-mix(in srgb,var(--ro-messing) 60%,#0000)}
+.ro-ltisch .ro-lm{margin:0}.ro-ltisch .ro-m i{color:var(--ro-mute)}
+.ro-lh{--k:min(calc((100vw - 108px) / 6),58px);display:flex;flex-wrap:wrap;justify-content:center;gap:12px 5px;margin-bottom:12px}.ro-lh.ro-hand{height:auto}
+.ro-lk{min-height:24px;margin:0 0 10px;color:var(--mute);font-size:14.500px;text-align:center}.ro-lk b{color:var(--ink)}
+.ro-lb{margin:0}
+.ro-wert{display:grid;gap:8px;margin:0 0 16px;padding:0;list-style:none}.ro-wert li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.ro-wert .pc{--w:34px;margin-right:3px}.ro-wert b{white-space:nowrap}
+
+@media(max-width:350px){.ro-g{gap:6px;padding:0 6px}.ro-g .robo{width:30px;height:30px}.ro-g b{font-size:13px}.ro-g small{font-size:11px}.ro-ueb .ro-kn{grid-template-columns:40px 1fr 1fr 1fr;gap:5px}.ro-kn .btn{padding:0 3px;font-size:14px}}
+@media(max-height:700px) and (max-width:999px){.ro-spiel{gap:7px}.ro-g{height:44px}.ro-mitte{height:74px;grid-template-columns:48px 1fr 48px}.ro-st>span{width:41px;height:59px}.ro-st .pc{--w:41px}.ro-kn .btn{min-height:44px}.ro-karlo{height:80px}.ro-karlo .karlo{width:42px}.ro-karlo .coach p{font-size:13px;line-height:1.28}.ro-aus{inset:14px 13px 22px}.ro-stand{bottom:10px}}
+@media(max-height:600px) and (max-width:999px){.ro-spiel{gap:6px}.ro-karlo{height:72px}.ro-karlo .bubble{padding:5px 12px}.ro-karlo .coach .note{font-size:12.500px}.ro-mitte{height:70px}.ro-hand{height:calc(var(--k) * 2.5 + 8px);padding-top:8px}.ro-reihe+.ro-reihe{margin-top:calc(var(--k) * -.34)}}
+
+/* Computer: links der Tisch und deine Karten, rechts Karlo, Stapel und Ablage, Knöpfe */
+@media(min-width:1000px) and (min-height:600px){
+  #main:has(>.ro-spiel){max-width:1092px;padding-bottom:0}
+  .ro-spiel,.ro-ueb{--k:78px;grid-template-columns:1fr 330px;grid-template-rows:auto 1fr auto auto;gap:14px 28px;height:min(calc(var(--hoch) + 4px),640px);min-height:0}
+  .ro-geg{grid-area:1/1}.ro-tisch{grid-area:2/1}.ro-hand{grid-area:3/1/5/2}
+  .ro-karlo{grid-area:1/2/3/3;height:auto;contain:size}.ro-karlo .coach{flex-direction:column;align-items:flex-start;gap:10px}.ro-karlo .coach .bubble{flex:0 1 auto;width:100%;min-height:0;padding:12px 16px}.ro-karlo .karlo{width:84px}.ro-karlo .coach p{font-size:15.500px;line-height:1.45}.ro-karlo .bubble>b:first-child,.ro-karlo .coach .note+b{font-size:19px}
+  .ro-mitte{grid-area:3/2;height:142px;grid-template-columns:82px 1fr 82px}.ro-real .ro-mitte{grid-area:1/2/4/3;align-self:center;height:220px}
+  .ro-kn{grid-area:4/2}
+  .ro-st{font-size:14px;gap:7px}.ro-st>span{width:78px;height:111px}.ro-st .pc{--w:78px}
+  .ro-info{font-size:15px}.ro-info .coach .bubble{max-height:150px}.ro-info .coach .bubble>b{font-size:19px}.ro-info .coach p{font-size:15px;line-height:1.4}
+  .ro-g{height:56px;padding:0 14px}.ro-g .robo{width:42px;height:42px}.ro-g b{font-size:16px}.ro-g small{font-size:13.500px}
+  .ro-hand{height:calc(var(--k) * 2.3 + 12px);padding-top:12px}.ro-reihe{gap:6px}.ro-reihe+.ro-reihe{margin-top:calc(var(--k) * -.54)}
+  .ro-aus{inset:22px 22px 32px;column-gap:16px}.ro-m i{font-size:11.500px}.ro-stand{bottom:14px;font-size:13px}
+  .ro-erg table{max-width:420px;font-size:17px}.ro-erg h3{font-size:24px}.ro-erg p{font-size:15px}
+  .ro-lh{--k:62px}
+}
+@media(hover:hover){.ro-hand button.pc:not(.ro-mk):hover{transform:translateY(-5px)}.ro-st:not(:disabled):hover>span{transform:translateY(-3px)}}
+@media(max-height:700px){.ro-wert{gap:5px}.ro-wert li{padding:4px 10px}.ro-wert .pc{--w:28px}}
+@media(max-width:350px){.ro-karlo .coach .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
