@@ -82,19 +82,19 @@ const Strom=(()=>{
   function rechnen(teile,pins={},regler={},an=true){
     const netz=verbinden(teile),grund=[],pwm=[];
     if(an){
-      grund.push([netz('5V'),5,.3],[netz('VIN'),5,.6],[netz('3V3'),3.3,1]);
+      for(const [o,v,r] of BOARD.quellen)grund.push([netz(o),v,r]);
       for(const nr in pins){
-        const p=pins[nr],n=netz(nr<14?'D'+nr:'A'+(nr-14));
-        if(p.art===1){if(p.pwm!=null&&p.pwm>0&&p.pwm<255)pwm.push([n,p.pwm/255]);else grund.push([n,(p.pwm!=null?p.pwm===255:p.an)?5:0,R_PIN])}
-        else if(p.art===2)grund.push([n,5,35000]);
+        const p=pins[nr],n=netz(BOARD.ort(+nr));
+        if(p.art===1){if(p.pwm!=null&&p.pwm>0&&p.pwm<255)pwm.push([n,p.pwm/255]);else grund.push([n,(p.pwm!=null?p.pwm===255:p.an)?BOARD.volt:0,R_PIN])}
+        else if(p.art===2)grund.push([n,BOARD.volt,BOARD.pull]);
       }
-      for(const t of teile)if(t.t==='pir'&&netz(t.p[0])===netz('5V')&&netz(t.p[2])==='GND')grund.push([netz(t.p[1]),regler['#'+t.id]?3.3:0,1000]);
+      for(const t of teile)if(t.t==='pir'&&netz(t.p[0])===netz(BOARD.fuenf)&&netz(t.p[2])==='GND')grund.push([netz(t.p[1]),regler['#'+t.id]?3.3:0,1000]);
     }
     const benutzt=new Set(teile.flatMap(t=>t.p.map(netz))),q0=grund.filter(q=>q[0]==='GND'||benutzt.has(q[0]));
     // Gedimmte Pins schalten blitzschnell an und aus: jeden Abschnitt einzeln rechnen und nach Dauer gewichten
     const grenzen=[...new Set([0,...pwm.map(p=>p[1]),1])].sort((a,b)=>a-b),led={};let erste,strom5=0;
     for(let i=0;i<grenzen.length-1;i++){
-      const von=grenzen[i],d=grenzen[i+1]-von,quellen=[...q0,...pwm.map(([n,x])=>[n,von<x?5:0,R_PIN])],r=loesen(teile,netz,regler,quellen);
+      const von=grenzen[i],d=grenzen[i+1]-von,quellen=[...q0,...pwm.map(([n,x])=>[n,von<x?BOARD.volt:0,R_PIN])],r=loesen(teile,netz,regler,quellen);
       erste??=r;
       for(const [id,s] of r.leds){const x=led[id]??={ma:0,hell:0};x.ma=Math.max(x.ma,s*1000);x.hell+=d*Math.min(1,Math.pow(s/.013,.6))}
       for(const [n,v,ohm] of quellen)strom5=Math.max(strom5,Math.abs(v-r.u(n))/ohm*(ohm<2?1:0));
@@ -106,10 +106,12 @@ const Strom=(()=>{
     // Warnungen, die auch am echten Board wichtig sind
     let warnung=null;
     const gegen=grund.some(q=>q[0]==='GND'&&q[1]>1&&q[2]<100)||pwm.some(p=>p[0]==='GND');
-    if(an&&(netz('5V')==='GND'||netz('3V3')==='GND'||netz('VIN')==='GND'))warnung={art:'kurz',t:'Kurzschluss! Plus und Minus sind direkt verbunden.'};
+    if(an&&BOARD.quellen.some(q=>netz(q[0])==='GND'))warnung={art:'kurz',t:'Kurzschluss! Plus und Minus sind direkt verbunden.'};
     else if(gegen)warnung={art:'kurz',t:'Kurzschluss! Ein eingeschalteter Pin hängt direkt an GND.'};
     else if(strom5>1)warnung={art:'kurz',t:'Kurzschluss! Hier fließt viel zu viel Strom.'};
     else for(const t of teile)if((t.t==='led'||t.t==='rgb')&&(led[t.id]?.ma||0)>35){warnung={art:'led',id:t.id,ma:Math.round(led[t.id].ma),t:'Zu viel Strom für die LED. Es fehlt ein Widerstand.'};break}
+    // Der ESP32 verträgt an seinen Pins nur 3,3 Volt
+    if(an&&!warnung&&BOARD.max)for(const o of new Set(teile.flatMap(t=>t.p)))if(o[0]==='D'&&erste.u(netz(o))>BOARD.max){warnung={art:'volt',t:`Zu viel Spannung! An Pin ${BOARD.nr(o)} liegen fast ${Math.round(erste.u(netz(o)))} Volt an, er verträgt nur 3,3.`};break}
     return {netz,led,warnung,u:o=>erste.u(netz(o)),fest:o=>fest.has(netz(o))};
   }
 
@@ -126,8 +128,8 @@ const Strom=(()=>{
       if(t.t==='taster'){punkt(t.p[0],t.p[1],{art:'teil',id:t.id});punkt(t.p[2],t.p[3],{art:'teil',id:t.id});if(regler[t.id])punkt(t.p[0],t.p[2],{art:'teil',id:t.id})}
       if((t.t==='led'&&!t.hin||t.t==='summer')&&t.id!==verb.id&&t.p)punkt(t.p[0],t.p[1],{art:'teil',id:t.id,ventil:t.p[0]});
     }
-    const quelle=o=>/^(5V|3V3|VIN)$/.test(o)||(/^[DA]\d+$/.test(o)&&(p=>p&&p.art===1&&(p.pwm!=null?p.pwm>0:p.an))(pins[o[0]==='D'?+o.slice(1):+o.slice(1)+14]));
-    const masse=o=>o.startsWith('GND')||(/^[DA]\d+$/.test(o)&&(p=>p&&p.art===1&&!(p.pwm!=null?p.pwm>0:p.an))(pins[o[0]==='D'?+o.slice(1):+o.slice(1)+14]));
+    const quelle=o=>/^(5V|3V3|VIN)$/.test(o)||(/^[DA]\d+$/.test(o)&&(p=>p&&p.art===1&&(p.pwm!=null?p.pwm>0:p.an))(pins[BOARD.nr(o)]));
+    const masse=o=>o.startsWith('GND')||(/^[DA]\d+$/.test(o)&&(p=>p&&p.art===1&&!(p.pwm!=null?p.pwm>0:p.an))(pins[BOARD.nr(o)]));
     const suche=(start,ziel,rueck)=>{
       const her=new Map([[start,null]]),q=[start];
       while(q.length){const o=q.shift();if(ziel(o)){const l=[];let x=o;while(her.get(x)){const k=her.get(x);l.push(k);x=k.von}return rueck?l.map(k=>({...k,von:k.nach,nach:k.von})):l.reverse()}

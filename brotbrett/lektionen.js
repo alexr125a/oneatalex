@@ -6,7 +6,8 @@
      frage    antworten:[[Text, Erklärung, richtig?], …]
      stecke   teile:[{…Teil, sag}] nacheinander stecken, weg:[ids] vorher abbauen, rest:[Teile, die von selbst dazukommen]
      versuch  Knopf, der etwas vorführt: knopf, teile (Schaltung danach), danach (Text)
-     code     Programm laufen lassen: fertig = 'zeilen' (6 Zeilen oder Abspielen), 'druck' (Taster, Bewegungsmelder), 'dreh' (Regler oder Joystick), 'text' (Monitor), 'ende' (einzelne Befehle sind durch)
+     code     Programm laufen lassen: fertig = 'zeilen' (6 Zeilen oder Abspielen), 'druck' (Taster, Bewegungsmelder), 'dreh' (Regler oder Joystick), 'text' (Monitor), 'ende' (einzelne Befehle sind durch),
+              am ESP32 auch 'ip' (Adresse im Monitor), 'seite' (Handy hat eine Seite bekommen), 'schalten' (/an aufgerufen), 'mehrmals' (Regler bewegt und Seite öfter geladen)
      zerlege  Programmstück verstehen: zeile = der Code, teile:[{s:'Stück'} oder {z:[von,bis]}, t:Erklärung, wort:Übersetzung] der Reihe nach
      finde    richtige Zeile antippen: zeile = der Code, zeilen:[Nummern], richtig = Code danach, block:[von,bis], daneben / falsch:{nr:Text}
      kette    glieder:[{n:Name, zeig}] leuchten nacheinander auf
@@ -19,7 +20,9 @@
    kurz = 'pinMode(13,OUTPUT);' → der Code besteht nur aus einzelnen Befehlen ohne setup und loop, das hier läuft unsichtbar davor.
    zweige:[[von,bis],[von,bis]] = Zeilen, die bei gedrücktem / losgelassenem Taster aufleuchten.
    Regel für neue Lektionen: höchstens EINE neue Sache pro Schritt, erst einzeln zeigen, dann im ganzen Programm.
-   Beim Programmieren gilt ein Programm so lange weiter, bis ein Schritt ein neues mitbringt. */
+   Beim Programmieren gilt ein Programm so lange weiter, bis ein Schritt ein neues mitbringt.
+   Lektionen für den ESP32 stehen in lektionen-esp.js. Dort gibt es zusätzlich board:'esp', handy (gespieltes Handy neben dem Brett),
+     foto = Bildschirmfoto statt der Knöpfe bei entdecke (Glieder mit r:[x,y,breite,höhe] in Prozent) und die Art klick (auf dem Foto den richtigen Knopf treffen). */
 const K=(id,a,b,farbe,bieg)=>({id,t:'kabel',p:[a,b],farbe,...(bieg&&{bieg})}),L=(id,c,farbe='rot',r='e')=>({id,t:'led',p:[r+c,r+(c-1)],farbe}),R=(id,a,b,ohm=220)=>({id,t:'widerstand',p:[a,b],ohm});
 const TA=(id,c,farbe='rot')=>({id,t:'taster',p:['e'+c,'f'+c,'e'+(c+2),'f'+(c+2)],farbe});
 const LED1=[L('led',10),R('r','b9','-9'),K('gnd','GND1','-8','schwarz')],P13=K('k13','D13','a10','gelb');

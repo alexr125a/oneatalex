@@ -1,7 +1,7 @@
 /* Nachschlagen in Alex’ Brotbrett: Begriffe, Befehle und die Board-Karte. Nur Inhalte, die Anzeige baut wissen() in app.js.
      BEGRIFFE  {Gruppe:[[Wort, Erklärung, weitere Suchwörter], …]}, innerhalb der Gruppe nach dem Alphabet
      BEFEHLE   {Gruppe:[{n:Name, k:kurz, form:Schreibweise, an:[[Angabe, Erklärung], …], gibt:Antwort oder nichts, bsp:Beispiel, tipp}, …]}
-     KARTE     [{n:Name, t:Erklärung, f:[Flächen aus brett.js], wo:'Board' oder 'Steckbrett'}, …]
+     KARTE_UNO, KARTE_ESP  [{n:Name, t:Erklärung, f:[Flächen aus brett.js], wo:'Board' oder 'Steckbrett'}, …]
    Neue Befehle im Simulator: hier und in WOERTER (code.js) ergänzen */
 const BEGRIFFE={
   'Strom':[
@@ -15,20 +15,33 @@ const BEGRIFFE={
     ['Spannungsteiler','Zwei Widerstände hintereinander. Dazwischen liegt nur ein Teil der Spannung an. So arbeiten Drehregler und Lichtsensor.'],
     ['Strom','Winzige Teilchen, die durch ein Kabel fließen. Das geht nur, wenn der Kreis geschlossen ist.','elektronen'],
     ['Stromkreis','Der geschlossene Weg vom Pluspol durch die Bauteile zurück zu GND. Ist er irgendwo offen, fließt nichts.','kreis'],
-    ['Volt','Die Einheit für die Spannung. Der Uno arbeitet mit 5 Volt.','spannung 5v'],
+    ['Volt','Die Einheit für die Spannung. Der Uno arbeitet mit 5 Volt, der ESP32 mit 3,3 Volt.','spannung 5v'],
     ['Widerstand','Ein Bauteil, das den Strom bremst. Die Farbringe zeigen den Wert in Ohm.','ohm']],
   'Board':[
-    ['Analog','Alles zwischen aus und an ist möglich. Die Pins A0 bis A5 messen 0 bis 5 Volt und machen daraus eine Zahl von 0 bis 1023.','a0 messen'],
+    ['Analog','Alles zwischen aus und an ist möglich. Die Pins A0 bis A5 messen 0 bis 5 Volt und machen daraus eine Zahl von 0 bis 1023. Beim ESP32 sind es 0 bis 3,3 Volt und 0 bis 4095.','a0 messen'],
     ['Arduino Uno','Das bekannteste Einsteiger-Board. Die dritte Ausgabe heißt R3.','r3 board'],
     ['Digital','Es gibt nur zwei Zustände: an (HIGH) oder aus (LOW).','high low'],
     ['Mikrocontroller','Ein ganzer kleiner Computer in einem Chip. Auf dem Uno ist es der ATmega328P.','chip atmega prozessor'],
     ['Pin','Ein Anschluss am Board. Dein Programm schaltet ihn oder fragt ihn ab.','anschluss'],
     ['Platine','Die Platte, auf der die Teile sitzen. Die Verbindungen laufen als dünne Kupferbahnen darin.','leiterplatte pcb'],
-    ['PWM','Der Pin schaltet blitzschnell an und aus. Für das Auge sieht es aus wie gedimmt. Das können die Pins mit ~: 3, 5, 6, 9, 10 und 11.','dimmen tilde schlange ~'],
+    ['PWM','Der Pin schaltet blitzschnell an und aus. Für das Auge sieht es aus wie gedimmt. Das können beim Uno die Pins mit ~: 3, 5, 6, 9, 10 und 11. Beim ESP32 kann es jeder, der schalten kann.','dimmen tilde schlange ~'],
     ['Reset','Startet das Programm von vorne. Gelöscht wird nichts.','neustart'],
     ['Speicher','Der Uno hat 32 Kilobyte für dein Programm und 2 Kilobyte für Variablen. Für den Einstieg reicht das locker.','flash ram kilobyte'],
     ['Steckbrett','Das Brett mit den vielen Löchern. Fünf Löcher einer Spalte sind innen verbunden.','breadboard'],
     ['Takt','Das Arbeitstempo des Chips. Beim Uno sind es 16 Millionen Takte pro Sekunde, also 16 Megahertz.','mhz megahertz']],
+  'ESP32 und WLAN':[
+    ['Anfrage','Das Handy bittet einen Server um eine Seite. Auf Englisch heißt das Request.','request'],
+    ['Bluetooth','Funk für kurze Strecken, zum Beispiel für Kopfhörer. Der ESP32 kann es, das Brotbrett zeigt nur WLAN.'],
+    ['Client','Der Besucher bei einem Server, zum Beispiel dein Handy.','besucher'],
+    ['ESP32','Ein schneller Mikrocontroller mit eingebautem WLAN und Bluetooth. Er arbeitet mit 3,3 Volt.','espressif'],
+    ['GPIO','Ein Pin, den dein Programm frei benutzen darf. GPIO 26 ist dasselbe wie D26.','pin'],
+    ['HTML','Die Sprache, in der Webseiten geschrieben sind. <h1> ist zum Beispiel eine Überschrift.','webseite'],
+    ['IP-Adresse','Die Nummer, unter der ein Gerät im Netz zu finden ist, zum Beispiel 192.168.178.50. Der Router vergibt sie.','adresse'],
+    ['pioarduino','Die Erweiterung für VS Code, die den ESP32 kennt. Sie übersetzt dein Programm und lädt es hoch.','platformio erweiterung'],
+    ['platformio.ini','Die Datei mit den Einstellungen eines Projekts: welches Board, welches Tempo für den Monitor.','einstellungen projekt'],
+    ['Router','Der Treffpunkt im WLAN. Er verteilt die Adressen und reicht alle Nachrichten weiter.','fritzbox'],
+    ['Server','Ein Gerät oder Programm, das wartet und auf Anfragen antwortet.'],
+    ['VS Code','Kurz für Visual Studio Code, ein kostenloses Schreibprogramm für Programme, von Microsoft. Läuft auf Windows, Mac und Linux.','visual studio code editor']],
   'Bauteile':[
     ['Abstandssensor','Schickt einen Ton aus, den man nicht hört, und misst, wann das Echo zurückkommt.','ultraschall'],
     ['Bewegungsmelder','Merkt, wenn sich etwas Warmes bewegt, zum Beispiel ein Mensch. Wird auch PIR genannt.','pir'],
@@ -69,8 +82,8 @@ const BEFEHLE={
     {n:'pinMode',k:'legt fest, was ein Pin macht',form:'pinMode(pin, art);',an:[['pin','welcher Pin'],['art','OUTPUT zum Schalten, INPUT oder INPUT_PULLUP zum Zuhören']],bsp:'pinMode(13, OUTPUT);',tipp:'Gehört nach setup, einmal reicht.'},
     {n:'digitalWrite',k:'schaltet einen Pin an oder aus',form:'digitalWrite(pin, wert);',an:[['pin','welcher Pin'],['wert','HIGH für an, LOW für aus']],bsp:'digitalWrite(13, HIGH);'},
     {n:'digitalRead',k:'fragt einen Pin: an oder aus?',form:'digitalRead(pin)',an:[['pin','welcher Pin']],gibt:'HIGH oder LOW',bsp:'int taste = digitalRead(2);',tipp:'Mit INPUT_PULLUP heißt LOW: Der Taster ist gedrückt.'},
-    {n:'analogRead',k:'misst die Spannung an A0 bis A5',form:'analogRead(pin)',an:[['pin','A0 bis A5']],gibt:'eine Zahl von 0 (0 Volt) bis 1023 (5 Volt)',bsp:'int wert = analogRead(A0);'},
-    {n:'analogWrite',k:'dimmt einen Pin',form:'analogWrite(pin, stärke);',an:[['pin','nur Pins mit ~'],['stärke','0 (aus) bis 255 (ganz an)']],bsp:'analogWrite(9, 128);'}],
+    {n:'analogRead',k:'misst die Spannung an einem Pin',form:'analogRead(pin)',an:[['pin','beim Uno A0 bis A5, beim ESP32 am besten 32 bis 35']],gibt:'eine Zahl von 0 bis 1023 (Uno) oder bis 4095 (ESP32)',bsp:'int wert = analogRead(A0);'},
+    {n:'analogWrite',k:'dimmt einen Pin',form:'analogWrite(pin, stärke);',an:[['pin','beim Uno nur Pins mit ~'],['stärke','0 (aus) bis 255 (ganz an)']],bsp:'analogWrite(9, 128);'}],
   'Zeit':[
     {n:'delay',k:'wartet',form:'delay(zeit);',an:[['zeit','in Millisekunden, 1000 sind eine Sekunde']],bsp:'delay(500);',tipp:'Solange gewartet wird, macht das Board nichts anderes.'},
     {n:'delayMicroseconds',k:'wartet winzig kurz',form:'delayMicroseconds(zeit);',an:[['zeit','in Mikrosekunden, 1000 sind eine Millisekunde']],bsp:'delayMicroseconds(10);'},
@@ -84,7 +97,7 @@ const BEFEHLE={
     {n:'constrain',k:'hält eine Zahl in Grenzen',form:'constrain(wert, min, max)',an:[['wert','die Zahl'],['min, max','kleinster und größter erlaubter Wert']],gibt:'die Zahl, notfalls gekürzt',bsp:'int sicher = constrain(300, 0, 255);'},
     {n:'random',k:'würfelt eine Zahl',form:'random(von, bis)',an:[['von','kleinste Zahl'],['bis','diese Zahl kommt selbst nie vor']],gibt:'eine Zufallszahl',bsp:'int wurf = random(1, 7);',tipp:'random(1, 7) würfelt also 1 bis 6.'}],
   'Serieller Monitor':[
-    {n:'Serial.begin',k:'öffnet die Verbindung zum Computer',form:'Serial.begin(tempo);',an:[['tempo','meistens 9600, im Monitor muss das Gleiche eingestellt sein']],bsp:'Serial.begin(9600);',tipp:'Gehört nach setup.'},
+    {n:'Serial.begin',k:'öffnet die Verbindung zum Computer',form:'Serial.begin(tempo);',an:[['tempo','beim Uno meistens 9600, beim ESP32 115200. Im Monitor muss das Gleiche eingestellt sein']],bsp:'Serial.begin(9600);',tipp:'Gehört nach setup.'},
     {n:'Serial.print',k:'schreibt und bleibt in der Zeile',form:'Serial.print(was);',an:[['was','Text in Anführungszeichen oder eine Variable']],bsp:'Serial.print("Wert: ");'},
     {n:'Serial.println',k:'schreibt und springt in die nächste Zeile',form:'Serial.println(was);',an:[['was','Text in Anführungszeichen oder eine Variable']],bsp:'Serial.println("Hallo");'}],
   'Entscheiden und wiederholen':[
@@ -96,12 +109,19 @@ const BEFEHLE={
     {n:'float',k:'Variable für Kommazahlen',form:'float name = wert;',an:[['wert','mit Punkt statt Komma']],bsp:'float grad = 21.5;'},
     {n:'bool',k:'Variable für Ja oder Nein',form:'bool name = wert;',an:[['wert','true für Ja, false für Nein']],bsp:'bool an = false;'}],
   'Servo':[
-    {n:'#include',k:'holt eine Bibliothek dazu',form:'#include <Servo.h>',an:[['Servo.h','die Bibliothek für Servos, die einzige im Brotbrett']],bsp:'#include <Servo.h>\nServo motor;',tipp:'Steht ganz oben, ohne Strichpunkt. In der zweiten Zeile bekommt dein Servo seinen Namen.'},
+    {n:'#include',k:'holt eine Bibliothek dazu',form:'#include <Servo.h>',an:[['Servo.h','die Bibliothek für Servos. Beim ESP32 stehen hier Arduino.h, WiFi.h oder WebServer.h']],bsp:'#include <Servo.h>\nServo motor;',tipp:'Steht ganz oben, ohne Strichpunkt. In der zweiten Zeile bekommt dein Servo seinen Namen.'},
     {n:'attach',k:'sagt dem Servo, wo er hängt',form:'motor.attach(pin);',an:[['pin','an welchem Pin das Signalkabel steckt']],bsp:'motor.attach(9);'},
     {n:'write',k:'dreht den Servo',form:'motor.write(winkel);',an:[['winkel','0 bis 180 Grad']],bsp:'motor.write(90);'},
-    {n:'read',k:'fragt den Servo nach seinem Winkel',form:'motor.read()',an:[],gibt:'den zuletzt eingestellten Winkel',bsp:'int winkel = motor.read();'}]
+    {n:'read',k:'fragt den Servo nach seinem Winkel',form:'motor.read()',an:[],gibt:'den zuletzt eingestellten Winkel',bsp:'int winkel = motor.read();'}],
+  'WLAN (nur ESP32)':[
+    {n:'WiFi.begin',k:'meldet das Board im WLAN an',form:'WiFi.begin(name, passwort);',an:[['name','so heißt das WLAN'],['passwort','beides in Anführungszeichen']],bsp:'WiFi.begin("Werkstatt", "steckbrett");',tipp:'Braucht oben #include <WiFi.h>. „Werkstatt“ ist das erfundene Übungsnetz im Brotbrett.'},
+    {n:'WiFi.status',k:'fragt: Steht die Verbindung?',form:'WiFi.status()',an:[],gibt:'WL_CONNECTED, sobald das Board verbunden ist',bsp:'if (WiFi.status() == WL_CONNECTED) {\n  delay(10);\n}'},
+    {n:'WiFi.localIP',k:'sagt die Adresse des Boards',form:'WiFi.localIP()',an:[],gibt:'die IP-Adresse, zum Beispiel 192.168.178.50',bsp:'Serial.println(WiFi.localIP());'},
+    {n:'server.on',k:'verbindet eine Adresse mit einem Befehl',form:'server.on(adresse, befehl);',an:[['adresse','beginnt mit einem Schrägstrich, "/" ist die Startseite'],['befehl','Name von deinem eigenen Befehl, ohne Klammern']],bsp:'server.on("/", startseite);',tipp:'Den Server legst du oben an: WebServer server(80);'},
+    {n:'server.send',k:'schickt die Antwort ans Handy',form:'server.send(nummer, art, inhalt);',an:[['nummer','200 heißt alles gut'],['art','"text/plain" für Text, "text/html" für eine Webseite'],['inhalt','was auf dem Handy stehen soll']],bsp:'server.send(200, "text/plain", "Hallo");'},
+    {n:'server.handleClient',k:'schaut nach Besuchern',form:'server.handleClient();',an:[],bsp:'server.handleClient();',tipp:'Gehört nach loop. Ohne diese Zeile antwortet das Board nie.'}]
 };
-const KARTE=[
+const KARTE_UNO=[
   {n:'USB-Anschluss',f:['USB'],t:'Über das Kabel kommen Strom und dein Programm auf das Board.'},
   {n:'Strombuchse',f:['BUCHSE'],t:'Für ein Netzteil mit 7 bis 12 Volt, wenn kein Computer dabei ist.'},
   {n:'Spannungsregler',f:['REGLER'],t:'Macht aus der Spannung des Netzteils saubere 5 Volt.'},
@@ -128,4 +148,27 @@ const KARTE=[
   {n:'Rille',wo:'Steckbrett',f:['RILLE'],t:'Trennt oben und unten. Taster und Chips sitzen genau darüber.'},
   {n:'Plus-Schiene',wo:'Steckbrett',f:['PLUS'],t:'Von links nach rechts durchverbunden. Hier kommt meistens 5V hin.'},
   {n:'Minus-Schiene',wo:'Steckbrett',f:['MINUS'],t:'Von links nach rechts durchverbunden. Hier kommt GND hin.'}
+];
+const KARTE_ESP=[
+  {n:'USB-Anschluss',f:['USB'],t:'Über das Kabel kommen Strom und dein Programm auf das Board.'},
+  {n:'ESP32',f:['CHIP'],t:'Der eigentliche Chip mit zwei Rechenkernen, WLAN und Bluetooth. Er sitzt unter dem Blech.'},
+  {n:'Antenne',f:['ANTENNE'],t:'Funkt für WLAN und Bluetooth. Kein Metall darüber legen.'},
+  {n:'USB-Chip',f:['USBCHIP'],t:'Übersetzt zwischen dem Computer und dem ESP32.'},
+  {n:'Spannungsregler',f:['REGLER'],t:'Macht aus 5 Volt die 3,3 Volt, die der ESP32 braucht.'},
+  {n:'Taste EN',f:['EN'],t:'Startet dein Programm von vorne, wie Reset beim Uno.'},
+  {n:'Taste BOOT',f:['BOOT'],t:'Beim Hochladen gedrückt halten, wenn es sonst nicht klappt.'},
+  {n:'Lampe ON',f:['LEDON'],t:'Leuchtet, sobald das Board Strom hat.'},
+  {n:'Lampe D2',f:['LEDL'],t:'Hängt auf vielen Boards an Pin 2.'},
+  {n:'25, 26, 27, 32, 33',f:['PGUTO'],t:'Sichere Pins zum Schalten, Zuhören und Dimmen. 32 und 33 können auch messen.'},
+  {n:'18, 19, 21, 22, 23',f:['PGUTU','PGUTU2'],t:'Auch sicher, aber ohne Messen.'},
+  {n:'34, 35, VN, VP',f:['PNUR'],t:'Können nur zuhören und messen, nichts einschalten. VP ist Pin 36, VN ist Pin 39. INPUT_PULLUP klappt hier nicht.'},
+  {n:'2, 5, 12, 15',f:['P12','P152','P5'],t:'Werden beim Einschalten abgefragt. Hängt dort etwas Falsches, startet das Board nicht. Am besten frei lassen.'},
+  {n:'13 und 14',f:['P13','P14'],t:'Meistens brauchbar. Pin 14 zuckt beim Einschalten kurz.'},
+  {n:'4, RX2, TX2',f:['PRXTX'],t:'Brauchbar zum Schalten und Zuhören. RX2 ist Pin 16, TX2 ist Pin 17.'},
+  {n:'RX0 und TX0',f:['PSER'],t:'Darüber spricht das Board mit dem Computer. Frei lassen.'},
+  {n:'3V3',f:['P33'],t:'Gibt 3,3 Volt ab. Für alles, was mit einem Pin verbunden ist.'},
+  {n:'VIN',f:['PVIN'],t:'Hier liegen am USB-Kabel fast 5 Volt an. Nie mit einem anderen Pin verbinden.'},
+  {n:'GND',f:['PGNDO','PGNDU'],t:'Masse, der Rückweg für den Strom. Beide sind miteinander verbunden.'},
+  {n:'EN',f:['PEN'],t:'Wie die Taste EN, nur zum Anschließen.'},
+  ...KARTE_UNO.filter(k=>k.wo).map(k=>k.n==='Plus-Schiene'?{...k,t:'Von links nach rechts durchverbunden. Hier kommt beim ESP32 meistens 3V3 hin.'}:k)
 ];

@@ -5,18 +5,21 @@
      lauf.zeile()                 → genau bis vor die nächste Zeile · lauf.bis(t) → bis zur Zeit t
      Sprache.erklaere(lauf)       → was die aktuelle Zeile tut, in einfachen Worten
    welt = die Verbindung zum Board: {modus(pin,art), schreib(pin,0|1), pwm(pin,0..255), lies(pin), analog(pin), puls(pin), ton(pin,hz), text(s),
-        servo(pin|null,winkel|null)}
-   Bewusst klein: keine Zeiger, keine eigenen Klassen. Einzige Bibliothek: Servo.h (attach, write, read, detach) */
+        servo(pin|null,winkel|null),
+        funk(name,passwort), verbunden(), frage() → {pfad}|null, antwort(frage,nr,art,text)}
+   Bewusst klein: keine Zeiger, keine eigenen Klassen. Bibliotheken: Servo.h am Uno (attach, write, read, detach), WiFi.h und WebServer.h am ESP32.
+   Was sich zwischen den Boards unterscheidet, steht in BOARD (boards.js) */
 const Sprache=(()=>{
   class Fehler extends Error{constructor(text,zeile,fix){super(text);this.zeile=zeile;this.fix=fix}}
-  const TYPEN=new Set('int long short byte char bool boolean float double unsigned signed const static volatile void String word uint8_t int8_t uint16_t int16_t uint32_t int32_t size_t Servo'.split(' '));
+  const TYPEN=new Set('int long short byte char bool boolean float double unsigned signed const static volatile void String word uint8_t int8_t uint16_t int16_t uint32_t int32_t size_t Servo WebServer'.split(' '));
   const WORTE=new Set('if else for while do switch case default break continue return true false'.split(' '));
-  const KONST={HIGH:1,LOW:0,INPUT:0,OUTPUT:1,INPUT_PULLUP:2,LED_BUILTIN:13,A0:14,A1:15,A2:16,A3:17,A4:18,A5:19,PI:Math.PI,DEC:10,BIN:2,HEX:16};
+  const OBJEKTE={Servo:'<Servo.h>',WebServer:'<WebServer.h>'};   // Dinge mit eigenen Befehlen und die Bibliothek, aus der sie kommen
   // Befehle: [wenigste, meiste] Angaben in der Klammer
   const BEFEHLE={pinMode:[2,2],digitalWrite:[2,2],digitalRead:[1,1],analogRead:[1,1],analogWrite:[2,2],delay:[1,1],delayMicroseconds:[1,1],millis:[0,0],micros:[0,0],tone:[2,3],noTone:[1,1],pulseIn:[2,3],
     map:[5,5],constrain:[3,3],min:[2,2],max:[2,2],abs:[1,1],random:[1,2],randomSeed:[1,1],round:[1,1],sqrt:[1,1],pow:[2,2],sq:[1,1],floor:[1,1],ceil:[1,1],sin:[1,1],cos:[1,1],log:[1,1],exp:[1,1],
     'Serial.begin':[1,2],'Serial.print':[1,2],'Serial.println':[0,2],
-    'Servo.attach':[1,3],'Servo.write':[1,1],'Servo.read':[0,0],'Servo.detach':[0,0]};   // „Servo.“ steht für den Namen, den man ihm gegeben hat
+    'Servo.attach':[1,3],'Servo.write':[1,1],'Servo.read':[0,0],'Servo.detach':[0,0],   // „Servo.“ steht für den Namen, den man ihm gegeben hat
+    'WiFi.begin':[2,2],'WiFi.status':[0,0],'WiFi.localIP':[0,0],'WebServer.on':[2,2],'WebServer.begin':[0,0],'WebServer.handleClient':[0,0],'WebServer.send':[3,3]};
 
   /* ---------- 1. Text in Wörter zerlegen ---------- */
   function zerlegen(code){
@@ -32,7 +35,11 @@ const Sprache=(()=>{
         let e=code.indexOf('\n',i);if(e<0)e=code.length;
         const zl=code.slice(i,e).replace(/\/\/.*/,'').trim(),m=zl.match(/^#define\s+([A-Za-z_]\w*)\s+(.+)$/);
         if(m)def[m[1]]={t:m[2],z};
-        else if(/^#include\s*[<"](Servo|Arduino)\.h[>"]$/.test(zl)){if(zl.includes('Servo'))w.servo=true}
+        else if(/^#include\s*[<"]Arduino\.h[>"]$/.test(zl))w.arduino=true;
+        else if(BOARD.id==='esp'&&/^#include\s*[<"]WiFi\.h[>"]$/.test(zl))w.WiFi=true;
+        else if(BOARD.id==='esp'&&/^#include\s*[<"]WebServer\.h[>"]$/.test(zl))w.WebServer=true;
+        else if(BOARD.id==='esp'&&/^#\s*include/i.test(zl)){const m=zl.match(/wifi|webserver|arduino/i),r=m&&{wifi:'WiFi',webserver:'WebServer',arduino:'Arduino'}[m[0].toLowerCase()];throw new Fehler(r?`Diese Zeile muss genau so aussehen: #include <${r}.h>`:'Beim ESP32 kennt das Brotbrett diese Bibliotheken: Arduino.h, WiFi.h und WebServer.h.',z,r?{s:i,e,t:`#include <${r}.h>`}:null)}
+        else if(/^#include\s*[<"]Servo\.h[>"]$/.test(zl))w.Servo=true;
         else if(/^#\s*include/i.test(zl))throw new Fehler(/servo/i.test(zl)?'Diese Zeile muss genau so aussehen: #include <Servo.h>':'Von den Bibliotheken kennt das Brotbrett nur die für Servos: #include <Servo.h>',z,/servo/i.test(zl)?{s:i,e,t:'#include <Servo.h>'}:null);
         else throw new Fehler(`Mit „${zl.slice(0,20)}“ kann ich nichts anfangen.`,z);
         i=e;continue}
@@ -59,7 +66,7 @@ const Sprache=(()=>{
   const naehe=(a,b)=>{a=a.toLowerCase();b=b.toLowerCase();if(a===b)return 0;const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let v=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const x=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,v+(a[i-1]!==b[j-1]));v=x}}return d[b.length]};
   const RANG=[['||'],['&&'],['|'],['^'],['&'],['==','!='],['<','>','<=','>='],['<<','>>'],['+','-'],['*','/','%']];
   function lesen(code){
-    const w=zerlegen(code),hinweise=[],rufe=[],namen=[new Set()],funk={},servos=new Set();let p=0,inFor=false;
+    const w=zerlegen(code),hinweise=[],rufe=[],namen=[new Set()],funk={},angesagt={},objekte=new Map();let p=0,inFor=false;
     const ist=t=>w[p].t===t&&w[p].a!=='text',weiter=()=>w[p++],vor=()=>w[Math.max(0,p-1)];
     const zeig=t=>t.a==='ende'?'das Ende vom Programm':`„${t.t}“`;
     function muss(t,wo){
@@ -71,15 +78,19 @@ const Sprache=(()=>{
     }
     const kennt=n=>namen.some(s=>s.has(n));
     const vorschlag=(n,liste)=>{let b=null,d=3;for(const x of liste){const k=naehe(n,x);if(k<d&&k<Math.max(2,x.length/1.9)){d=k;b=x}}return b};
-    const alleNamen=()=>[...Object.keys(KONST),...namen.flatMap(s=>[...s])];
+    const alleNamen=()=>[...Object.keys(BOARD.konst),...namen.flatMap(s=>[...s])];
     function typ(){                                    // „const unsigned long“ → {t:'ulong',konst:true}
       const a=[];while(w[p].a==='name'&&TYPEN.has(w[p].t))a.push(weiter().t);
       const h=x=>a.includes(x),u=h('unsigned');
-      if(h('Servo')){if(!w.servo)throw new Fehler('Für Servos fehlt ganz oben die Zeile #include <Servo.h>',vor().z,{s:0,e:0,t:'#include <Servo.h>\n'});return {t:'Servo'}}
+      for(const o in OBJEKTE)if(h(o)){
+        if(o==='WebServer'&&BOARD.id!=='esp')throw new Fehler('Ein WebServer braucht WLAN, das hat der Uno nicht.',vor().z);
+        if(!w[o])throw new Fehler(`${o==='Servo'?'Für Servos':'Für den WebServer'} fehlt ganz oben die Zeile #include ${OBJEKTE[o]}`,vor().z,o==='Servo'&&BOARD.id==='esp'?null:oben(OBJEKTE[o]));return {t:o}}
       const t=h('void')?'void':h('String')?'String':h('float')||h('double')?'float':h('bool')||h('boolean')?'bool':h('byte')||h('uint8_t')?'byte':h('char')||h('int8_t')?(u?'byte':'char'):
         h('uint32_t')||(h('long')&&u)?'ulong':h('long')||h('int32_t')?'long':u||h('word')||h('uint16_t')||h('size_t')?'uint':'int';
       return {t,konst:h('const'),fest:h('static')};
     }
+    /* Reparatur: eine Bibliothek ganz oben ergänzen, aber unter <Arduino.h> */
+    const oben=b=>{const m=code.match(/^#include\s*[<"]Arduino\.h[>"].*\n/),s=m?m[0].length:0;return {s,e:s,t:`#include ${b}\n`}};
     const istTyp=(o=0)=>w[p+o].a==='name'&&TYPEN.has(w[p+o].t);
     function name(){const t=w[p];if(t.a!=='name'||WORTE.has(t.t)||TYPEN.has(t.t))throw new Fehler(`Hier sollte ein Name stehen, da steht aber ${zeig(t)}.`,t.z);return weiter().t}
 
@@ -98,13 +109,17 @@ const Sprache=(()=>{
         if(WORTE.has(t.t))throw new Fehler(`„${t.t}“ passt hier nicht hin.`,t.z);
         let n=weiter().t,obj=null;
         if(ist('.')){weiter();const m=name();
-          if(servos.has(n))obj=n;else if(n!=='Serial'&&['attach','write','read','detach'].includes(m))throw new Fehler(`Einen Servo mit dem Namen „${n}“ gibt es noch nicht. Oben fehlt: Servo ${n};`,t.z);
-          n+='.'+m;if(!ist('('))throw new Fehler(`Hinter ${n} fehlt die Klammer ( ).`,t.z);if(obj)n='Servo.'+m}
+          if(objekte.has(n))obj=n;else if(n!=='Serial'&&['attach','write','read','detach'].includes(m))throw new Fehler(`Einen Servo mit dem Namen „${n}“ gibt es noch nicht. Oben fehlt: Servo ${n};`,t.z);
+          else if(['on','send','handleClient'].includes(m))throw new Fehler(`Einen Server mit dem Namen „${n}“ gibt es noch nicht. Oben fehlt: WebServer ${n}(80);`,t.z);
+          else if(n==='WiFi'&&!w.WiFi)throw new Fehler(BOARD.id==='esp'?'Für das WLAN fehlt ganz oben die Zeile #include <WiFi.h>':'Der Uno hat kein WLAN. Das kann der ESP32.',t.z,BOARD.id==='esp'?oben('<WiFi.h>'):null);
+          n+='.'+m;if(!ist('('))throw new Fehler(`Hinter ${n} fehlt die Klammer ( ).`,t.z);if(obj)n=objekte.get(obj)+'.'+m}
         if(ist('(')){
           weiter();const a=[];
           if(!ist(')'))do{a.push(zuweisung())}while(ist(',')&&weiter());
-          muss(')');const r={k:'ruf',n,a,z:t.z};r.obj=obj;r.sag=obj?obj+n.slice(5):n;r.s=t.s;r.e=t.s+r.sag.length;rufe.push(r);return r}
-        if(!(n in KONST)&&!kennt(n)){
+          muss(')');const r={k:'ruf',n,a,z:t.z};r.obj=obj;r.sag=obj?obj+n.slice(n.indexOf('.')):n;r.s=t.s;r.e=t.s+r.sag.length;rufe.push(r);return r}
+        if(funk[n]||angesagt[n]!=null)return {k:'funk',n,z:t.z};   // Name eines eigenen Befehls ohne Klammer, für server.on
+        if(!(n in BOARD.konst)&&!kennt(n)){
+          if(BOARD.streng&&w.some((q,i)=>q.t===n&&w[i+1].t==='('&&w[i-1]?.t==='void'))throw new Fehler(`${n} steht erst weiter unten. In einer .cpp-Datei muss ein eigener Befehl über der Zeile stehen, die ihn benutzt.`,t.z);
           if(n in BEFEHLE)throw new Fehler(`Hinter ${n} fehlt die Klammer ( ).`,t.z);
           const v=vorschlag(n,alleNamen());throw new Fehler(`„${n}“ kenne ich nicht.`+(v?` Meintest du ${v}?`:' Hast du die Variable schon angelegt?'),t.z,v&&{s:t.s,e:t.e,t:v})}
         if(ist('[')){weiter();const i=ausdruck();muss(']');return {k:'fach',n,i,z:t.z}}
@@ -112,7 +127,7 @@ const Sprache=(()=>{
       if(ist(';')||ist(')')||t.a==='ende')throw new Fehler('Hier fehlt noch ein Wert.',vor().z);
       throw new Fehler(`${zeig(t)} passt hier nicht hin.`,t.z);
     }
-    const aenderbar=(x,z)=>{if(!x||(x.k!=='var'&&x.k!=='fach')||(x.k==='var'&&x.n in KONST&&!kennt(x.n)))throw new Fehler('Links vom = muss eine Variable stehen.',z);return x};
+    const aenderbar=(x,z)=>{if(!x||(x.k!=='var'&&x.k!=='fach')||(x.k==='var'&&x.n in BOARD.konst&&!kennt(x.n)))throw new Fehler('Links vom = muss eine Variable stehen.',z);return x};
     function einzel(){
       const t=w[p];
       if(t.a==='z'&&['!','-','+','~'].includes(t.t)){weiter();return {k:'ein',o:t.t,x:einzel(),z:t.z}}
@@ -145,7 +160,8 @@ const Sprache=(()=>{
         if(ist('=')){weiter();
           if(ist('{')){weiter();start=[];if(!ist('}'))do{if(ist('}'))break;start.push(ausdruck())}while(ist(',')&&weiter());muss('}')}
           else start=ausdruck()}
-        if(y.t==='Servo'){if(start||lang!==null)throw new Fehler(`Ein Servo wird nur so angelegt: Servo ${n};`,z);servos.add(n)}
+        if(y.t==='Servo'){if(start||lang!==null)throw new Fehler(`Ein Servo wird nur so angelegt: Servo ${n};`,z);objekte.set(n,'Servo')}
+        if(y.t==='WebServer'){if(!ist('(')||start||lang!==null)throw new Fehler(`Ein Server wird so angelegt: WebServer ${n}(80);`,z);weiter();start=ausdruck();muss(')');objekte.set(n,'WebServer')}
         if(y.t==='void')throw new Fehler('Eine Variable kann nicht „void“ sein. Meintest du int?',z);
         if(lang!==null&&!Array.isArray(start)&&start)throw new Fehler('Die Werte einer Liste stehen in geschweiften Klammern: { 1, 2, 3 }',z);
         namen.at(-1).add(n);v.push({n,lang,start});
@@ -209,24 +225,27 @@ const Sprache=(()=>{
         if(t.a==='name'){const v=vorschlag(t.t,TYPEN);if(v&&w[p+1].a==='name')throw new Fehler(`„${t.t}“ kenne ich nicht. Meintest du ${v}?`,t.z,{s:t.s,e:t.e,t:v})}
         throw new Fehler('Befehle müssen in setup oder loop stehen, zwischen den geschweiften Klammern.',t.z)}
       const y=typ();
-      if(w[p].a==='name'&&w[p+1].t==='('){
+      if(w[p].a==='name'&&w[p+1].t==='('&&y.t!=='WebServer'){
         const n=name();weiter();const par=[];
         if(!ist(')'))do{if(ist('void')){weiter();break}if(!istTyp())throw new Fehler('Vor jedem Wert in der Klammer muss die Art stehen, zum Beispiel int.',w[p].z);const q=typ();par.push({t:q.t,n:name()})}while(ist(',')&&weiter());
         muss(')');
-        if(ist(';')){weiter();continue}                 // nur angekündigt
+        if(ist(';')){angesagt[n]??=t.s;weiter();continue}                 // nur angekündigt
         if(funk[n])throw new Fehler(`${n} gibt es schon ein zweites Mal.`,t.z);
-        namen.push(new Set(par.map(q=>q.n)));const f=funk[n]={n,t:y.t,par,z:t.z};
+        namen.push(new Set(par.map(q=>q.n)));const f=funk[n]={n,t:y.t,par,z:t.z,ab:angesagt[n]??t.s};
         if(!ist('{'))muss('{',`hinter ${n}()`);
         f.b=block();namen.pop();
       }else{global.push(anlegen(y,t.z));muss(';')}
     }
     for(const r of rufe){
       const f=funk[r.n],b=Object.hasOwn(BEFEHLE,r.n)?BEFEHLE[r.n]:null;
-      if(!f&&!b){const kennt=Object.keys(BEFEHLE).filter(x=>x.startsWith('Servo.')===!!r.obj);let v=vorschlag(r.n,r.obj?kennt:[...kennt,...Object.keys(funk)]);if(v&&r.obj)v=r.obj+v.slice(5);throw new Fehler(`Den Befehl ${r.sag} gibt es nicht.`+(v?` Meintest du ${v}?`+(v.toLowerCase()===r.sag.toLowerCase()?' Groß und klein ist wichtig.':''):''),r.z,v&&{s:r.s,e:r.e,t:v})}
+      if(!f&&!b){const kennt=Object.keys(BEFEHLE).filter(x=>r.obj?x.startsWith(objekte.get(r.obj)+'.'):!/^(Servo|WebServer)\./.test(x)&&(w.WiFi||!x.startsWith('WiFi')));let v=vorschlag(r.n,r.obj?kennt:[...kennt,...Object.keys(funk)]);if(v&&r.obj)v=r.obj+v.slice(v.indexOf('.'));throw new Fehler(`Den Befehl ${r.sag} gibt es nicht.`+(v?` Meintest du ${v}?`+(v.toLowerCase()===r.sag.toLowerCase()?' Groß und klein ist wichtig.':''):''),r.z,v&&{s:r.s,e:r.e,t:v})}
+      if(BOARD.streng&&f&&f.ab>r.s&&r.n!=='setup'&&r.n!=='loop')throw new Fehler(`${r.n} steht erst weiter unten. In einer .cpp-Datei muss ein eigener Befehl über der Zeile stehen, die ihn benutzt.`,r.z);
       const [von,bis]=f?[f.par.length,f.par.length]:b;
       if(r.a.length<von||r.a.length>bis)throw new Fehler(`${r.sag} braucht ${von===bis?von||'keine':von+' bis '+bis} ${von===1&&bis===1?'Angabe':'Angaben'} in der Klammer, da ${r.a.length===1?'steht':'stehen'} aber ${r.a.length||'keine'}.`,r.z);
     }
     for(const n of ['setup','loop'])if(!funk[n]){const v=Object.keys(funk).find(x=>naehe(x,n)<2);throw new Fehler(v?`Aus „${v}“ muss ${n} werden.`:`Es fehlt der Teil void ${n}() { }.`,v?funk[v].z:1)}
+    // In VS Code gehört <Arduino.h> dazu. Programme, die das Brotbrett selbst zusammenbaut, fangen mit „void setup(){“ an und brauchen es nicht
+    if(BOARD.streng&&!w.arduino&&!code.startsWith('void setup(){'))throw new Fehler('Ganz oben fehlt #include <Arduino.h>. Ohne diese Zeile kennt VS Code keinen der Befehle.',1,{s:0,e:0,t:'#include <Arduino.h>\n\n'});
     return {global,funk,hinweise,code};
   }
 
@@ -236,6 +255,7 @@ const Sprache=(()=>{
     if(typeof v==='string')v=parseFloat(v)||0;
     if(t==='float')return Math.fround(v);
     v=Math.trunc(v);if(!Number.isFinite(v))v=0;
+    if(BOARD.bit===32&&(t==='int'||t==='uint'))return t==='int'?v|0:v>>>0;      // am ESP32 ist int doppelt so groß
     return t==='int'?(v<<16)>>16:t==='uint'?v&65535:t==='byte'?v&255:t==='char'?(v<<24)>>24:t==='bool'?+!!v:t==='ulong'?v>>>0:v|0;
   };
   const zahlText=(v,f,st=2)=>typeof v==='string'?v:f?v.toFixed(st):String(v);
@@ -244,7 +264,7 @@ const Sprache=(()=>{
     constructor(prog,welt){
       this.prog=prog;this.welt=welt;this.t=0;this.warte=0;this.jetzt=null;this.seriell=false;this.saat=1;this.tiefe=0;this.f=false;
       this.g=Object.create(null);this.env=this.g;
-      for(const k in KONST)this.g[k]={t:k==='PI'?'float':'int',v:KONST[k],konst:true,eigen:true};
+      for(const k in BOARD.konst)this.g[k]={t:k==='PI'?'float':'int',v:BOARD.konst[k],konst:true,eigen:true};
       this.gen=this.haupt();
     }
     *haupt(){
@@ -295,7 +315,8 @@ const Sprache=(()=>{
               const n=d.lang===-1?st.length:yield* this.w(d.lang);
               if(n>1000||n<1)throw new Fehler('Eine Liste darf hier 1 bis 1000 Werte haben.',s.z);
               zelle={t:s.t,l:Array.from({length:n},(_,i)=>st[i]??(s.t==='String'?'':0)),konst:s.konst};
-            }else zelle={t:s.t,v:d.start?fassen(yield* this.w(d.start),s.t):s.t==='String'?'':s.t==='Servo'?null:0,konst:s.konst};
+            }else zelle={t:s.t,v:d.start&&s.t!=='WebServer'?fassen(yield* this.w(d.start),s.t):s.t==='String'?'':s.t==='Servo'?null:0,konst:s.konst};
+            if(s.t==='WebServer'){zelle.v=null;zelle.wege={}}
             this.env[d.n]=zelle;if(s.fest)s.merk[d.n]=zelle;
           }return;
         case 'wenn':{const b=yield* this.w(s.b);return b?yield* this.mach(s.a):s.c?yield* this.mach(s.c):undefined}
@@ -314,7 +335,7 @@ const Sprache=(()=>{
     }
     halt(s){this.jetzt=s;this.t+=20;this.leer=false}
     zelle(x){const c=this.env[x.n];if(!c)throw new Fehler(`„${x.n}“ gibt es hier nicht.`,x.z);return c}
-    setz(x,c,i,v){if(c.t==='Servo')throw new Fehler(`Einen Servo drehst du so: ${x.n}.write(90);`,x.z);if(c.konst)throw new Fehler(`${x.n} ist fest (const) und lässt sich nicht ändern.`,x.z);v=fassen(v,c.t);if(i===null)c.v=v;else c.l[i]=v;this.f=c.t==='float';return v}
+    setz(x,c,i,v){if(c.t==='Servo')throw new Fehler(`Einen Servo drehst du so: ${x.n}.write(90);`,x.z);if(c.wege)throw new Fehler(`${x.n} ist ein Server und keine Zahl.`,x.z);if(c.konst)throw new Fehler(`${x.n} ist fest (const) und lässt sich nicht ändern.`,x.z);v=fassen(v,c.t);if(i===null)c.v=v;else c.l[i]=v;this.f=c.t==='float';return v}
     *platz(x){                                          // Variable oder Fach einer Liste → [zelle, nummer]
       const c=this.zelle(x);
       if(x.k==='var'){if(c.l)throw new Fehler(`${x.n} ist eine Liste. Welches Fach meinst du? Zum Beispiel ${x.n}[0].`,x.z);return [c,null]}
@@ -328,6 +349,7 @@ const Sprache=(()=>{
       switch(x.k){
         case 'zahl':this.f=!!x.f;return x.v;
         case 'text':this.f=false;return x.v;
+        case 'funk':this.f=false;return {funk:x.n};
         case 'var':{const c=this.zelle(x);if(c.l){this.f=false;return c.l[0]}this.f=c.t==='float';return c.v}
         case 'fach':{const [c,i]=yield* this.platz(x);this.f=c.t==='float';return c.l[i]}
         case 'um':{const v=fassen(yield* this.w(x.x),x.t);this.f=x.t==='float';return v}
@@ -346,6 +368,9 @@ const Sprache=(()=>{
           const a=[];for(const y of x.a){a.push(yield* this.w(y));a.f=this.f}
           const eigen=this.prog.funk[x.n];
           if(eigen)return yield* this.rufFunk(eigen,a);
+          if(x.n==='WebServer.handleClient'){                // Ist eine Anfrage vom Handy da? Dann läuft der Befehl, der zu dieser Adresse gehört
+            const c=this.zelle({n:x.obj,z:x.z}),q=c.an?this.welt.frage?.():null;this.f=false;if(!q)return 0;const f=c.wege[q.pfad];this.gast=q;
+            if(f)yield* this.rufFunk(this.prog.funk[f],[]);else this.welt.antwort(q,404,'text/plain','Not found: '+q.pfad);this.gast=null;return 0}
           const v=this.befehl(x,a);
           while(this.warte>0)yield {k:'warte'};
           return v}
@@ -363,7 +388,7 @@ const Sprache=(()=>{
       this.f=false;
       return +(o==='=='?l===r:o==='!='?l!==r:o==='<'?l<r:o==='>'?l>r:o==='<='?l<=r:l>=r);
     }
-    pin(n,z,analog){n=Math.trunc(n);if(analog&&n>=0&&n<6)n+=14;if(!(n>=0&&n<20))throw new Fehler(`Pin ${n} gibt es auf dem Board nicht.`,z);return n}
+    pin(n,z,analog){n=Math.trunc(n);if(BOARD.id==='esp'){if(!BOARD.pins.has(n))throw new Fehler(n>5&&n<12?`Pin ${n} gehört beim ESP32 dem Speicher und ist nicht herausgeführt.`:`Pin ${n} gibt es auf dem Board nicht.`,z);return n}if(analog&&n>=0&&n<6)n+=14;if(!(n>=0&&n<20))throw new Fehler(`Pin ${n} gibt es auf dem Board nicht.`,z);return n}
     befehl(x,a){
       const W=this.welt,z=x.z;let r=0,f=false;
       switch(x.n){
@@ -390,6 +415,12 @@ const Sprache=(()=>{
         case 'pow':r=a[0]**a[1];f=true;break;
         case 'sq':r=a[0]*a[0];f=a.f;break;
         case 'Serial.begin':this.seriell=true;break;
+        case 'WiFi.begin':W.funk(String(a[0]),String(a[1]));break;
+        case 'WiFi.status':r=W.verbunden()?3:6;break;
+        case 'WiFi.localIP':r=W.verbunden()?WLAN.ip:'0.0.0.0';break;
+        case 'WebServer.on':{const c=this.zelle({n:x.obj,z}),g=a[1]&&a[1].funk;if(!g)throw new Fehler('Als Zweites kommt der Name von einem eigenen Befehl, ohne Klammer und ohne Anführungszeichen.',z);if(typeof a[0]!=='string'||a[0][0]!=='/')throw new Fehler('Die Adresse ist ein Text und beginnt mit einem Schrägstrich, zum Beispiel "/".',z);c.wege[a[0]]=g;break}
+        case 'WebServer.begin':this.zelle({n:x.obj,z}).an=true;break;
+        case 'WebServer.send':if(this.gast)W.antwort(this.gast,a[0],String(a[1]),zahlText(a[2],!Number.isInteger(a[2])));break;
         case 'Servo.attach':{const c=this.zelle({n:x.obj,z});c.pin=this.pin(a[0],z);W.servo(c.pin,c.v??=90);break}
         case 'Servo.write':{const c=this.zelle({n:x.obj,z});c.v=Math.max(0,Math.min(180,Math.trunc(a[0])));W.servo(c.pin,c.v);break}
         case 'Servo.read':r=this.zelle({n:x.obj,z}).v??90;break;
@@ -420,7 +451,7 @@ const Sprache=(()=>{
     /* Alle Variablen, die gerade sichtbar sind (für die Anzeige) */
     werte(){
       const r=[],da=new Set();
-      for(let e=this.env;e;e=Object.getPrototypeOf(e))for(const n of Object.keys(e)){const c=e[n];if(c.eigen||c.t==='Servo'||da.has(n))continue;da.add(n);r.push({n,w:c.l?'{ '+c.l.join(', ')+' }':c.t==='bool'?(c.v?'true':'false'):zahlText(c.v,c.t==='float'),fest:!!c.konst})}
+      for(let e=this.env;e;e=Object.getPrototypeOf(e))for(const n of Object.keys(e)){const c=e[n];if(c.eigen||c.t in OBJEKTE||da.has(n))continue;da.add(n);r.push({n,w:c.l?'{ '+c.l.join(', ')+' }':c.t==='bool'?(c.v?'true':'false'):zahlText(c.v,c.t==='float'),fest:!!c.konst})}
       return r;
     }
     /* Vorschau ohne Nebenwirkung: Wert einer einfachen Rechnung, sonst null */
@@ -437,11 +468,12 @@ const Sprache=(()=>{
 
   /* ---------- 4. Zeilen in einfachen Worten ---------- */
   const zeit=ms=>ms>=1000?String(ms/1000).replace('.',',')+(ms===1000?' Sekunde':' Sekunden'):ms+' Millisekunden';
-  const pinName=n=>n===null?'der Pin':'Pin '+(n>=14?'A'+(n-14):n);
+  const pinName=n=>n===null?'der Pin':'Pin '+BOARD.name(n);
   function quelle(prog,x){return prog.code.split('\n')[x.z-1]?.trim()||''}
   function erklaere(lauf){
     const s=lauf.jetzt;if(!s)return '';
     const b=x=>lauf.blick(x);
+    if(s.k==='neu'&&s.t==='WebServer')return `Ein Server mit dem Namen ${s.v[0].n} wird angelegt.`;
     if(s.k==='neu'&&s.t==='Servo')return `Der Servo bekommt den Namen ${s.v[0].n}.`;
     if(s.k==='neu')return s.v[0].lang!==null?`Die Liste ${s.v[0].n} wird angelegt.`:`Die Variable ${s.v[0].n} wird angelegt. Sie merkt sich einen Wert.`;
     if(s.k==='wenn'){const v=b(s.b);return 'Stimmt die Bedingung in der Klammer?'+(v===null?(s.c?' Sonst geht es bei else weiter.':' Nur dann läuft der Teil darunter.'):v?' Ja, also läuft der Teil darunter.':s.c?' Nein, also geht es bei else weiter.':' Nein, der Teil darunter wird übersprungen.')}
@@ -456,7 +488,7 @@ const Sprache=(()=>{
         const n=x.x.n+(x.x.k==='fach'?'[…]':''),v=b(x.w);
         if(x.w.k==='ruf'){const p=b(x.w.a[0]);
           if(x.w.n==='digitalRead')return `${pinName(p)} wird gefragt: an oder aus? Die Antwort kommt in ${n}.`;
-          if(x.w.n==='analogRead')return `Die Spannung an ${pinName(p!==null&&p<6?p+14:p)} wird gemessen (0 bis 1023) und in ${n} gemerkt.`;
+          if(x.w.n==='analogRead')return `Die Spannung an ${pinName(p!==null&&p<6&&BOARD.id==='uno'?p+14:p)} wird gemessen (0 bis ${BOARD.adc}) und in ${n} gemerkt.`;
           if(x.w.n==='map')return `Der Wert wird in einen anderen Bereich umgerechnet und in ${n} gemerkt.`;
           if(x.w.n==='pulseIn')return 'Gemessen wird, wie lange das Echo unterwegs war.'}
         return v===null||x.o?`${n} bekommt einen neuen Wert.`:`${n} bekommt den Wert ${typeof v==='string'?`„${v}“`:String(v).replace('.',',')}.`}
@@ -465,7 +497,7 @@ const Sprache=(()=>{
         const p=b(x.a[0]),v=b(x.a[1]);
         switch(x.n){
           case 'pinMode':return v===1?`${pinName(p)} wird ein Ausgang: Er kann Strom liefern.`:v===2?`${pinName(p)} wird ein Eingang. Ohne Tastendruck steht er auf HIGH.`:`${pinName(p)} wird ein Eingang: Er hört zu.`;
-          case 'digitalWrite':return v===null?`${pinName(p)} wird geschaltet.`:v?`${pinName(p)} geht an und liefert 5 Volt.`:`${pinName(p)} geht aus.`;
+          case 'digitalWrite':return v===null?`${pinName(p)} wird geschaltet.`:v?`${pinName(p)} geht an und liefert ${String(BOARD.volt).replace('.',',')} Volt.`:`${pinName(p)} geht aus.`;
           case 'analogWrite':return v===null?`${pinName(p)} wird gedimmt.`:`${pinName(p)} läuft mit ${Math.round(v/2.55)} % Leistung.`;
           case 'delay':return p===null?'Das Board wartet.':`Das Board wartet ${zeit(p)}.`;
           case 'delayMicroseconds':return 'Eine winzige Pause.';
@@ -473,12 +505,17 @@ const Sprache=(()=>{
           case 'noTone':return 'Der Ton hört auf.';
           case 'Servo.attach':return `${x.obj} hängt ab jetzt an ${pinName(p).replace('der Pin','seinem Pin')}.`;
           case 'Servo.write':return p===null?`${x.obj} dreht sich auf einen neuen Winkel.`:`${x.obj} dreht sich auf ${p} Grad.`;
+          case 'WiFi.begin':return `Das Board meldet sich im WLAN ${p===null?'':`„${p}“ `}an. Das dauert ein paar Sekunden.`;
+          case 'WebServer.on':return `Ruft jemand die Adresse „${p}“ auf, läuft der Befehl ${x.a[1].n}.`;
+          case 'WebServer.begin':return 'Der Server ist jetzt offen und wartet auf Besuch.';
+          case 'WebServer.handleClient':return 'Hat gerade jemand eine Seite aufgerufen? Wenn ja, wird geantwortet.';
+          case 'WebServer.send':return 'Die Antwort geht zurück an das Handy.';
           case 'Serial.begin':return 'Das Board öffnet die Verbindung zum Computer.';
           case 'Serial.print':case 'Serial.println':return x.a[0]?.k==='text'?'Das Board schreibt diesen Text in den Monitor.':'Das Board schreibt den Wert in den Monitor.';
         }
-        return `Weiter bei ${x.n}().`}
+        return `Weiter bei ${x.sag||x.n}().`}
     }
     return '';
   }
-  return {lesen,Lauf,erklaere,Fehler,BEFEHLE,KONST,TYPEN,WORTE,quelle};
+  return {lesen,Lauf,erklaere,Fehler,BEFEHLE,TYPEN,WORTE,quelle};
 })();

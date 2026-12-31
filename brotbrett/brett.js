@@ -4,13 +4,17 @@
      .welt.auf (zweite Ebene, fährt genauso mit) → Lichter und Ziele. Getrennt, weil das iPhone ein Bild unscharf lässt, solange sich darin etwas bewegt
      In dieser zweiten Ebene liegen auch die Strom-Punkte (.strom), der Browser bewegt sie selbst.
    So wird beim Leuchten und Blinken nichts neu gezeichnet, das hält es am Handy flüssig. */
-const X0=-26,Y0=-14,BW=322,BH=370,UY=182,UH=160;
+const X0=-26,Y0=-14,BW=322,BH=370,UY=182,UH=160;       // UH = Höhe des Uno
 const REIHE={j:16,i:26,h:36,g:46,f:56,e:76,d:86,c:96,b:106,a:116,'+':137,'-':147};
 const spX=c=>15+10*(c-1);
-const OBEN={SCL:7.4,SDA:8.4,AREF:9.4,GND1:10.4,D13:11.4,D12:12.4,D11:13.4,D10:14.4,D9:15.4,D8:16.4,D7:18,D6:19,D5:20,D4:21,D3:22,D2:23,D1:24,D0:25};
-const UNTEN={IOREF:12,RESET:13,'3V3':14,'5V':15,GND2:16,GND3:17,VIN:18,A0:20,A1:21,A2:22,A3:23,A4:24,A5:25};
+/* Anschlüsse der Boards: x in Lochabständen. OBEN und UNTEN gehören zu dem Board, um das es gerade geht (siehe BILD und nimmBoard) */
+const UNO_O={SCL:7.4,SDA:8.4,AREF:9.4,GND1:10.4,D13:11.4,D12:12.4,D11:13.4,D10:14.4,D9:15.4,D8:16.4,D7:18,D6:19,D5:20,D4:21,D3:22,D2:23,D1:24,D0:25};
+const UNO_U={IOREF:12,RESET:13,'3V3':14,'5V':15,GND2:16,GND3:17,VIN:18,A0:20,A1:21,A2:22,A3:23,A4:24,A5:25};
+const reiheX=(a,l)=>Object.fromEntries(l.split(' ').map((o,i)=>[o,a+i]));
+const ESP_O=reiheX(6.5,'VIN GND1 D13 D12 D14 D27 D26 D25 D33 D32 D35 D34 D39 D36 EN'),ESP_U=reiheX(6.5,'3V3 GND2 D15 D2 D4 D16 D17 D5 D18 D19 D21 D3 D1 D22 D23');
+let OBEN=UNO_O,UNTEN=UNO_U,UYU=UY+UH-11,PINS,ORTE,FLAECHEN;
 const PWM=new Set(['D3','D5','D6','D9','D10','D11']);
-const OY=UY+11,UYU=UY+UH-11;
+const OY=UY+11;
 /* Ort → [x,y], zum Beispiel „a14“, „-3“, „D13“ */
 function platz(o){
   if(OBEN[o])return [OBEN[o]*10,OY];
@@ -18,18 +22,22 @@ function platz(o){
   return [spX(+o.slice(1)),REIHE[o[0]]];
 }
 const LOECHER=[...'abcdefghij+-'].flatMap(r=>[...Array(25)].map((_,i)=>r+(i+1)));
-const PINS=[...Object.keys(OBEN),...Object.keys(UNTEN)].filter(p=>!['SCL','SDA','AREF','IOREF','RESET'].includes(p));
-const ORTE=[...LOECHER,...PINS];
 /* Flächen zum Antippen in den Lektionen: [x,y,breite,höhe,rand]. rand = so viel größer wird der Rahmen gezeichnet (sonst 1 oder 3).
    Einzelne Pins (P…) haben einen negativen Rand, damit zwischen zwei Rahmen immer eine Lücke bleibt */
-const FLAECHEN={USB:[-14,UY+30,60,40,.8],CHIP:[126,UY+82,119,32],DIGITAL:[70,UY+3,186,31],POWER:[106,UY+UH-34,80,31],ANALOG:[194,UY+UH-34,62,31],BRETT:[0,0,270,156],BOARD:[0,UY,270,UH],NAH:[-17,UY-4,292,UH+8],
+const FL_BRETT={BRETT:[0,0,270,156],REIHEN:[10,72,250,49],RILLE:[0,61,270,10],PLUS:[10,132.6,250,8.6],MINUS:[10,142.8,250,8.6]};
+const FL_UNO={USB:[-14,UY+30,60,40,.8],CHIP:[126,UY+82,119,32],DIGITAL:[70,UY+3,186,31],POWER:[106,UY+UH-34,80,31],ANALOG:[194,UY+UH-34,62,31],BOARD:[0,UY,270,UH],NAH:[-17,UY-4,292,UH+8],
   // einzelne Teile des Boards (Lektion „Das Board“ und Nachschlagen)
   BUCHSE:[-6,UY+107,50,34],TASTE:[19,UY+6.4,17,21,.8],USBCHIP:[66,UY+43,15,15],TAKT:[65,UY+69,26,11],REGLER:[54,UY+112,15,19],ICSP:[249,UY+71,16,30],LEDL:[98,UY+44.2,23,7.6,0],LEDTX:[98,UY+53.9,23,14.8,0],LEDON:[232,UY+46,19,18],
   ...Object.fromEntries([['PSDA',7.4,8.4],['PAREF',9.4,9.4],['PGNDO',10.4,10.4],['P213',11.4,23],['P01',24,25]].map(([n,a,e])=>[n,[a*10-5,UY+3,(e-a)*10+10,31,-1.2]])),
-  ...Object.fromEntries([['PIOREF',12,12],['PRESET',13,13],['P33',14,14],['P5V',15,15],['PGNDU',16,17],['PVIN',18,18],['PANALOG',20,25]].map(([n,a,e])=>[n,[a*10-5,UY+UH-35,(e-a)*10+10,32,-1.2]])),
-  REIHEN:[10,72,250,49],RILLE:[0,61,270,10],PLUS:[10,132.6,250,8.6],MINUS:[10,142.8,250,8.6]};
-const pinText=o=>o.startsWith('GND')?'GND':o==='3V3'?'3.3V':o==='D1'?'TX 1':o==='D0'?'RX 0':o[0]==='D'?(PWM.has(o)?'~':'')+o.slice(1):o;
-const ortText=o=>o.startsWith('GND')?'GND':o==='5V'||o==='VIN'?o:o==='3V3'?'3.3V':/^[DA]\d/.test(o)?'Pin '+(o[0]==='D'?o.slice(1):o):o[0]==='+'?'die Plus-Schiene':o[0]==='-'?'die Minus-Schiene':'Loch '+o;
+  ...Object.fromEntries([['PIOREF',12,12],['PRESET',13,13],['P33',14,14],['P5V',15,15],['PGNDU',16,17],['PVIN',18,18],['PANALOG',20,25]].map(([n,a,e])=>[n,[a*10-5,UY+UH-35,(e-a)*10+10,32,-1.2]])),...FL_BRETT};
+/* ESP32: 15 Pins oben, 15 unten. EH = Höhe der Platine */
+const EH=122;
+const FL_ESP={USB:[24,UY+45,38,32,.8],CHIP:[108,UY+36,96,50],ANTENNE:[206,UY+36,28,50],BOARD:[34,UY,202,EH],NAH:[6,UY-10,250,EH+20],EN:[40,UY+25,17,17,.8],BOOT:[40,UY+80,17,17,.8],USBCHIP:[68,UY+53,17,17],REGLER:[90,UY+51,13,20],LEDON:[65,UY+37,20,12,.4],LEDL:[65,UY+74,20,12,.4],
+  ...Object.fromEntries([['PVIN',6.5,6.5],['PGNDO',7.5,7.5],['P13',8.5,8.5],['P12',9.5,9.5],['P14',10.5,10.5],['PGUTO',11.5,15.5],['PNUR',16.5,19.5],['PEN',20.5,20.5],['PMESS',14.5,19.5],['POBEN',6.5,20.5]].map(([n,a,e])=>[n,[a*10-5,UY+3,(e-a)*10+10,30,-1.2]])),
+  ...Object.fromEntries([['P33',6.5,6.5],['PGNDU',7.5,7.5],['P152',8.5,9.5],['PRXTX',10.5,12.5],['P5',13.5,13.5],['PGUTU',14.5,16.5],['PSER',17.5,18.5],['PGUTU2',19.5,20.5],['PUNTEN',6.5,20.5]].map(([n,a,e])=>[n,[a*10-5,UY+EH-33,(e-a)*10+10,30,-1.2]])),...FL_BRETT};
+const ESPN={D1:'TX0',D3:'RX0',D16:'RX2',D17:'TX2',D36:'VP',D39:'VN','3V3':'3V3'};
+const pinText=o=>o.startsWith('GND')?'GND':BOARD.id==='esp'?ESPN[o]||o:o==='3V3'?'3.3V':o==='D1'?'TX 1':o==='D0'?'RX 0':o[0]==='D'?(PWM.has(o)?'~':'')+o.slice(1):o;
+const ortText=o=>o.startsWith('GND')?'GND':o==='5V'||o==='VIN'?o:o==='EN'?o:o==='3V3'?(BOARD.id==='esp'?'3V3':'3.3V'):/^[DA]\d/.test(o)?'Pin '+(o[0]==='D'?o.slice(1):o):o[0]==='+'?'die Plus-Schiene':o[0]==='-'?'die Minus-Schiene':'Loch '+o;
 
 const txt=(x,y,t,s,f,m='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="middle" ${m}>${t}</text>`;
 const loch=(x,y,g=1.9)=>`M${x-g} ${y-g}h${2*g}v${2*g}h${-2*g}z`;
@@ -39,14 +47,17 @@ function festesBild(){
   let s=`<defs>
   <linearGradient id="gBrett" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3efe6"/><stop offset="1" stop-color="#dcd6c8"/></linearGradient>
   <linearGradient id="gUno" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#15586b"/><stop offset="1" stop-color="#0c3b49"/></linearGradient>
+  <linearGradient id="gEsp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b2f38"/><stop offset="1" stop-color="#15171c"/></linearGradient>
   <linearGradient id="gMetall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e6e8"/><stop offset="1" stop-color="#8e9599"/></linearGradient></defs>`;
   // Steckbrett
   s+=`<rect width="270" height="156" rx="6" fill="url(#gBrett)"/><path d="M0 62.5h270v7H0z" fill="#c6bfae"/><path d="M0 62.5h270v1.5H0z" fill="#a79f8c"/><path d="M0 129h270v1H0z" fill="#b9b19e"/><path d="M12 131.6h246" stroke="#d2483a" stroke-width="1"/><path d="M12 152.6h246" stroke="#3f6ea8" stroke-width="1"/>`;
   s+=`<path d="${LOECHER.map(o=>loch(...platz(o))).join('')}" fill="#3b3832"/>`;
   for(const c of [1,5,10,15,20,25])s+=txt(spX(c),9,c,5.5,'#8a8272')+txt(spX(c),125.5,c,5.5,'#8a8272');
   for(const r in REIHE){const f=r==='+'?'#d2483a':r==='-'?'#3f6ea8':'#8a8272',g='+-'.includes(r)?8:5.5;s+=txt(6,REIHE[r]+g*.35,r==='-'?'−':r,g,f)+txt(264.5,REIHE[r]+g*.35,r==='-'?'−':r,g,f)}
-  // Board
-  const u=UY,uu=u+UH;
+  return s+(BOARD.id==='esp'?espBild():unoBild());
+}
+function unoBild(){
+  const u=UY,uu=u+UH;let s='';
   s+=`<path d="M6 ${u}H254l6 6v22l10 9V${uu-22}l-8 8v14H6a6 6 0 0 1-6-6V${u+6}a6 6 0 0 1 6-6z" fill="url(#gUno)"/>`;
   s+=`<g fill="none" stroke="#5fb0c4" stroke-opacity=".22"><path d="M114 ${u+34}v14l12 12h20M124 ${u+34}v8l16 16M180 ${u+34}v16l-14 14M200 ${u+34}v22l-18 18M220 ${u+34}v36l-14 14M150 ${uu-34}v-8l12-10M200 ${uu-34}v-10M210 ${uu-34}v-14M64 ${u+60}h40l18 18"/></g>`;
   for(const [x,y] of [[60,u+14],[258,u+60],[258,u+112],[56,uu-9]])s+=`<circle cx="${x}" cy="${y}" r="5" fill="#0d0d0d" stroke="#d9c98f" stroke-width="1.5"/>`;
@@ -68,6 +79,35 @@ function festesBild(){
   for(const o in UNTEN)s+=`<text font-size="5.2" fill="#dff0f4" transform="translate(${UNTEN[o]*10+1.8} ${UYU-7.5}) rotate(-90)">${pinText(o)}</text>`;
   return s;
 }
+
+/* Ein übliches ESP32-Board mit 30 Pins, eigene Zeichnung. Pins, die beim Start eine Sonderaufgabe haben, sind grauer beschriftet */
+function espBild(){
+  const u=UY,uu=u+EH,VORSICHT=new Set(['D12','D15','D2','D5','D1','D3','EN','D14']);let s='';
+  s+=`<path d="M40 ${u}H230a6 6 0 0 1 6 6V${uu-6}a6 6 0 0 1-6 6H40a6 6 0 0 1-6-6V${u+6}a6 6 0 0 1 6-6z" fill="url(#gEsp)"/>`;
+  s+=`<g fill="none" stroke="#8a93a3" stroke-opacity=".2"><path d="M62 ${u+61}h6M85 ${u+58}h10l8-8h6M85 ${u+64}h18M75 ${u+30}v8M85 ${uu-30}v-6M135 ${u+30}v6M155 ${u+30}v6M175 ${u+30}v6M135 ${uu-30}v-6M155 ${uu-30}v-6M175 ${uu-30}v-6M195 ${uu-30}v-6"/></g>`;
+  for(const [x,y] of [[43,u+9],[227,u+9],[43,uu-9],[227,uu-9]])s+=`<circle cx="${x}" cy="${y}" r="4.6" fill="#0a0a0a" stroke="#d9c98f" stroke-width="1.4"/>`;
+  s+=`<rect x="24" y="${u+45}" width="38" height="32" rx="3" fill="url(#gMetall)"/><path d="M24 ${u+48}a3 3 0 0 1 3-3h2v32h-2a3 3 0 0 1-3-3z" fill="#7c8387"/><path d="M38 ${u+55}h18M38 ${u+67}h18" stroke="#7c8387" stroke-width="1.4"/>`;
+  for(const [y,n,ty] of [[u+27,'EN',u+24.5],[u+82,'BOOT',u+102.5]])s+=`<rect x="42" y="${y}" width="13" height="13" rx="1.8" fill="url(#gMetall)"/><circle cx="48.5" cy="${y+6.5}" r="3.9" fill="#1b1c1f"/>`+txt(48.5,ty,n,4.6,'#c9d0da');
+  s+=`<rect x="69.5" y="${u+54.5}" width="14" height="14" rx="1" fill="#1d1e21" stroke="#b9bfc2" stroke-width="1.6" stroke-dasharray="1.2 1.2"/><rect x="91" y="${u+53}" width="3.4" height="16" rx="1" fill="#b9bfc2"/><rect x="93.5" y="${u+52}" width="8.5" height="18" rx="1" fill="#1d1e21"/>`;
+  s+=[['ON',40],['D2',77]].map(([n,y],i)=>`<rect x="76" y="${u+y}" width="7" height="4.4" rx="1" fill="${i?'#33486b':'#6d3a33'}"/>`+txt(70.5,u+y+4.2,n,4.8,'#c9d0da')).join('');
+  s+=`<rect x="106" y="${u+34}" width="130" height="54" rx="2" fill="#14161a"/><rect x="108" y="${u+36}" width="96" height="50" rx="2.5" fill="url(#gMetall)"/><rect x="110.5" y="${u+38.5}" width="91" height="45" rx="2" fill="none" stroke="#fff" stroke-opacity=".4"/>`+txt(156,u+62,'ESP32',17,'#3a4045','letter-spacing="1.5" font-weight="800"')+txt(156,u+73.5,'WLAN und Bluetooth',6.4,'#5b6369','font-weight="700"');
+  s+=`<path d="M210 ${u+82}V${u+42}h5.5v34h5.5V${u+42}h5.5v34h4.5V${u+42}" fill="none" stroke="#d9c98f" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const leiste=y=>`<rect x="60" y="${y-5}" width="150" height="10" rx="1.5" fill="#050505"/>`;s+=leiste(OY)+leiste(UYU);
+  s+=`<path d="${[...Object.keys(OBEN),...Object.keys(UNTEN)].map(o=>loch(...platz(o))).join('')}" stroke="#4d4d4d" stroke-width=".5"/>`;
+  const f=o=>VORSICHT.has(o)?'#8d97a6':'#eef2f7';
+  for(const o in OBEN)s+=`<text font-size="5.4" font-weight="600" fill="${f(o)}" transform="translate(${OBEN[o]*10-1.8} ${OY+8}) rotate(90)">${pinText(o)}</text>`;
+  for(const o in UNTEN)s+=`<text font-size="5.4" font-weight="600" fill="${f(o)}" transform="translate(${UNTEN[o]*10+1.8} ${UYU-7.5}) rotate(-90)">${pinText(o)}</text>`;
+  return s;
+}
+/* Alles, was zur Zeichnung eines Boards gehört: Pins oben und unten, y der unteren Reihe, Flächen, Lampen [x,y,Größe], Pins ohne Funktion beim Basteln */
+const BILD={uno:{o:UNO_O,u:UNO_U,y:UY+UH-11,f:FL_UNO,on:[241.5,UY+52,18],l:[115.5,UY+48,24],ohne:['SCL','SDA','AREF','IOREF','RESET']},
+  esp:{o:ESP_O,u:ESP_U,y:UY+EH-11,f:FL_ESP,on:[79.5,UY+42.2,18],l:[79.5,UY+79.2,24],ohne:['EN']}};
+/* Zu einem Board wechseln. Danach muss das Brett neu aufgebaut werden (new Brett) */
+function nimmBoard(id){
+  BOARD=BOARDS[id]||BOARDS.uno;const b=BILD[BOARD.id];OBEN=b.o;UNTEN=b.u;UYU=b.y;FLAECHEN=b.f;
+  PINS=[...Object.keys(OBEN),...Object.keys(UNTEN)].filter(p=>!b.ohne.includes(p));ORTE=[...LOECHER,...PINS];
+}
+nimmBoard('uno');
 
 /* ---------- Bauteile ---------- */
 const LEDF={rot:['#d9675c','#a8352c','#6f1c17','#ff6a4d','#ff2d14','255 58 32'],gelb:['#e3c069','#a8812a','#6d5115','#ffd75a','#ffab0a','255 176 32'],gruen:['#7fbf86','#34803f','#174a20','#7dff8f','#17d648','46 230 92'],blau:['#7fa6e0','#2f5fae','#163566','#7cc0ff','#1f7dff','58 138 255']};
@@ -157,7 +197,7 @@ class Brett{
     const vb=`viewBox="${X0} ${Y0} ${BW} ${BH}" xmlns="${NS}"`;
     host.insertAdjacentHTML('afterbegin',`<div class="welt"><div class="holz"></div><svg class="fest" ${vb} aria-hidden="true">${festesBild()}</svg><svg class="stecks" ${vb} aria-hidden="true"><g class="marken"></g><g class="alle"></g></svg></div><div class="welt auf"><div class="oben"><i class="onled"></i><i class="lled"></i></div><div class="ziele"></div><div class="strom"></div></div><div class="lineal" aria-hidden="true"></div>`);
     this.welt=host.querySelector('.welt');this.welten=[...host.querySelectorAll('.welt')];this.alle=host.querySelector('.alle');this.marken=host.querySelector('.marken');this.oben=host.querySelector('.oben');this.zieleEl=host.querySelector('.ziele');this.strom=host.querySelector('.strom');this.wegEl=new Map();this.lin=host.querySelector('.lineal');this.R=1;
-    this.setzPos(host.querySelector('.onled'),241.5,UY+52,18);this.setzPos(this.lled=host.querySelector('.lled'),115.5,UY+48,24);
+    const {on,l}=BILD[BOARD.id];this.setzPos(host.querySelector('.onled'),...on);this.setzPos(this.lled=host.querySelector('.lled'),...l);host.classList.toggle('esp',BOARD.id==='esp');
     this.ro=new ResizeObserver(()=>{if(this.k&&this.W===host.clientWidth&&this.H!==host.clientHeight){this.messen(true);this.kamera(this.blick,false,this.pitch)}else this.messen()});this.ro.observe(host);
     this.messen();this.gesten();
   }

@@ -14,12 +14,17 @@ const WOERTER={
   if:'heißt wenn: Der Teil darunter läuft nur, wenn die Klammer stimmt.',else:'heißt sonst: Der Teil läuft, wenn die Klammer nicht stimmt.',for:'wiederholt einen Teil und zählt dabei mit.',while:'heißt solange: wiederholt, bis die Klammer nicht mehr stimmt.',return:'gibt das Ergebnis zurück.',
   '==':'heißt „ist gleich“ und vergleicht zwei Werte.','=':'legt einen Wert in eine Variable.','<':'heißt kleiner als.','>':'heißt größer als.','<=':'heißt kleiner oder gleich.','>=':'heißt größer oder gleich.','++':'zählt um eins hoch.','--':'zählt um eins herunter.',
   ';':'Der Strichpunkt beendet einen Befehl.','{':'Die geschweifte Klammer öffnet einen Teil. Alles bis zur schließenden gehört dazu.','}':'Hier endet der Teil.'};
-const wortText=w=>WOERTER[w]&&(/^[;{}]$/.test(w)?WOERTER[w]:`<b class="mono">${esc(w)}</b> ${WOERTER[w]}`);
-const dazuW=w=>Object.hasOwn(WOERTER,w)?` data-w="${esc(w)}"`:'';
+/* Beim ESP32 stimmen ein paar Zahlen nicht mehr */
+const WOERTER_ESP={HIGH:'heißt an: 3,3 Volt.',analogRead:'misst die Spannung an einem Pin, von 0 bis 4095.',include:'holt eine Sammlung fertiger Befehle dazu.',begin:'startet die Verbindung.',
+  WiFi:'ist das WLAN-Teil im ESP32.',status:'fragt: Steht die Verbindung schon?',WL_CONNECTED:'heißt: verbunden.',localIP:'ist die Adresse, die das Board im WLAN bekommen hat.',
+  WebServer:'ist ein kleiner Server. Er wartet darauf, dass jemand eine Seite aufruft.',on:'legt fest, welcher Befehl zu welcher Adresse gehört.',send:'schickt die Antwort an das Handy.',handleClient:'schaut nach, ob gerade jemand etwas aufruft.',String:'heißt Text. So legst du eine Variable für Text an.',float:'heißt Kommazahl.'};
+const wort=w=>BOARD.id==='esp'&&WOERTER_ESP[w]||(Object.hasOwn(WOERTER,w)?WOERTER[w]:null);
+const wortText=w=>wort(w)&&(/^[;{}]$/.test(w)?wort(w):`<b class="mono">${esc(w)}</b> ${wort(w)}`);
+const dazuW=w=>wort(w)?` data-w="${esc(w)}"`:'';
 function faerben(t){
   if(/^\W+$/.test(t)&&!/^["/]/.test(t))return `<i class="o"${dazuW(t)}>${esc(t)}</i>`;
   return t.replace(/(\/\/.*)|("(?:[^"\\]|\\.)*"?)|\b(\d[\w.]*)\b|\b([A-Za-z_]\w*)\b/g,(g,k,s,z,n)=>k?`<i class="c">${esc(k)}</i>`:s?`<i class="s">${esc(s)}</i>`:z?`<i class="z">${z}</i>`:
-    n in Sprache.KONST||n==='true'||n==='false'?`<i class="w"${dazuW(n)}>${n}</i>`:Sprache.TYPEN.has(n)||Sprache.WORTE.has(n)?`<i class="k"${dazuW(n)}>${n}</i>`:`<i class="f"${dazuW(n)}>${n}</i>`);
+    n in BOARD.konst||n==='true'||n==='false'?`<i class="w"${dazuW(n)}>${n}</i>`:Sprache.TYPEN.has(n)||Sprache.WORTE.has(n)?`<i class="k"${dazuW(n)}>${n}</i>`:`<i class="f"${dazuW(n)}>${n}</i>`);
 }
 /* Text einfärben, ohne Zeichen wie < zu verlieren: erst zerlegen, dann einzeln umwandeln */
 const bunt=t=>t.split(/(\/\/.*|"(?:[^"\\]|\\.)*"?|\w+(?:\.\d+)?|==|!=|<=|>=|\+\+|--|[=<>;{}])/).map((x,i)=>i%2?faerben(x):esc(x)).join('');
@@ -67,8 +72,13 @@ class CodeBlick{
 /* Einrückung ordnen: nach jeder { zwei Leerzeichen mehr */
 function ordnen(code){let t=0;return code.replace(/\r/g,'').split('\n').map(z=>{const s=z.trim(),ohne=s.replace(/\/\/.*|"[^"]*"/g,'');if(/^[})]/.test(ohne))t--;const r=s?'  '.repeat(Math.max(0,t))+s:'';t+=(ohne.match(/{/g)||[]).length-(ohne.match(/}/g)||[]).length+(/^[})]/.test(ohne)?1:0);t=Math.max(0,t);return r}).join('\n').replace(/\n{3,}/g,'\n\n').trimEnd()}
 /* Bausteine für „Befehl einfügen“: [Text, Code, wohin], ohne Angabe ans Ende von loop (Gruppe „Für setup“: ans Ende von setup) */
-const BAUSTEINE=[['Schalten',[['Pin an- oder ausschalten','digitalWrite(13, HIGH);'],['Pin dimmen (nur ~)','analogWrite(9, 128);'],['Ton spielen','tone(6, 1000);'],['Ton aus','noTone(6);'],['Warten','delay(500);']]],
+const BAUSTEINE_UNO=[['Schalten',[['Pin an- oder ausschalten','digitalWrite(13, HIGH);'],['Pin dimmen (nur ~)','analogWrite(9, 128);'],['Ton spielen','tone(6, 1000);'],['Ton aus','noTone(6);'],['Warten','delay(500);']]],
   ['Abfragen',[['Taster abfragen','int taste = digitalRead(2);'],['Spannung messen','int wert = analogRead(A0);'],['Wert umrechnen','int neu = map(wert, 0, 1023, 0, 255);'],['In den Monitor schreiben','Serial.println("Hallo");']]],
   ['Entscheiden und wiederholen',[['Wenn … dann …','if (digitalRead(2) == LOW) {\n  \n}'],['Wenn … sonst …','if (digitalRead(2) == LOW) {\n  \n} else {\n  \n}'],['Mehrmals wiederholen','for (int i = 0; i < 5; i++) {\n  \n}']]],
   ['Für setup',[['Pin als Ausgang','pinMode(13, OUTPUT);'],['Pin als Eingang für Taster','pinMode(2, INPUT_PULLUP);'],['Monitor öffnen','Serial.begin(9600);']]],
   ['Servo',[['Bibliothek und Name (ganz oben)','#include <Servo.h>\nServo motor;','oben'],['Pin festlegen (in setup)','motor.attach(9);','setup'],['Auf einen Winkel drehen','motor.write(90);']]]];
+const BAUSTEINE_ESP=[['Schalten',[['Pin an- oder ausschalten','digitalWrite(26, HIGH);'],['Pin dimmen','analogWrite(26, 128);'],['Ton spielen','tone(27, 1000);'],['Ton aus','noTone(27);'],['Warten','delay(500);']]],
+  ['Abfragen',[['Taster abfragen','int taste = digitalRead(33);'],['Spannung messen','int wert = analogRead(34);'],['Wert umrechnen','int neu = map(wert, 0, 4095, 0, 255);'],['In den Monitor schreiben','Serial.println("Hallo");']]],
+  ['Entscheiden und wiederholen',[['Wenn … dann …','if (digitalRead(33) == LOW) {\n  \n}'],['Wenn … sonst …','if (digitalRead(33) == LOW) {\n  \n} else {\n  \n}'],['Mehrmals wiederholen','for (int i = 0; i < 5; i++) {\n  \n}']]],
+  ['Für setup',[['Pin als Ausgang','pinMode(26, OUTPUT);'],['Pin als Eingang für Taster','pinMode(33, INPUT_PULLUP);'],['Monitor öffnen','Serial.begin(115200);']]]];
+const bausteine=()=>BOARD.id==='esp'?BAUSTEINE_ESP:BAUSTEINE_UNO;

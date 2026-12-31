@@ -166,7 +166,7 @@ button.stueck{font:inherit;line-height:24px;padding:0 4px;margin:0 1px;backgroun
 .welt{position:absolute;left:0;top:0;transform-origin:0 0}
 .welt.auf{pointer-events:none}
 .welt.faehrt{will-change:transform}                      /* nur während der Fahrt, danach zeichnet der Browser wieder scharf */
-.holz{position:absolute;inset:0;border-radius:6.2%/5.4%;background:#5a361d url(holz.jpg) 0 0/100% 100%}
+.holz{position:absolute;inset:0;border-radius:6.2%/5.4%;background:#5a361d url(holz.jpg) 0 0/100% 100%}.esp .holz{background-image:url(holz-esp.jpg)}
 .welt svg{position:absolute;inset:0;width:100%;height:100%;font-family:Figtree,sans-serif;font-weight:700;pointer-events:none;overflow:visible}
 /* Strom-Punkte. --pk macht sie größer, wenn das Brett sehr klein zu sehen ist */
 .strom,.strom>div{position:absolute;inset:0;pointer-events:none}.strom{transition:opacity .25s}.strom i{position:absolute;display:block}
@@ -358,3 +358,21 @@ button.wert:active{transform:scale(.94)}
 /* ---------- Hintergrund-Linien (gleich in One@Alex und allen Tools) ---------- */
 body::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:url("../bg.svg") 0 0/100% 100vh;background-size:100% 100lvh}
+
+/* ---------- ESP32: Board wählen, Handy neben dem Brett, Bildschirmfotos ---------- */
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 18px}.boards button{min-height:62px;padding:10px 14px;border-radius:17px;text-align:left;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);transition:transform .2s var(--soft)}
+.boards button:active{transform:scale(.98)}.boards b{display:block;font-size:16.5px;font-weight:800;color:var(--ink)}.boards small{display:block;color:var(--mute);font-size:13.5px;line-height:1.3}
+.boards [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,var(--card));box-shadow:inset 0 0 0 2px var(--accent)}.boards [aria-pressed=true] small{color:var(--text)}
+@media(hover:hover){.boards [aria-pressed=false]:hover{background:var(--card2)}}
+.handyplatz[hidden]{display:none}.mithandy .links{display:grid;grid-template-columns:minmax(0,1fr) 136px;grid-template-rows:minmax(0,1fr) auto;gap:0 10px}.mithandy .regler{grid-column:1/-1}.handyplatz{min-height:0;display:flex}
+.handy{flex:1;min-width:0;display:flex;flex-direction:column;padding:6px 5px 5px;border-radius:19px;background:#17181b;box-shadow:inset 0 0 0 1px #3a3d43,0 6px 18px rgb(0 0 0/.3)}
+.adr{display:flex;align-items:center;gap:2px;flex:none;height:30px;padding:0 1px 0 9px;margin-bottom:5px;border-radius:99px;background:#2b2d32;color:#e7e9ec;overflow:hidden}.adr span{flex:1;min-width:0;font:600 10.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+.adr button{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#ff8a3a}.adr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.adr button::after{content:"";position:absolute;width:46px;height:46px}
+.laedt .adr svg{animation:dreht .7s linear infinite}@keyframes dreht{to{transform:rotate(1turn)}}
+.schirm{position:relative;flex:1;min-height:0;border-radius:13px;background:#fff;overflow:hidden}.seite{position:absolute;inset:0;overflow-y:auto}.seite[hidden],.schirm p[hidden]{display:none}.schirm p{position:absolute;inset:0;display:grid;place-content:center;padding:10px;text-align:center;font-size:13.5px;line-height:1.35;color:#5d6167}
+.fotokasten{margin:10px auto 0;min-height:0;display:flex;flex-direction:column;align-items:center;width:100%}.foto{position:relative;background:#1b1b1b;aspect-ratio:var(--v);width:100%;border-radius:11px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 8px 24px rgb(0 0 0/.28)}.foto img{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.fotokasten figcaption{margin-top:6px;font-size:11.5px;color:var(--mute)}.stelle,.marke{position:absolute;border-radius:7px;box-shadow:0 0 0 2px var(--accent),0 0 0 5px rgb(255 107 0/.28)}.stelle::after{content:"";position:absolute;inset:-11px -3px}.stelle.war{box-shadow:0 0 0 1.5px rgb(255 107 0/.5)}.stelle.an{background:rgb(255 107 0/.16);box-shadow:0 0 0 2.5px var(--accent),0 0 0 6px rgb(255 107 0/.3)}.marke{pointer-events:none}
+@media(prefers-reduced-motion:reduce){.laedt .adr svg{animation:none}}
+@media(max-width:999px),(max-height:599px){.ohnebrett .links{display:none}.ohnebrett .rechts,.ohnebrett .mitte{flex:1;min-height:0}.ohnebrett .mitte{overflow-y:auto}.mitfoto:not(.ohnebrett) .links{flex:1 0 96px}.mitfoto:not(.ohnebrett) .rechts,.mitfoto:not(.ohnebrett) .mitte{min-height:0}.mitfoto:not(.ohnebrett) .rechts{flex:0 1 auto}.mitfoto:not(.ohnebrett) .mitte{overflow-y:auto}.mithandy .buehne{height:clamp(170px,31vh,300px)!important}}
+@media(max-width:360px){.mithandy .links{grid-template-columns:minmax(0,1fr) 112px}}
+@media(min-width:1000px) and (min-height:600px){.boards{max-width:520px;margin-bottom:26px}.boards button{min-height:68px}.mithandy .links{grid-template-columns:minmax(0,1fr) 230px;gap:0 22px}.handyplatz{align-items:center}.handy{height:min(100%,440px);padding:9px 8px 8px;border-radius:27px}.adr{height:34px}.adr span{font-size:12.5px}.schirm{border-radius:20px}.foto{width:min(100%,(100vh/var(--lupe) - 300px)*var(--v))}.mitfoto .rechts{width:min(620px,54%)}.mitfoto .fuss{width:min(620px,54%)}}
