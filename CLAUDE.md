@@ -20,7 +20,7 @@ manifest.json, sw.js    EINE iPhone-App (PWA) für alle Tools, Offline-Start
 icon.svg                One@Alex-Symbol (Vorlage): „@“ mit einer „1“ in der Mitte, Orange auf Schwarz
 icon-*.png              App-Symbol, aus icon.svg erzeugt (macOS: qlmanage -t -s 512 -o <ordner> icon.svg)
 sicherung.js            Automatische Sicherung für alle Tools (Kopf lesen), sicherung/ = Seite dazu mit Anleitung
-neues.js                Patch Notes für alle Tools (Kopf lesen), neues/ = Seite „Was ist neu?“
+neues.js                Patch Notes für alle Tools (Kopf lesen; pro Datum EIN Eintrag, kurze Stichpunkte), neues/ = Seite „Was ist neu?“
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, logo.svg)
 brotbrett/              Alex’ Brotbrett (index.html, style.css, app.js, dazu sprache.js, strom.js, simulator.js, brett.js, code.js, lektionen.js, logo.svg, holz.jpg)
@@ -122,11 +122,13 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - Adressen: `#start` (Lernpfad), `#<lektion>`, `#basteln` (freies Basteln). Daten (`brotbrett-v1`): `{fertig,stand,einst:{ton},bast:{teile,code}}`
 - Dateien: `sprache.js` (liest und führt den Arduino-Code aus, eigene Fehlermeldungen auf Deutsch mit „Beheben“), `strom.js` (rechnet den Stromkreis), `simulator.js` (verbindet beide; `probe()` spielt ein Programm unsichtbar im Schnelldurchlauf), `brett.js` (Zeichnung, Kamera, Antippen), `code.js` (Programm-Anzeige), `lektionen.js` (nur Inhalte, Kopf lesen), `app.js` (Seiten).
   Alle außer `app.js` und der Anzeige in `brett.js` laufen ohne `document` und sind einzeln testbar
-- **Neue Lektion**: Eintrag in `LEKTIONEN`. Schritte `info`, `tipp`, `frage`, `stecke`, `versuch`, `code`, `luecke` (`⟦…⟧` = Lücke), `aufgabe` (`pruefe(code)` gibt `true` oder einen Hinweis zurück). Danach prüfen: Löcher frei, Programm läuft, Aufgabe scheitert mit dem Startcode und klappt mit der Lösung
+- **Neue Lektion**: Eintrag in `LEKTIONEN`. Schritte `info`, `tipp`, `frage`, `stecke`, `versuch`, `code`, `luecke` (`⟦…⟧` = Lücke), `aufgabe` (`pruefe(code)` gibt `true` oder einen Hinweis zurück), dazu `zerlege` (Programmstück in Teile), `finde` (richtige Zeile antippen), `kette` (was hängt woran), `messen` (Pin live, ohne Programm).
+  **Höchstens EINE neue Sache pro Schritt**, erst einzeln zeigen, dann im ganzen Programm. `kurz` = einzelne Befehle ohne setup und loop. Erklärungen zu jedem antippbaren Wort stehen in `WOERTER` (`code.js`), neue Befehle dort ergänzen. Danach prüfen: Löcher frei, Programm läuft, Aufgabe scheitert mit dem Startcode und klappt mit der Lösung
 - **Orte**: `a1` bis `j25`, Schienen `+3`/`-3`, Pins `D13`, `A0`, `5V`, `3V3`, `GND1` bis `GND3`. Die Rille trennt `e` und `f`. Teil = `{id,t,p:[Orte],farbe?,ohm?}`, bei der LED ist der erste Ort das lange Bein (Plus)
-- Beim Stecken fährt die Kamera heran (`hin`), damit die Löcher am Handy groß genug sind. `will-change` nur während der Fahrt (`.faehrt`), sonst wird das Bild unscharf. Strompunkte laufen auf EINEM `canvas`, Lichter ändern nur ihre Durchsichtigkeit
+- Beim Stecken fährt die Kamera heran (`hin`), damit die Löcher am Handy groß genug sind. Liegt die nächste Stelle weit weg, geht es über das ganze Brett (`fahr` mit mehreren Stationen, 0,8 bis 1,3 s je Fahrt).
+  Gegen Unschärfe ist das Brett immer in der größten Vergrößerung aufgebaut (`gross`, `--rs`) und wird nur verkleinert gezeigt. Ändert sich die Höhe der Bühne, darf das eine laufende Fahrt nicht abbrechen (`ResizeObserver` in `brett.js`). Buchstaben und Zahlen am Rand (`.lineal`) erscheinen, sobald die echten aus dem Bild sind. Strompunkte laufen auf EINEM `canvas`, Lichter ändern nur ihre Durchsichtigkeit
 - `S.neu` = Stromkreis neu rechnen, `S.anders` = Anzeige nachziehen (zwei Dinge, weil schon `digitalRead` neu rechnet)
-- Lektion und Basteln füllen genau den Bildschirm und scrollen nie als Seite, nur das Programm in seinem Kasten. Ab 1000×600 zwei Spalten
+- Lektion und Basteln füllen genau den Bildschirm und scrollen nie als Seite, nur das Programm in seinem Kasten. Ab 1000×600 zwei Spalten. Meldungen und Erklärungen stehen in `.platz` (gleicher Platz wie die Aufgabe, vorher freigehalten), damit nichts verrutscht
 - Vereinfacht: Fließkomma wie am PC, keine Bibliotheken, keine eigenen Klassen, jede Anweisung dauert 20 µs
 
 ## Alex’ Spielesammlung (`spiele/`)

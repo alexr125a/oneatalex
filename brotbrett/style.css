@@ -73,19 +73,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .leiste button.pill{width:44px;padding:0;justify-content:center}.leiste button.pill svg{width:18px;height:18px;color:var(--ink)}
 .fort{display:flex;gap:5px;margin:11px 2px 10px;flex:none}
 .fort i{flex:1;height:4px;border-radius:9px;background:var(--rille);position:relative;overflow:hidden}
-.fort i::after{content:"";position:absolute;inset:0;border-radius:9px;background:var(--accent);transform:translateX(-101%);transition:transform .5s var(--soft)}
-.fort i.o::after{transform:none}.fort i.h::after{transform:translateX(-50%)}
+.fort i::after{content:"";position:absolute;inset:0;border-radius:9px;background:var(--accent);transform:translateX(-101%);transition:transform .32s cubic-bezier(.4,0,.3,1)}
+.fort i.o::after{transform:none}.fort i.h::after{transform:translateX(-50%);transition-delay:.3s}   /* erst wird der alte Balken voll (oder leer), dann kommt der nächste */
 .feld{flex:1;min-height:0;display:flex;flex-direction:column}
 .links{flex:1;min-height:0;display:flex;flex-direction:column}
 .rechts{flex:none;min-height:0;display:flex;flex-direction:column}
 .text{padding:14px 2px 0;flex:none}
 .text h2{font-size:21px;font-weight:800;line-height:1.2;letter-spacing:-.005em}
-.text p{color:var(--text);margin-top:5px;font-size:16px}.text p b{color:var(--ink)}.text p b.orange{color:var(--accent-ink)}
+.text p{color:var(--text);font-size:16px}.text p b{color:var(--ink)}.text p b.orange{color:var(--accent-ink)}
 .text p b.wert{display:inline;padding:0 5px;font-weight:700}
-.text .gut,.text .hinweis,.text .sagt{display:flex;gap:10px;margin-top:10px;padding:10px 13px;border-radius:14px;font-size:15.5px;line-height:1.38}
-.text .gut{background:color-mix(in srgb,var(--gut) 13%,var(--card));color:var(--ink)}
+.gut,.text .hinweis,.text .sagt{display:flex;gap:10px;padding:10px 13px;border-radius:14px;font-size:15.5px;line-height:1.38}
+/* Aufgabe und Meldungen liegen auf demselben Platz. maß = unsichtbar, hält die Höhe für die längste Meldung frei */
+.platz{display:grid;margin-top:5px}.platz>p{grid-area:1/1;align-self:start;margin-top:0}.maß,.platz.voll>.auf{visibility:hidden}
+.sagt span{min-width:0}.mono{font-family:var(--mono);font-weight:600;font-size:.94em}
+.basteln .text .sagt{margin-top:10px}
+.gut{background:color-mix(in srgb,var(--gut) 13%,var(--card));color:var(--ink)}
 .gut i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--gut);color:#06210e;flex:none}.gut i svg{width:13px;height:13px;stroke-width:2.6}
+.text .gut{color:var(--ink)}
 .text .hinweis{background:rgb(255 107 0/.12);color:var(--ink)}
+[data-art=frage] .text .hinweis{background:none;padding:0;color:var(--accent-ink);font-weight:500}
 .text .sagt{background:var(--card);color:var(--ink);box-shadow:inset 3px 0 var(--accent)}
 .fuss{display:flex;gap:10px;padding-top:12px;flex:none}
 .fuss .btn:last-child{flex:1}.fuss .ghost{width:52px;padding:0}
@@ -93,11 +99,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 /* Mit Programm: Bild kleiner, der Code bekommt den Platz */
 .mitcode .links{flex:none}.mitcode .buehne{flex:none;height:clamp(150px,29vh,300px)}
 .mitcode .rechts{flex:1}.mitcode .mitte{flex:1;min-height:0;display:flex;flex-direction:column}
-.mitcode .text{padding-top:11px}.mitcode .text h2{font-size:19px}.mitcode .text p{font-size:15px;line-height:1.38;margin-top:3px}
-.mitcode .text .gut,.mitcode .text .hinweis,.mitcode .text .sagt{padding:8px 12px;margin-top:8px;font-size:14.5px}
+.mitcode .text{padding-top:11px}.mitcode .text h2{font-size:19px}.mitcode .text p{font-size:15px;line-height:1.38}
+.mitcode .text .gut,.mitcode .text .hinweis,.mitcode .text .sagt{padding:8px 12px;font-size:14.5px}
 
-/* Rückmeldung steht an der Stelle der Aufgabe, nicht zusätzlich darunter: so bleibt der Bildschirm ruhig */
-.mitcode .text:has(>:is(.gut,.hinweis,.sagt))>p:not(.gut,.hinweis,.sagt){display:none}
+/* Lektion mit einzelnen Befehlen: Der Code braucht wenig Platz, das Bild bekommt den Rest */
+@media(max-width:999px),(max-height:599px){.mitcode.kurz .links{flex:1}.mitcode.kurz .buehne{flex:1;height:auto!important}.mitcode.kurz .rechts,.mitcode.kurz .mitte{flex:none}}
+.kurz .stein{padding:0 11px;font-size:13.5px}
+.kurz .code-karte,.code-karte.still{flex:none;min-height:0}.kurz .code,.still .code{flex:none}
+.still{padding-top:9px}.still .zl{padding-right:6px}.still .zl>b{width:26px;padding-right:9px}.still .code{max-height:38vh}.still .innen{width:100%}.still .zl{white-space:pre-wrap}.still .zl>span{flex:1;min-width:0}.still .zl .stueck{white-space:pre}.still .gross .innen{font-size:clamp(14px,4.3vw,17px)!important;line-height:34px!important}
+.stueck{border-radius:8px;transition:background-color .25s,box-shadow .25s}
+button.stueck{font:inherit;line-height:24px;padding:0 4px;margin:0 1px;background:rgb(255 107 0/.12);box-shadow:inset 0 0 0 1px rgb(255 107 0/.5)}.gross button.stueck{line-height:30px;padding:0 5px}
+.zl.stueck{border-radius:0;background:rgb(255 107 0/.09);cursor:pointer}
+.stueck.war{background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:inset 0 0 0 1px var(--line)}.zl.stueck.war{box-shadow:none}
+.stueck.an{background:rgb(255 107 0/.3);box-shadow:inset 0 0 0 1.5px var(--accent)}.zl.stueck.an{box-shadow:inset 3px 0 var(--accent)}
+.waehlbar .zl,.zl [data-w]{cursor:pointer}.zl.block{background:rgb(255 107 0/.2);box-shadow:inset 3px 0 var(--accent)}
+.wort-an{background:rgb(255 107 0/.24);border-radius:5px;box-shadow:0 0 0 2px rgb(255 107 0/.24)}
+.satz{display:flex;flex-wrap:wrap;gap:6px 7px;margin-top:11px;font-weight:700;font-size:16px}
+.satz span{padding:4px 11px;border-radius:10px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:transparent;transition:color .3s,background-color .3s}.satz .da{color:var(--ink);background:rgb(255 107 0/.16)}
+.kette{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:14px}.kette em{color:var(--mute);transform:scaleX(-1);flex:none}.kette em svg{width:11px;height:11px}
+.glied{flex:1 1 auto;text-align:center;padding:12px 4px;border-radius:13px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:700;font-size:13.5px;color:var(--mute);transition:color .3s,background-color .3s}.glied.war{color:var(--ink)}.glied.an{background:var(--accent);color:var(--on-accent)}
+.messwert{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:0 18px;height:74px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:700;color:var(--mute)}
+.messwert b{font:700 31px var(--mono);color:var(--gut)}.messwert .tief{color:var(--accent-ink)}
+.weg{visibility:hidden}.dran-bild.fertig{background:var(--gut);color:#06210e}.fertig>svg{width:26px;height:26px;stroke-width:2.4}
 @media(max-width:999px){.mitcode .text{min-height:80px}.mitmonitor .buehne{height:clamp(120px,21vh,240px)!important}.innen{font-size:13.2px!important;line-height:24px!important}.zl>b{width:31px;padding-right:11px}.mitmonitor .monitor pre{height:42px}}
 
 /* Antworten, aktuelles Bauteil */
@@ -105,18 +128,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .antwort{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 15px;border-radius:15px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-weight:700;transition:transform .2s var(--soft),background-color .25s,opacity .3s}
 .antwort i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--dim);display:grid;place-items:center;flex:none}.antwort i svg{width:13px;height:13px;stroke-width:2.6}
 .antwort:disabled{opacity:.55}.antwort.richtig{opacity:1;background:color-mix(in srgb,var(--gut) 14%,var(--card));box-shadow:inset 0 0 0 1.5px var(--gut)}.antwort.richtig i{background:var(--gut);color:#06210e;box-shadow:none}
+.antworten>*{grid-column:1}.antworten .gut{align-self:start;visibility:hidden}.geloest .gut{visibility:visible;animation:auf .4s .12s var(--soft) backwards}
+.geloest .antwort:not(.richtig){opacity:0;pointer-events:none}
+.antwort{align-self:start}
 .antwort.daneben i{box-shadow:none;background:var(--red);color:#fff}
 .teilkarte{display:flex;align-items:center;gap:13px;margin-top:12px;padding:11px 14px 11px 11px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);min-height:76px}
 .dran-bild{width:54px;height:54px;border-radius:13px;background:#ece7db;display:grid;place-items:center;flex:none}.dran-bild .sym{width:44px;height:44px}
 .teilkarte>div:nth-child(2){flex:1}.teilkarte b{font-size:16.5px}.teilkarte p{color:var(--mute);font-size:14.5px;line-height:1.32}
 .teilkarte small{color:var(--mute);font-weight:700;font-size:13.5px;align-self:flex-start}
-.versuch-kn{margin-top:14px}.rechts [data-act=versuch]{margin-top:14px;color:var(--accent-ink)}
+.rechts [data-act=versuch]{margin-top:14px;color:var(--accent-ink)}
 
 /* ---------- Bühne ---------- */
 .buehne{position:relative;flex:1;min-height:0;margin:0 -16px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;contain:strict}
-.mitcode .buehne,.basteln .buehne{margin:0;border-radius:20px}
-.mitcode .buehne,.basteln[data-reiter=programm] .buehne{background:#3f2513}
-.welt{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .65s var(--soft)}
+.mitcode .buehne,.lebt .buehne,.basteln .buehne{margin:0;border-radius:20px}
+.mitcode .buehne,.lebt .buehne,.basteln[data-reiter=programm] .buehne{background:#3f2513}
+.welt{position:absolute;left:0;top:0;transform-origin:0 0}
 .welt.auf{pointer-events:none}
 .welt.faehrt{will-change:transform}                      /* nur während der Fahrt, danach zeichnet der Browser wieder scharf */
 .holz{position:absolute;inset:0;border-radius:6.2%/5.4%;background:#5a361d url(holz.jpg) 0 0/100% 100%}
@@ -128,21 +154,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .stecks .kabel path{stroke-linecap:round}
 .marken rect{fill:rgb(255 107 0/.26);stroke:#ff6b00;stroke-width:.9;stroke-opacity:.85}
 .marken .fl{fill:rgb(255 107 0/.14);stroke-width:1.6}
-.marken .pin rect{fill:#ff6b00;stroke:none}.marken .pin text{font-size:6.8px;font-weight:800;fill:#1a1206}
+.marken .pin rect{fill:#ff6b00;stroke:none}.marken .pin text{font-size:6.2px;font-weight:800;fill:#1a1206}
 .marken .linie{fill:none;stroke:#ff6b00;stroke-width:2;stroke-dasharray:.1 5;stroke-linecap:round}
 .onled{border-radius:50%;opacity:0;background:radial-gradient(#b9ffc9,#5dff86 22%,rgb(93 255 134/.28) 34%,transparent 70%);transition:opacity .4s}
 .lled{border-radius:50%;opacity:0;background:radial-gradient(#fff0c9,#ffc46b 18%,rgb(255 179 71/.34) 30%,transparent 70%)}
 .licht{opacity:0;border-radius:50%;background:radial-gradient(rgb(var(--c)/.8),rgb(var(--c)/.32) 36%,transparent 70%)}
-.ziel{border-radius:50%;border:2.5px solid var(--accent);background:rgb(255 107 0/.28)}
-.ziel::after{content:"";position:absolute;inset:-2.5px;border-radius:50%;border:2.5px solid var(--accent);animation:puls 1.5s var(--soft) infinite}
-.falsch{border-radius:50%}.ziele .falsch{border:2.5px solid var(--red);animation:wackel .45s}
+.ziel{border-radius:50%;border:calc(2.5px*var(--rs,1)) solid var(--accent);background:rgb(255 107 0/.28)}
+.ziel::after{content:"";position:absolute;inset:calc(-2.5px*var(--rs,1));border-radius:50%;border:calc(2.5px*var(--rs,1)) solid var(--accent);animation:puls 1.5s var(--soft) infinite}
+.falsch{border-radius:50%}.ziele .falsch{border:calc(2.5px*var(--rs,1)) solid var(--red);animation:wackel .45s}
 .gewaehlt{filter:drop-shadow(0 0 2px #ff6b00) drop-shadow(0 0 1px #ff6b00)}
 .gedrueckt .kappe{transform:scale(.84);transform-box:fill-box;transform-origin:center;filter:brightness(.8)}
 .toene b,.rauch b{position:absolute;inset:0;border-radius:50%;opacity:0}
-.toene b{border:2px solid #ffc46b}.toene.an b{animation:welle 1s linear infinite}.toene.an b:nth-child(2){animation-delay:.33s}.toene.an b:nth-child(3){animation-delay:.66s}
+.toene b{border:calc(2px*var(--rs,1)) solid #ffc46b}.toene.an b{animation:welle 1s linear infinite}.toene.an b:nth-child(2){animation-delay:.33s}.toene.an b:nth-child(3){animation-delay:.66s}
 .rauch b{background:radial-gradient(rgb(150 145 140/.75),transparent 68%);animation:rauch 1.6s ease-out both}.rauch b:nth-child(2){animation-delay:.15s;margin-left:14%}.rauch b:nth-child(3){animation-delay:.3s;margin-left:-14%}.rauch b:nth-child(4){animation-delay:.42s}
 .ecke{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;min-width:40px;padding:0 11px;border-radius:99px;background:rgb(14 14 14/.82);color:#fff;font-weight:700;font-size:14.5px;transition:opacity .3s,transform .2s var(--soft)}
-.oben-r{top:10px;right:10px;opacity:0;pointer-events:none}.nah .oben-r,.mitcode .oben-r{opacity:1;pointer-events:auto}
+.oben-r{top:10px;right:10px}
+.lineal{position:absolute;inset:0;pointer-events:none;transition:opacity .25s}.reise .lineal,.reise canvas{opacity:0}
+.lineal i{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:rgb(14 14 14/.72);color:#fff;font-weight:700;font-size:12px;line-height:1}.lineal .p{color:#ff8b7f}.lineal .m{color:#8fbcf2}
 .oben-l{top:10px;left:10px}
 .ecke.los{right:10px;bottom:10px;height:44px;padding:0 17px 0 13px;background:var(--accent);color:var(--on-accent);font-weight:800}.ecke.los.laeuft{background:#f2f2f2;color:#161616}
 .ecke:active{transform:scale(.95)}
@@ -258,7 +286,7 @@ button.wert:active{transform:scale(.94)}
 .arbeit.neu-da .leiste,.arbeit.neu-da .fort{animation:fadeIn .4s both}.arbeit.neu-da .buehne{animation:fadeIn .45s both}
 .rein{animation:rein .45s var(--soft)}
 .antwort,.teile button{animation:auf .4s calc(var(--i)*40ms) var(--soft) backwards}
-.teilkarte{animation:auf .35s var(--soft)}.gut,.hinweis,.sagt,.fehler{animation:auf .35s var(--soft)}
+.teilkarte{animation:auf .35s var(--soft)}.platz .da,.basteln .sagt,.fehler{animation:auf .35s var(--soft)}
 .gut i,.antwort.richtig i{animation:plopp .45s var(--soft)}
 .btn.bereit{animation:bereit .5s var(--soft)}
 .teil.neu{animation:steck .5s var(--w) var(--soft) backwards}
@@ -277,9 +305,9 @@ button.wert:active{transform:scale(.94)}
   .leiste h1{font-size:18px}.fort{margin:14px 0}.reiter{display:none}
   .feld,.mitcode .feld{flex-direction:row;gap:26px}
   .links,.mitcode .links,.basteln .links{flex:1}.buehne,.mitcode .buehne{flex:1;height:auto;margin:0;border-radius:20px}
-  .mitcode .buehne,.basteln .buehne{background:none}
+  .mitcode .buehne,.lebt .buehne,.basteln .buehne{background:none}
   .rechts,.mitcode .rechts,.basteln .rechts{flex:none;width:440px}
-  .text,.mitcode .text{padding-top:4px}.text h2,.mitcode .text h2{font-size:25px}.text p,.mitcode .text p{font-size:16.5px;margin-top:7px}
+  .text,.mitcode .text{padding-top:4px}.text h2,.mitcode .text h2{font-size:25px}.text p,.mitcode .text p{font-size:16.5px}.platz{margin-top:7px}
   .mitcode .mitte,.basteln .mitte{flex:1;min-height:0;display:flex;flex-direction:column}
   .code-karte{flex:0 1 auto;margin-top:14px}.innen{font-size:14.5px}.basteln .code-karte{margin-top:0}
   .fuss{margin-left:auto;width:440px;padding-top:16px;margin-top:-66px;position:relative}.feld{padding-bottom:0}.rechts{padding-bottom:66px}.basteln .rechts{padding-bottom:0}
@@ -289,10 +317,10 @@ button.wert:active{transform:scale(.94)}
 /* Sehr niedrige Handys: Texte etwas kompakter */
 @media(max-height:680px) and (max-width:999px){.arbeit{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}.fort{margin:8px 2px}.text{padding-top:9px}.text h2{font-size:18px}.text p{font-size:14.5px;line-height:1.35}.mitcode .text h2{font-size:17px}.mitcode .text p{font-size:14px}.antworten{gap:6px;margin-top:8px}.antwort{min-height:44px}.btn{min-height:46px}.monitor pre{height:42px}.mitcode .buehne{height:clamp(120px,24vh,200px)}.teilkarte{min-height:66px;margin-top:8px}}
 
-@media(max-height:680px) and (max-width:999px){.mitmonitor .buehne{height:116px!important}.antwort:disabled:not(.richtig){display:none}.antworten:has(.richtig){margin-top:8px}}
-@media(max-height:620px) and (max-width:999px){.fort{margin:6px 2px}.leiste .pill{height:36px}.mitcode .text{min-height:0;padding-top:7px}.mitcode .text h2{font-size:16px}.mitcode .text p{font-size:13.5px;line-height:1.3}.mitcode .text :is(.gut,.hinweis,.sagt){padding:6px 10px;margin-top:5px;font-size:13.5px}
+@media(max-height:680px) and (max-width:999px){.mitmonitor .buehne{height:116px!important}.gut,.text .hinweis,.text .sagt{font-size:14.5px;padding:8px 11px}.glied{font-size:12.5px;padding:10px 2px}.messwert{height:60px}.satz{font-size:14.5px;margin-top:8px}}
+@media(max-height:620px) and (max-width:999px){.fort{margin:6px 2px}.leiste .pill{height:36px}.mitcode .text{min-height:0;padding-top:7px}.mitcode .text h2{font-size:16px}.mitcode .text p{font-size:13.5px;line-height:1.3}.mitcode .text :is(.gut,.hinweis,.sagt){padding:6px 10px;font-size:13.5px}.platz{margin-top:3px}
   .mitcode .buehne,.mitmonitor .buehne{height:104px!important}.regler{padding-top:6px}.taste,.schieber{height:40px}.code-karte{margin-top:7px}.code-kopf{padding:5px 6px 4px 12px}.rund{height:32px}.rund.nur{width:32px}.werte{padding:5px 10px 6px}
-  .wahl{gap:6px;padding-top:7px}.stein{height:38px;padding:0 11px;font-size:13px}.monitor{margin-top:6px;padding:5px 12px}.monitor pre{height:21px!important}.fuss{padding-top:8px}.btn{min-height:42px}
+  .wahl{gap:6px;padding-top:7px}.stein{height:38px;padding:0 11px;font-size:13px}.kurz .stein{height:34px;padding:0 6px;font-size:12px}.mitcode.kurz .buehne{min-height:92px}.kurz .innen{line-height:22px!important;padding-bottom:4px}.monitor{margin-top:6px;padding:5px 12px}.monitor pre{height:21px!important}.fuss{padding-top:8px}.btn{min-height:42px}
   .reiter{margin:7px 0}.reiter button{height:34px}.lade{height:134px;padding-top:7px}.teile button{height:60px}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

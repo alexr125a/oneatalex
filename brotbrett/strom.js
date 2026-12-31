@@ -60,7 +60,7 @@ const Strom=(()=>{
       for(const [n,v,r] of quellen)if(n!=='GND'){A[nr[n]][nr[n]]+=1/r;b[nr[n]]+=v/r}
       for(const l of leds)if(l.an&&l.a!==l.k){leit(l.a,l.k,1/R_LED);rein(l.a,l.v/R_LED);rein(l.k,-l.v/R_LED)}
       U=gauss(A,b);
-      // Eine LED ist wie ein Ventil: Sie leitet erst ab ihrer Spannung. Immer nur eine umschalten, sonst pendelt es
+      // Eine LED ist eine Diode: Sie leitet erst ab ihrer Spannung. Immer nur eine umschalten, sonst pendelt es
       let w=null,g=1e-6;
       for(const l of leds){const d=u(l.a)-u(l.k)-l.v,x=l.an?-d:d;if(x>g){g=x;w=l}}
       if(!w)break;w.an=!w.an;

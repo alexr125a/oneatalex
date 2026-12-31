@@ -6,15 +6,22 @@
      frage    antworten:[[Text, Erklärung, richtig?], …]
      stecke   teile:[{…Teil, sag}] nacheinander stecken, weg:[ids] vorher abbauen, rest:[Teile, die von selbst dazukommen]
      versuch  Knopf, der etwas vorführt: knopf, teile (Schaltung danach), danach (Text)
-     code     Programm laufen lassen: fertig = 'zeilen' (6 Zeilen oder Abspielen), 'druck' (Taster), 'dreh' (Regler), 'text' (Monitor)
+     code     Programm laufen lassen: fertig = 'zeilen' (6 Zeilen oder Abspielen), 'druck' (Taster), 'dreh' (Regler), 'text' (Monitor), 'ende' (einzelne Befehle sind durch)
+     zerlege  Programmstück verstehen: zeile = der Code, teile:[{s:'Stück'} oder {z:[von,bis]}, t:Erklärung, wort:Übersetzung] der Reihe nach
+     finde    richtige Zeile antippen: zeile = der Code, zeilen:[Nummern], richtig = Code danach, block:[von,bis], daneben / falsch:{nr:Text}
+     kette    glieder:[{n:Name, zeig}] leuchten nacheinander auf
+     messen   pin = zeigt live HIGH oder LOW, ganz ohne eigenes Programm
      luecke   Programm mit Lücken ⟦richtig⟧, wahl:[Bausteine zur Auswahl]
      aufgabe  Programm ändern, pruefe(code) → true oder ein Hinweis. wichtig = Muster, deren Klammer (am Ende) grün und antippbar ist; ab = erst ab dieser Stelle
    Dazu bei allen: titel, text, blick ('alles', 'schaltung' oder Kasten), zeig (siehe Brett.zeig), strom:true = Board hat Strom.
+   kurz = 'pinMode(13,OUTPUT);' → der Code besteht nur aus einzelnen Befehlen ohne setup und loop, das hier läuft unsichtbar davor.
+   zweige:[[von,bis],[von,bis]] = Zeilen, die bei gedrücktem / losgelassenem Taster aufleuchten.
+   Regel für neue Lektionen: höchstens EINE neue Sache pro Schritt, erst einzeln zeigen, dann im ganzen Programm.
    Beim Programmieren gilt ein Programm so lange weiter, bis ein Schritt ein neues mitbringt. */
 const K=(id,a,b,farbe)=>({id,t:'kabel',p:[a,b],farbe}),L=(id,c,farbe='rot',r='e')=>({id,t:'led',p:[r+c,r+(c-1)],farbe}),R=(id,a,b,ohm=220)=>({id,t:'widerstand',p:[a,b],ohm});
 const TA=(id,c,farbe='rot')=>({id,t:'taster',p:['e'+c,'f'+c,'e'+(c+2),'f'+(c+2)],farbe});
 const LED1=[L('led',10),R('r','b9','-9'),K('gnd','GND1','-8','schwarz')],P13=K('k13','D13','a10','gelb');
-const mit=(l,...x)=>[...l,...x];
+const mit=(l,...x)=>[...l,...x],AN13='pinMode(13,OUTPUT);';
 /* Kurz geprüfte Dinge für die Aufgaben */
 const blink=(code,teile,id,ms=6000)=>{const p=probe(teile,code,ms);if(p.fehler)return p;return {...p,a:abschnitte(p.led[id])}};
 const rund=(x,soll,tol=.2)=>Math.abs(x-soll)<=soll*tol;
@@ -41,6 +48,16 @@ void loop() {
     digitalWrite(13, LOW);
   }
 }`;
+const NURWENN=`void setup() {
+  pinMode(13, OUTPUT);
+  pinMode(2, INPUT_PULLUP);
+}
+
+void loop() {
+  if (digitalRead(2) == LOW) {
+    digitalWrite(13, HIGH);
+  }
+}`;
 const LAUF=`void setup() {
   for (int pin = 8; pin <= 12; pin++) {
     pinMode(pin, OUTPUT);
@@ -53,6 +70,13 @@ void loop() {
     delay(200);
     digitalWrite(pin, LOW);
   }
+}`;
+const MESSEN=`void setup() {
+}
+
+void loop() {
+  int wert = analogRead(A0);
+  delay(20);
 }`;
 const DIMM=`void setup() {
   pinMode(9, OUTPUT);
@@ -89,7 +113,7 @@ const LEKTIONEN=[
   {art:'tipp',titel:'Wo kommt der Strom rein?',text:'Tippe auf den <b>USB-Anschluss</b>, den silbernen Kasten links.',ziel:'USB',strom:true,danach:'Genau. Über das USB-Kabel kommen Strom und dein Programm auf das Board. Die grüne Lampe zeigt: Es ist an.'},
   {art:'tipp',titel:'Das Gehirn',text:'Tippe auf den <b>schwarzen Chip</b> mit den vielen Beinchen.',ziel:'CHIP',strom:true,danach:'Hier läuft dein Programm. Es bleibt gespeichert, auch wenn der Strom weg ist.'},
   {art:'info',titel:'Die Pins',text:'An den schwarzen Leisten steckst du Kabel ein. Oben sind die <b>Pins 0 bis 13</b>: Sie schalten etwas ein oder hören zu. Unten rechts messen <b>A0 bis A5</b> genauer.',zeig:{flaeche:['DIGITAL','ANALOG']},strom:true},
-  {art:'tipp',titel:'Der Rückweg',text:'Strom fließt immer im Kreis. Der Rückweg heißt <b>GND</b>, wie die Karosserie beim Auto. Tippe auf einen der drei GND-Pins.',ziel:['GND1','GND2','GND3'],strom:true,danach:'Richtig. Alle drei sind miteinander verbunden, du kannst jeden nehmen.'},
+  {art:'tipp',titel:'Der Rückweg',text:'Strom fließt immer im Kreis. Der Rückweg heißt <b>GND</b>, kurz für Ground, auf Deutsch Masse. Tippe auf einen der drei GND-Pins.',ziel:['GND1','GND2','GND3'],strom:true,danach:'Richtig. Alle drei sind miteinander verbunden, du kannst jeden nehmen.'},
   {art:'info',titel:'Das Steckbrett',text:'Hier steckst du Bauteile ein, ohne zu löten. Die <b>fünf Löcher einer Spalte</b> sind innen verbunden. Die Rille in der Mitte trennt oben und unten.',strom:true,zeig:{streifen:['a10','j10','a16']},blick:[0,0,270,156]},
   {art:'frage',titel:'Welche beiden Löcher sind verbunden?',text:'Schau auf die Buchstaben am Rand und die Zahlen.',strom:true,blick:[40,60,130,70],antworten:[['a10 und a11','Das sind zwei verschiedene Spalten, die haben nichts miteinander zu tun.'],['a10 und e10','Richtig: gleiche Spalte, gleiche Seite der Rille.',true],['e10 und f10','Dazwischen liegt die Rille, sie trennt die beiden.']],zeig2:{streifen:['a10']}},
   {art:'info',titel:'Plus und Minus',text:'Ganz unten laufen zwei lange Schienen, von links nach rechts durchverbunden. So bekommst du Strom <b class="plus">+</b> und Masse <b class="minus">−</b> an jede Stelle.',strom:true,zeig:{streifen:['+1','-1']},blick:[0,0,270,156]},
@@ -97,21 +121,33 @@ const LEKTIONEN=[
 {id:'led',titel:'Die erste LED',kurz:'Stromkreis und Widerstand',gruppe:'Grundlagen',start:[],
  kannst:['Du baust einen geschlossenen Stromkreis','Du weißt, wie herum eine LED gehört','Du weißt, warum sie einen Widerstand braucht'],
  schritte:[
-  {art:'info',titel:'Eine LED ist wie ein Ventil',text:'Sie leuchtet, wenn Strom durchfließt, aber nur in <b>eine Richtung</b>: beim langen Bein (Plus) hinein, beim kurzen (Minus) heraus.'},
+  {art:'info',titel:'Eine LED ist eine Diode',text:'LED heißt <b>Leuchtdiode</b>. Eine Diode lässt Strom nur in <b>eine Richtung</b> durch: beim langen Bein (Plus) hinein, beim kurzen (Minus) heraus.'},
   {art:'stecke',titel:'LED einstecken',teile:[{...L('led',10),sag:'Das lange Bein kommt in Spalte 10, das kurze in Spalte 9.'}]},
   {art:'info',titel:'Der Widerstand bremst',text:'Ohne Bremse fließt zu viel Strom und die LED geht kaputt. Ein <b>Widerstand</b> mit 220 Ohm lässt genau genug durch. Die Farbringe zeigen seinen Wert.',blick:'schaltung'},
   {art:'stecke',titel:'Den Kreis schließen',teile:[{...R('r','b9','-9'),sag:'Vom kurzen Bein der LED zur Minus-Schiene.'},{...K('gnd','GND1','-8','schwarz'),sag:'Die Minus-Schiene bekommt Verbindung zu GND.'},{...K('k5','5V','a10','rot'),sag:'Zum Schluss der Strom: von 5V zum langen Bein.'}],strom:true},
   {art:'info',titel:'Sie leuchtet!',text:'Folge den hellen Punkten: Der Strom kommt aus <b>5V</b>, geht durch die LED und den Widerstand und zurück zu <b>GND</b>. Der Kreis ist geschlossen.',strom:true,feier:true},
-  {art:'frage',titel:'Was passiert, wenn du die LED umdrehst?',text:'Also das lange Bein auf die Minus-Seite steckst.',strom:true,blick:'schaltung',antworten:[['Sie leuchtet in einer anderen Farbe','Die Farbe steckt fest in der LED, die ändert sich nicht.'],['Sie bleibt dunkel','Richtig. Falsch herum lässt sie keinen Strom durch. Kaputt geht dabei nichts.',true],['Sie leuchtet doppelt so hell','Leider nein, sie lässt den Strom nur in eine Richtung durch.']],teile2:t=>t.map(x=>x.id==='led'?{...x,p:[x.p[1],x.p[0]]}:x)},
+  {art:'frage',titel:'Was passiert, wenn du die LED umdrehst?',text:'Also das lange Bein auf die Minus-Seite steckst.',strom:true,blick:'schaltung',antworten:[['Sie leuchtet in einer anderen Farbe','Die Farbe steckt fest in der LED, die ändert sich nicht.'],['Sie leuchtet doppelt so hell','Leider nein, sie lässt den Strom nur in eine Richtung durch.'],['Sie bleibt dunkel','Richtig. Falsch herum lässt sie keinen Strom durch. Kaputt geht dabei nichts.',true]],teile2:t=>t.map(x=>x.id==='led'?{...x,p:[x.p[1],x.p[0]]}:x)},
   {art:'versuch',titel:'Und ohne Widerstand?',text:'Im Simulator darfst du etwas kaputt machen. Ich tausche den Widerstand gegen ein Kabel.',knopf:'Ausprobieren',strom:true,blick:'schaltung',teile:t=>t.map(x=>x.id==='r'?K('kx','b9','-9','weiss'):x),brennt:'led',danach:'Durchgebrannt. Es floss viel mehr Strom, als sie verträgt. Merke: <b>Jede LED bekommt ihren Widerstand.</b>'},
  ]},
-{id:'blinken',titel:'Es blinkt!',kurz:'Dein erstes Programm',gruppe:'Grundlagen',start:mit(LED1,K('k5','5V','a10','rot')),
- kannst:['Du kennst setup und loop','Du schaltest einen Pin an und aus','Du machst Pausen mit delay'],
+{id:'code',titel:'Code lesen',kurz:'Befehle verstehen',gruppe:'Grundlagen',start:mit(LED1,K('k5','5V','a10','rot')),
+ kannst:['Du schaltest einen Pin mit digitalWrite','Du machst Pausen mit delay','Du weißt, warum der Strichpunkt wichtig ist'],
  schritte:[
-  {art:'info',titel:'Jetzt schaltet das Programm',text:'An 5V leuchtet die LED immer. An einem <b>Pin</b> bestimmt dein Programm, wann Strom kommt. Also stecken wir das Kabel um.',strom:true},
+  {art:'info',titel:'Jetzt schaltet dein Programm',text:'An 5V leuchtet die LED immer. An einem <b>Pin</b> bestimmt dein Programm, wann Strom kommt. Also stecken wir das Kabel um.',strom:true},
   {art:'stecke',titel:'Kabel umstecken',weg:['k5'],teile:[{...P13,sag:'Von Pin 13 zum langen Bein der LED.'}]},
-  {art:'code',titel:'Zeile für Zeile',text:'<b>setup</b> läuft einmal am Anfang, <b>loop</b> danach immer wieder. Drücke auf „Zeile“ und schau, was passiert.',code:BLINK,fertig:'zeilen'},
-  {art:'frage',titel:'Was macht delay(1000)?',text:'Du hast es gerade gesehen.',blick:'schaltung',antworten:[['Es blinkt 1000 Mal','Nein, mit dem Blinken selbst hat delay nichts zu tun.'],['Es wartet eine Sekunde','Richtig. Die Zahl steht für Millisekunden, 1000 davon sind eine Sekunde.',true],['Es macht die LED heller','Nein, die Helligkeit ändert sich dadurch nicht.']]},
+  {art:'code',titel:'Dein erster Befehl',text:'Ein Programm ist eine Liste von Befehlen. Hier steht nur einer. Drücke auf <b>Abspielen</b>.',kurz:AN13,code:'digitalWrite(13, HIGH);',fertig:'ende',danach:'Die LED ist an. Das war schon ein Programm.'},
+  {art:'zerlege',titel:'Was steht da?',text:'Der Befehl besteht aus vier Teilen. Tippe jeden einmal an.',zeile:'digitalWrite(13, HIGH);',teile:[
+    {s:'digitalWrite',t:'<b>Was</b> soll passieren? Dieser Befehl schaltet einen Pin an oder aus.'},{s:'13',t:'<b>Welcher Pin?</b> An Pin 13 hängt deine LED.'},{s:'HIGH',t:'<b>An oder aus?</b> HIGH heißt an, LOW heißt aus.'},{s:';',t:'Der <b>Strichpunkt</b> beendet den Befehl, wie der Punkt einen Satz.'}]},
+  {art:'code',titel:'Eins nach dem anderen',text:'Das Board arbeitet von oben nach unten. <b>delay(1000)</b> wartet dabei eine Sekunde. Spiele ab und schau zu.',kurz:AN13,code:'digitalWrite(13, HIGH);\ndelay(1000);\ndigitalWrite(13, LOW);',fertig:'ende',danach:'An, eine Sekunde warten, aus. Die Zahl steht für Millisekunden, 1000 davon sind eine Sekunde.'},
+  {art:'finde',titel:'Da fehlt etwas',text:'In einer Zeile fehlt der Strichpunkt. Tippe sie an.',zeile:'digitalWrite(13, HIGH);\ndelay(500)\ndigitalWrite(13, LOW);\ndelay(500);',zeilen:[2],richtig:'digitalWrite(13, HIGH);\ndelay(500);\ndigitalWrite(13, LOW);\ndelay(500);',daneben:'Diese Zeile ist richtig. Schau auf das Ende der Zeilen.',danach:'Gefunden. Ohne Strichpunkt weiß das Board nicht, wo der Befehl aufhört.'},
+  {art:'luecke',titel:'Alles der Reihe nach',text:'Erst <b>eine</b> Sekunde warten, dann soll die LED <b>zwei</b> Sekunden leuchten und wieder ausgehen.',kurz:AN13,code:'⟦delay(1000);⟧\n⟦digitalWrite(13, HIGH);⟧\n⟦delay(2000);⟧\n⟦digitalWrite(13, LOW);⟧',wahl:['digitalWrite(13, HIGH);','delay(2000);','digitalWrite(13, LOW);','delay(1000);'],danach:'Stark, du hast dein erstes Programm selbst zusammengesetzt.'},
+ ]},
+{id:'blinken',titel:'Es blinkt!',kurz:'Einmal und immer wieder',gruppe:'Grundlagen',start:mit(LED1,P13),
+ kannst:['Du kennst setup und loop','Du legst mit pinMode einen Ausgang fest','Du änderst das Tempo mit delay'],
+ schritte:[
+  {art:'zerlege',titel:'Zwei Teile',text:'Jedes ganze Programm hat zwei Teile. Tippe beide an.',zeile:BLINK,teile:[{z:[1,3],t:'<b>setup</b> läuft genau einmal, wenn das Board startet. Alles zwischen den geschweiften Klammern gehört dazu.'},{z:[5,10],t:'<b>loop</b> läuft danach immer wieder von vorne. Auch hier zeigen die Klammern, was dazugehört.'}]},
+  {art:'finde',titel:'Nur einmal nötig',text:'<b>pinMode</b> sagt dem Board, dass Pin 13 etwas schaltet. Das muss es nur einmal wissen. Welche Zeile ist das?',zeile:BLINK,zeilen:[2],daneben:'Nicht ganz. Such das Wort pinMode.',danach:'Genau. OUTPUT heißt Ausgang. Deshalb steht die Zeile in setup.'},
+  {art:'code',titel:'Zeile für Zeile',text:'Drücke auf <b>Zeile</b> und schau, was passiert. Verstehst du ein Wort nicht, tippe es im Programm an.',code:BLINK,fertig:'zeilen'},
+  {art:'frage',titel:'Was passiert nach der letzten Zeile in loop?',text:'Du hast es gerade gesehen.',blick:'schaltung',antworten:[['loop beginnt wieder von vorne','Richtig. Deshalb hört das Blinken nie auf.',true],['Das Programm ist zu Ende','Nein, dann würde es ja nur einmal blinken.'],['setup läuft noch einmal','setup kommt nur ein einziges Mal dran, ganz am Anfang.']]},
   {art:'aufgabe',titel:'Doppelt so schnell',text:'Tippe auf die <b class="wert">grünen Zahlen</b> und lass die LED doppelt so schnell blinken. Dann abspielen.',code:BLINK,wichtig:[/delay\((\d+)/g],
    pruefe(c){const p=blink(c,mit(LED1,P13),'led');if(p.fehler)return p.fehler;const a=p.a;if(a.length<3)return 'Die LED blinkt gerade gar nicht.';return a.slice(0,4).every(x=>rund(x.ms,500))||(a.every(x=>x.ms>700)?'Noch zu langsam. Die Hälfte von 1000 ist 500.':a.some(x=>x.ms>700)?'Fast. Ändere beide Pausen.':'Jetzt ist sie zu schnell. Die Hälfte von 1000 ist 500.')},
    danach:'Genau: halbe Pausen, doppeltes Tempo.'},
@@ -126,14 +162,27 @@ void loop() {
   delay(⟦1500⟧);
 }`,wahl:['LOW','1500','OUTPUT','100','HIGH'],danach:'Super, das ist schon ein echtes Programm. Genau so läuft es auch auf dem richtigen Board.'},
  ]},
-{id:'taster',titel:'Der Taster',kurz:'Das Board reagiert auf dich',gruppe:'Das Board reagiert',start:mit(LED1,P13),
- kannst:['Du schließt einen Taster an','Du fragst ihn mit digitalRead ab','Du triffst Entscheidungen mit if und else'],
+{id:'taster',titel:'Der Taster',kurz:'Das Board fühlt',gruppe:'Das Board reagiert',start:mit(LED1,P13),
+ kannst:['Du schließt einen Taster an','Du weißt, wie Taster, Programm und LED zusammenhängen','Du fragst einen Pin mit digitalRead ab'],
  schritte:[
   {art:'info',titel:'Eine Taste ist eine Brücke',text:'Drückst du sie, verbindet sie links mit rechts. Lässt du los, ist der Weg wieder offen.'},
   {art:'stecke',titel:'Taster anschließen',teile:[{...TA('t',17),sag:'Der Taster sitzt über der Rille.'},{...K('tg','a17','-17','schwarz'),sag:'Linke Seite: zur Minus-Schiene.'},{...K('t2','D2','a19','blau'),sag:'Rechte Seite: zu Pin 2.'}]},
-  {art:'info',titel:'Verkehrte Welt',text:'<b>INPUT_PULLUP</b> hält Pin 2 von innen auf HIGH. Drückst du, zieht GND ihn auf <b>LOW</b>. Gedrückt heißt also LOW. Das wirkt verdreht, ist aber überall so üblich.',blick:'schaltung',zeig:{pins:['D2']}},
-  {art:'code',titel:'Drück mal',text:'Spiele das Programm ab und <b>halte den Taster</b> gedrückt.',code:TASTER,fertig:'druck'},
-  {art:'frage',titel:'Was liefert digitalRead(2), wenn du nicht drückst?',text:'Denk an INPUT_PULLUP.',blick:'schaltung',antworten:[['HIGH','Richtig. Ohne Druck steht der Pin auf HIGH.',true],['LOW','Das kommt erst, wenn du drückst.'],['Gar nichts','Ein Eingang liefert immer eines von beidem.']]},
+  {art:'code',titel:'Drück mal',text:'Im Board läuft noch dein Blink-Programm. Spiele es ab und <b>halte den Taster</b> ein paar Mal gedrückt.',code:BLINK,fertig:'druck',danach:'Es passiert nichts. Die LED blinkt einfach weiter.'},
+  {art:'frage',titel:'Warum merkt die LED nichts vom Taster?',text:'Schau, wo die beiden angeschlossen sind.',blick:'schaltung',antworten:[['Der Taster steckt falsch','Nein, der steckt genau richtig.'],['Das Programm fragt nicht nach dem Taster','Richtig. Beide hängen an verschiedenen Pins. Erst das Programm verbindet sie.',true],['Es fehlt ein Kabel vom Taster zur LED','Das braucht es nicht. Die Verbindung macht das Programm.']]},
+  {art:'kette',titel:'So hängt alles zusammen',text:'Der Taster meldet sich an Pin 2. Dein Programm fragt dort nach und schaltet dann Pin 13. Daran hängt die LED.',danach:'Taster und LED treffen sich nur im Programm. Du kannst jedes Glied noch einmal antippen.',glieder:[
+    {n:'Taster',zeig:{teile:['t']}},{n:'Pin 2',zeig:{pins:['D2']}},{n:'Programm',zeig:{flaeche:['CHIP']}},{n:'Pin 13',zeig:{pins:['D13']}},{n:'LED',zeig:{teile:['led']}}]},
+  {art:'messen',titel:'Was kommt an Pin 2 an?',text:'Halte den Taster gedrückt, lass ihn los und schau auf den Wert.',pin:'D2',danach:'Losgelassen <b>HIGH</b>, gedrückt <b>LOW</b>. Das wirkt verdreht, ist aber überall so üblich.'},
+  {art:'info',titel:'Warum verdreht?',text:'Losgelassen ist der Weg offen. Damit dann etwas Klares ankommt, hält das Board Pin 2 von innen auf HIGH. Das macht <b>INPUT_PULLUP</b>. Drückst du, verbindet der Taster ihn mit GND: LOW.',blick:'schaltung',zeig:{pins:['D2']}},
+  {art:'zerlege',titel:'Den Taster abfragen',text:'Mit diesem Befehl fragt dein Programm nach. Tippe beide Teile an.',zeile:'digitalRead(2)',teile:[{s:'digitalRead',t:'<b>read</b> heißt lesen. Das Board schaut nach, was am Pin ankommt. Die Antwort ist HIGH oder LOW.'},{s:'2',t:'<b>Welcher Pin?</b> An Pin 2 hängt der Taster.'}]},
+  {art:'frage',titel:'Was liefert digitalRead(2), wenn du nicht drückst?',text:'Denk an die Anzeige von vorhin.',blick:'schaltung',antworten:[['HIGH','Richtig. Ohne Druck steht der Pin auf HIGH.',true],['LOW','Das kommt erst, wenn du drückst.'],['Gar nichts','Ein Eingang liefert immer eines von beidem.']]},
+ ]},
+{id:'wenn',titel:'Wenn, dann',kurz:'Das Board entscheidet',gruppe:'Das Board reagiert',start:TASTERTEILE,
+ kannst:['Du triffst Entscheidungen mit if','Du legst mit else fest, was sonst passiert','Du schaltest eine LED mit einem Taster'],
+ schritte:[
+  {art:'zerlege',titel:'Ein Satz als Code',text:'„Wenn der Taster gedrückt ist, dann LED an.“ Genau das steht hier. Tippe die Teile der Reihe nach an.',zeile:'if (digitalRead(2) == LOW) {\n  digitalWrite(13, HIGH);\n}',teile:[
+    {s:'if',t:'<b>if</b> heißt wenn. In der Klammer dahinter steht die Bedingung.',wort:'Wenn'},{s:'digitalRead(2)',t:'Das kennst du schon: Das Board fragt Pin 2.',wort:'Pin 2'},{s:'==',t:'<b>==</b> heißt „ist gleich“. Mit zwei Gleichzeichen wird verglichen.',wort:'ist gleich'},{s:'LOW',t:'<b>LOW</b> heißt hier: Der Taster ist gedrückt.',wort:'gedrückt,'},{s:'digitalWrite(13, HIGH);',t:'Was zwischen den geschweiften Klammern steht, passiert nur, wenn die Bedingung stimmt.',wort:'dann LED an.'}]},
+  {art:'code',titel:'Drücken und loslassen',text:'Spiele ab, halte den Taster gedrückt und <b>lass ihn wieder los</b>.',code:NURWENN,fertig:'druck',danach:'Die LED geht an, aber nicht mehr aus. Niemand hat dem Board gesagt, was sonst passieren soll.'},
+  {art:'code',titel:'Und sonst?',text:'<b>else</b> heißt sonst. Spiele ab und drücke wieder. Der Teil, der gerade läuft, leuchtet auf.',code:TASTER,fertig:'druck',zweige:[[7,8],[9,11]],danach:'Gedrückt läuft der obere Teil, losgelassen der untere. So geht die LED auch wieder aus.'},
   {art:'aufgabe',titel:'Andersherum',text:'Die LED soll <b>immer leuchten</b> und beim Drücken ausgehen. Tippe auf ein grünes Wort, um es zu ändern.',code:TASTER,wichtig:[/\W(HIGH|LOW)/g],
    pruefe(c){const p=probe(TASTERTEILE,c,600,[[300,{t:1}]]);if(p.fehler)return p.fehler;const a=hellBei(p.led.led,250)>.3,b=hellBei(p.led.led,550)>.3;return a&&!b||(a&&b?'Jetzt leuchtet sie immer. Beim Drücken soll sie ausgehen.':!a&&!b?'Jetzt bleibt sie immer aus.':'Noch leuchtet sie beim Drücken. Es soll andersherum sein.')},
    danach:'Richtig. Eine Änderung hat gereicht.'},
@@ -158,9 +207,11 @@ void loop() {
  schritte:[
   {art:'info',titel:'Fünf LEDs',text:'Vier habe ich dir schon gesteckt. Jede hat ihren eigenen Pin und ihren eigenen Widerstand. In der Mitte fehlt noch eine.'},
   {art:'stecke',titel:'Die letzte LED',teile:[{...L('l10',11,'gruen'),sag:'Das lange Bein kommt in Spalte 11.'},{...R('r10','b10','-10'),sag:'Vom kurzen Bein zur Minus-Schiene.'},{...K('k10','D10','a11','gruen'),sag:'Von Pin 10 zum langen Bein.'}]},
-  {art:'info',titel:'Variablen merken sich etwas',text:'<b>int pin = 8;</b> ist wie ein Zettel, auf dem „pin“ steht und darunter eine 8. Du kannst ihn lesen und überschreiben. <b>int</b> heißt: ganze Zahl.',blick:'schaltung'},
-  {art:'code',titel:'Eine Schleife zählt',text:'<b>for</b> wiederholt den Teil in der Klammer. <b>pin++</b> zählt dabei hoch: 8, 9, 10, 11, 12. Unten siehst du den Wert.',code:LAUF,fertig:'zeilen',werte:true},
-  {art:'frage',titel:'Wie oft läuft die Schleife von 8 bis 12?',text:'for (int pin = 8; pin <= 12; pin++)',blick:'schaltung',antworten:[['4 Mal','Fast. Die 8 und die 12 zählen beide mit.'],['5 Mal','Richtig: 8, 9, 10, 11 und 12.',true],['12 Mal','Nein, sie fängt ja erst bei 8 an.']]},
+  {art:'zerlege',titel:'Variablen merken sich etwas',text:'Eine Variable ist wie ein Zettel, auf dem ein Wert steht. Tippe die Teile an.',zeile:'int pin = 8;',teile:[{s:'int',t:'<b>int</b> heißt: Auf dem Zettel steht eine ganze Zahl.'},{s:'pin',t:'<b>pin</b> ist der Name. Den darfst du dir selbst ausdenken.'},{s:'=',t:'<b>Ein</b> Gleichzeichen legt den Wert hinein. Zwei würden vergleichen.'},{s:'8',t:'<b>8</b> ist der Wert, der jetzt auf dem Zettel steht.'}]},
+  {art:'code',titel:'Gleicher Befehl, andere LED',text:'Steht <b>pin</b> im Befehl, liest das Board den Zettel. Drücke auf <b>Zeile</b> und achte auf den Wert.',kurz:'pinMode(8,OUTPUT);pinMode(9,OUTPUT);',code:'int pin = 8;\ndigitalWrite(pin, HIGH);\ndelay(500);\npin = 9;\ndigitalWrite(pin, HIGH);',fertig:'ende',werte:true,danach:'Der Befehl blieb gleich, nur der Wert von <b>pin</b> hat sich geändert.'},
+  {art:'zerlege',titel:'Eine Schleife zählt',text:'<b>for</b> wiederholt Befehle und zählt dabei mit. Tippe die Teile der Reihe nach an.',zeile:'for (int pin = 8; pin <= 12; pin++)',teile:[{s:'for',t:'<b>for</b> wiederholt alles in der geschweiften Klammer, die danach kommt.',wort:'Wiederhole:'},{s:'int pin = 8',t:'<b>Der Anfang:</b> Die Variable pin beginnt bei 8.',wort:'von 8'},{s:'pin <= 12',t:'<b>Wie lange?</b> Solange pin kleiner oder gleich 12 ist.',wort:'bis 12,'},{s:'pin++',t:'<b>Nach jeder Runde</b> wird pin um eins größer.',wort:'immer eins weiter'}]},
+  {art:'code',titel:'Das Licht läuft',text:'Jetzt im ganzen Programm: 8, 9, 10, 11, 12. Spiele ab oder gehe Zeile für Zeile. Unten siehst du den Wert.',code:LAUF,fertig:'zeilen',werte:true,danach:'Fünf LEDs mit wenigen Zeilen. Nach der 12 geht es wieder bei 8 los.'},
+  {art:'frage',titel:'Wie oft läuft die Schleife von 8 bis 12?',text:'for (int pin = 8; pin <= 12; pin++)',blick:'schaltung',antworten:[['5 Mal','Richtig: 8, 9, 10, 11 und 12.',true],['4 Mal','Fast. Die 8 und die 12 zählen beide mit.'],['12 Mal','Nein, sie fängt ja erst bei 8 an.']]},
   {art:'aufgabe',titel:'Nur die drei in der Mitte',text:'Lass das Licht nur über die Pins <b>9, 10 und 11</b> laufen. Ändere die Zahlen in <b>loop</b>.',code:LAUF,ab:'void loop',wichtig:[/pin <?= (\d+)/g],
    pruefe(c){const p=probe(mit(LAUFTEILE,K('gnd','GND1','-9')),c,3000);if(p.fehler)return p.fehler;const an=[8,9,10,11,12].filter(n=>abschnitte(p.led['l'+n]).some(a=>a.an));return an.join()==='9,10,11'||(an.length?`Gerade laufen die Pins ${an.join(', ')}.`:'Es leuchtet keine LED.')},
    danach:'Genau. Start und Ende der Schleife bestimmen, welche mitmachen.'},
@@ -189,9 +240,14 @@ void loop() {
   {art:'info',titel:'Mehr als an und aus',text:'Ein <b>Drehregler</b> teilt die Spannung. Je nach Stellung kommen am mittleren Bein 0 bis 5 Volt heraus.'},
   {art:'stecke',titel:'Drehregler anschließen',teile:[{...POTI,sag:'Die drei Beine kommen in die Spalten 19, 20 und 21.'},{...K('pg','a19','-19','schwarz'),sag:'Linkes Bein zur Minus-Schiene.'},{...K('pp','a21','+21','rot'),sag:'Rechtes Bein zur Plus-Schiene.'}],rest:[K('p5','5V','+15','rot')]},
   {art:'stecke',titel:'Der Messpunkt',teile:[{...K('pa','A0','a20','blau'),sag:'Das mittlere Bein geht zu A0. Die Plus-Schiene hängt schon an 5V.'}]},
-  {art:'code',titel:'Dreh mal',text:'<b>analogRead</b> misst 0 bis 1023, <b>analogWrite</b> kennt 0 bis 255. <b>map</b> rechnet um. Spiele ab und dreh am Regler.',code:DIMM,fertig:'dreh',werte:true},
-  {art:'frage',titel:'Der Regler steht genau in der Mitte. Was misst analogRead?',text:'Der Bereich geht von 0 bis 1023.',blick:'schaltung',antworten:[['ungefähr 512','Richtig, das ist die Hälfte. Am Pin liegen dann 2,5 Volt.',true],['2,5','Das sind die Volt. analogRead liefert aber eine Zahl bis 1023.'],['127','Das wäre die Hälfte von 255, also bei analogWrite.']]},
+  {art:'code',titel:'Dreh mal',text:'<b>analogRead</b> misst die Spannung und macht daraus eine Zahl. Spiele ab, dreh am Regler und schau auf <b>wert</b>.',code:MESSEN,fertig:'dreh',werte:true,danach:'Ganz links 0, ganz rechts 1023. Die LED macht noch nichts, das kommt gleich.'},
+  {art:'frage',titel:'Der Regler steht genau in der Mitte. Was misst analogRead?',text:'Der Bereich geht von 0 bis 1023.',blick:'schaltung',antworten:[['127','So klein nicht. Die Hälfte von 1023 ist gesucht.'],['2,5','Das sind die Volt. analogRead liefert aber eine Zahl bis 1023.'],['ungefähr 512','Richtig, das ist die Hälfte. Am Pin liegen dann 2,5 Volt.',true]]},
   {art:'info',titel:'So geht Dimmen',text:'Der Pin schaltet blitzschnell an und aus. Je länger er jeweils an ist, desto heller wirkt die LED. Das können nur die Pins mit dem Zeichen <b>~</b>: 3, 5, 6, 9, 10 und 11.',zeig:{pins:['D3','D5','D6','D9','D10','D11']}},
+  {art:'aufgabe',titel:'Heller, bitte',text:'<b>analogWrite</b> dimmt von 0 (aus) bis 255 (ganz hell). Mach die LED mindestens halb so hell, wie sie sein kann.',kurz:'pinMode(9,OUTPUT);',code:'analogWrite(9, 10);',wichtig:[/analogWrite\(9, (\d+)/g],
+   pruefe(c){const w=+/analogWrite\(9, (\d+)/.exec(c)?.[1],p=probe(DIMMTEILE,c,200);if(p.fehler)return p.fehler;return w>255?'255 ist das Höchste.':w>=127||'Noch zu dunkel. Die Hälfte von 255 ist ungefähr 128.'},
+   danach:'Viel besser. Jetzt fehlt nur noch, dass der Regler die Zahl vorgibt.'},
+  {art:'zerlege',titel:'Zahlen umrechnen',text:'Der Regler liefert bis 1023, die LED kennt nur bis 255. <b>map</b> rechnet um. Tippe die Teile an.',zeile:'map(wert, 0, 1023, 0, 255)',teile:[{s:'map',t:'<b>map</b> rechnet eine Zahl in einen anderen Bereich um.'},{s:'wert',t:'<b>Welche Zahl?</b> Der gemessene Wert vom Regler.'},{s:'0, 1023',t:'<b>Vorher:</b> So klein und so groß kann der Wert sein.'},{s:'0, 255',t:'<b>Nachher:</b> In diesen Bereich soll er passen. Aus 1023 wird 255, aus 512 ungefähr 128.'}]},
+  {art:'code',titel:'Alles zusammen',text:'Messen, umrechnen, dimmen. Spiele ab und dreh am Regler.',code:DIMM,fertig:'dreh',werte:true},
   {art:'aufgabe',titel:'Umgedreht',text:'Links soll die LED jetzt <b>hell</b> sein und rechts dunkel. Ändere die letzten beiden Zahlen bei <b>map</b>.',code:DIMM,wichtig:[/map\(wert, 0, \d+, (\d+)/g,/map\(wert, 0, \d+, \d+, (\d+)/g],
    pruefe(c){const p=probe(DIMMTEILE,c,400,[[200,{p:1}]],{p:0});if(p.fehler)return p.fehler;const a=hellBei(p.led.led,180),b=hellBei(p.led.led,390);return a>.8&&b<.1||(a<.1&&b>.8?'Noch ist es wie vorher. Vertausche 0 und 255.':'Fast. Links soll sie ganz hell sein und rechts ganz aus.')},
    danach:'Richtig. map kann auch rückwärts umrechnen.'},
@@ -200,8 +256,9 @@ void loop() {
  kannst:['Dein Board schreibt dir Nachrichten','Du siehst Messwerte live','Du findest und behebst Tippfehler im Programm'],
  schritte:[
   {art:'info',titel:'Das Board kann schreiben',text:'Über das USB-Kabel schickt es dir Text. Am Computer landet er im <b>seriellen Monitor</b>. So siehst du, was dein Programm gerade denkt.'},
-  {art:'code',titel:'Messwerte ansehen',text:'<b>Serial.begin</b> öffnet die Verbindung, <b>Serial.println</b> schreibt eine Zeile. Spiele ab und dreh am Regler.',code:MONITOR,fertig:'text',monitor:true},
-  {art:'luecke',titel:'Schöner schreiben',text:'<b>print</b> bleibt in der Zeile, <b>println</b> springt danach in die nächste. Es soll „Wert: 512“ dastehen.',code:`void setup() {
+  {art:'zerlege',titel:'Eine Zeile schreiben',text:'Mit diesem Befehl schickt dir das Board eine Zeile. Tippe die Teile an.',zeile:'Serial.println(wert);',teile:[{s:'Serial',t:'<b>Serial</b> ist die Verbindung zum Computer.'},{s:'println',t:'<b>println</b> schreibt etwas und springt danach in die nächste Zeile.'},{s:'wert',t:'<b>Was?</b> Hier der gemessene Wert.'}]},
+  {art:'code',titel:'Messwerte ansehen',text:'Vorher muss die Verbindung auf sein, das macht <b>Serial.begin</b> in setup. Spiele ab und dreh am Regler.',code:MONITOR,fertig:'text',monitor:true},
+  {art:'luecke',titel:'Schöner schreiben',text:'<b>print</b> bleibt in der Zeile, anders als println. Es soll „Wert: 512“ dastehen.',code:`void setup() {
   Serial.⟦begin⟧(9600);
 }
 
@@ -281,7 +338,7 @@ void loop() {
    danach:'Fertig, da kommt jeder sicher rüber. Im freien Basteln kannst du die Ampel weiter ausbauen.'},
  ]},
 {id:'blinker',titel:'Blinker',kurz:'Links, rechts und Warnblinker',gruppe:'Projekte',symbol:'blinker',start:[],
- kannst:['Du fragst zwei Taster gleichzeitig ab','Du baust Komfortblinken mit einer Schleife'],
+ kannst:['Du fragst zwei Taster gleichzeitig ab','Du lässt es mit einer Schleife mehrmals blinken'],
  schritte:[
   {art:'info',titel:'Wie im Auto',text:'Zwei gelbe LEDs, zwei Taster. Links gedrückt blinkt links, rechts blinkt rechts. Beide zusammen ergeben den Warnblinker.'},
   {art:'stecke',titel:'Der linke Taster',teile:[{...TA('tl',9,'gelb'),sag:'Er sitzt über der Rille.'},{...K('t3','D3','a11','blau'),sag:'Rechte Seite zu Pin 3.'}],rest:BLINKERTEILE.filter(t=>!['tl','t3'].includes(t.id))},
@@ -307,7 +364,7 @@ void loop() {
   digitalWrite(8, LOW);
   delay(350);
 }`},
-  {art:'luecke',titel:'Komfortblinken',text:'Einmal kurz antippen, dreimal blinken. Dafür zählt eine Schleife bis drei.',code:`void setup() {
+  {art:'luecke',titel:'Einmal tippen, dreimal blinken',text:'Viele Autos machen das beim Spurwechsel genauso. Dafür zählt eine Schleife bis drei.',code:`void setup() {
   pinMode(12, OUTPUT);
   pinMode(3, INPUT_PULLUP);
 }
@@ -321,8 +378,8 @@ void loop() {
       delay(350);
     }
   }
-}`,wahl:['3','LOW','LOW'],danach:'Genau so macht es dein Auto. Probier es aus: abspielen und kurz antippen.'},
-  {art:'aufgabe',titel:'Lieber fünfmal',text:'Manche Autos blinken öfter. Lass es <b>fünfmal</b> blinken.',wichtig:[/i < (\d+)/g],
+}`,wahl:['3','LOW','LOW'],danach:'Probier es aus: abspielen und den Taster nur kurz antippen.'},
+  {art:'aufgabe',titel:'Lieber fünfmal',text:'Dreimal ist schnell vorbei. Lass es <b>fünfmal</b> blinken.',wichtig:[/i < (\d+)/g],
    pruefe(c){const p=probe(BLINKERTEILE,c,7000,[[200,{tl:1}],[400,{tl:0}]]);if(p.fehler)return p.fehler;const n=abschnitte(p.led.l12).filter(x=>x.an).length;return n===5||`Gerade blinkt es ${n} Mal.`},
    danach:'Fünfmal, passt. Der rechte Blinker geht genauso, probier das im freien Basteln.'},
  ]},
@@ -332,7 +389,8 @@ void loop() {
   {art:'info',titel:'Hören mit Ultraschall',text:'Der Sensor schickt einen Ton los, den du nicht hörst, und wartet auf das Echo. Je länger es dauert, desto weiter weg ist das Hindernis.'},
   {art:'stecke',titel:'Sensor und Summer',teile:[{...PARKTEILE[0],sag:'Der Sensor hat vier Beine: Strom, Trig, Echo und Masse.'},{...PARKTEILE[1],sag:'Der Summer piept später. Plus kommt nach links.'}]},
   {art:'stecke',titel:'Die Signale',teile:[{...PARKTEILE[6],sag:'Trig an Pin 10: Damit startest du die Messung.'},{...PARKTEILE[7],sag:'Echo an Pin 9: Hier kommt die Antwort an.'}],rest:PARKTEILE.filter((_,i)=>[2,3,4,5,8,9].includes(i))},
-  {art:'code',titel:'Entfernung messen',text:'<b>messen()</b> ist deine eigene Funktion. Sie gibt mit <b>return</b> die Zentimeter zurück. Spiele ab und verschiebe das Hindernis.',fertig:'text',monitor:true,code:`int messen() {
+  {art:'zerlege',titel:'Ein eigener Befehl',text:'Du kannst dir Befehle selbst bauen, das heißt Funktion. Diese misst den Abstand. Tippe die Teile an.',zeile:'int messen() {\n  digitalWrite(10, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(10, LOW);\n  return pulseIn(9, HIGH) / 58;\n}',teile:[{s:'int messen()',t:'Der Befehl heißt <b>messen</b>, den Namen hast du dir ausgedacht. int heißt: Heraus kommt eine ganze Zahl.'},{s:'delayMicroseconds(10);',t:'Pin 10 geht winzig kurz an und wieder aus. Dann schickt der Sensor seinen Ton los.'},{s:'return',t:'<b>return</b> gibt das Ergebnis zurück.'},{s:'pulseIn(9, HIGH)',t:'<b>pulseIn</b> misst, wie lange das Echo unterwegs war.'},{s:'/ 58',t:'Geteilt durch 58 werden aus der Zeit <b>Zentimeter</b>.'}]},
+  {art:'code',titel:'Entfernung messen',text:'<b>messen()</b> steht jetzt in loop wie jeder andere Befehl. Spiele ab und verschiebe das Hindernis.',fertig:'text',monitor:true,code:`int messen() {
   digitalWrite(10, HIGH);
   delayMicroseconds(10);
   digitalWrite(10, LOW);

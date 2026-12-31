@@ -2,31 +2,50 @@
    Absichtlich kein eigener Texteditor: Zum freien Tippen gibt es ein normales Eingabefeld (tippen()). */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LUECKE=/⟦(.*?)⟧/g,gefuellt=c=>c.replace(LUECKE,'$1');
+/* Wort im Programm antippen → kurze Erklärung. Neue Befehle hier ergänzen */
+const WOERTER={
+  setup:'läuft genau einmal, wenn das Board startet.',loop:'läuft danach immer wieder von vorne.',void:'heißt: Dieser Teil gibt keine Antwort zurück.',
+  pinMode:'legt fest, was ein Pin macht: schalten oder zuhören.',digitalWrite:'schaltet einen Pin an oder aus.',digitalRead:'fragt einen Pin: HIGH oder LOW?',analogRead:'misst die Spannung an einem Pin, von 0 bis 1023.',analogWrite:'dimmt einen Pin, von 0 (aus) bis 255 (ganz hell).',
+  delay:'wartet. 1000 sind eine Sekunde.',delayMicroseconds:'wartet winzig kurz. Eine Million sind eine Sekunde.',map:'rechnet eine Zahl in einen anderen Bereich um.',tone:'spielt einen Ton. Die zweite Zahl ist die Tonhöhe.',noTone:'beendet den Ton.',pulseIn:'misst, wie lange ein Signal dauert.',
+  Serial:'ist die Verbindung zum Computer.',begin:'öffnet die Verbindung.',print:'schreibt und bleibt in der Zeile.',println:'schreibt und springt in die nächste Zeile.',
+  HIGH:'heißt an: 5 Volt.',LOW:'heißt aus: 0 Volt.',OUTPUT:'heißt Ausgang: Der Pin schaltet etwas.',INPUT:'heißt Eingang: Der Pin hört zu.',INPUT_PULLUP:'heißt Eingang für Taster: Ohne Druck steht der Pin auf HIGH.',
+  int:'heißt ganze Zahl. So legst du eine Variable an.',bool:'merkt sich nur Ja oder Nein.',true:'heißt Ja, das stimmt.',false:'heißt Nein, das stimmt nicht.',
+  if:'heißt wenn: Der Teil darunter läuft nur, wenn die Klammer stimmt.',else:'heißt sonst: Der Teil läuft, wenn die Klammer nicht stimmt.',for:'wiederholt einen Teil und zählt dabei mit.',while:'heißt solange: wiederholt, bis die Klammer nicht mehr stimmt.',return:'gibt das Ergebnis zurück.',
+  '==':'heißt „ist gleich“ und vergleicht zwei Werte.','=':'legt einen Wert in eine Variable.','<':'heißt kleiner als.','>':'heißt größer als.','<=':'heißt kleiner oder gleich.','>=':'heißt größer oder gleich.','++':'zählt um eins hoch.','--':'zählt um eins herunter.',
+  ';':'Der Strichpunkt beendet einen Befehl.','{':'Die geschweifte Klammer öffnet einen Teil. Alles bis zur schließenden gehört dazu.','}':'Hier endet der Teil.'};
+const wortText=w=>WOERTER[w]&&(/^[;{}]$/.test(w)?WOERTER[w]:`<b class="mono">${esc(w)}</b> ${WOERTER[w]}`);
+const dazuW=w=>Object.hasOwn(WOERTER,w)?` data-w="${esc(w)}"`:'';
 function faerben(t){
+  if(/^\W+$/.test(t)&&!/^["/]/.test(t))return `<i class="o"${dazuW(t)}>${esc(t)}</i>`;
   return t.replace(/(\/\/.*)|("(?:[^"\\]|\\.)*"?)|\b(\d[\w.]*)\b|\b([A-Za-z_]\w*)\b/g,(g,k,s,z,n)=>k?`<i class="c">${esc(k)}</i>`:s?`<i class="s">${esc(s)}</i>`:z?`<i class="z">${z}</i>`:
-    n in Sprache.KONST||n==='true'||n==='false'?`<i class="w">${n}</i>`:Sprache.TYPEN.has(n)||Sprache.WORTE.has(n)?`<i class="k">${n}</i>`:`<i class="f">${n}</i>`);
+    n in Sprache.KONST||n==='true'||n==='false'?`<i class="w"${dazuW(n)}>${n}</i>`:Sprache.TYPEN.has(n)||Sprache.WORTE.has(n)?`<i class="k"${dazuW(n)}>${n}</i>`:`<i class="f"${dazuW(n)}>${n}</i>`);
 }
 /* Text einfärben, ohne Zeichen wie < zu verlieren: erst zerlegen, dann einzeln umwandeln */
-const bunt=t=>t.split(/(\/\/.*|"(?:[^"\\]|\\.)*"?|\w+(?:\.\d+)?)/).map((x,i)=>i%2?faerben(x):esc(x)).join('');
+const bunt=t=>t.split(/(\/\/.*|"(?:[^"\\]|\\.)*"?|\w+(?:\.\d+)?|==|!=|<=|>=|\+\+|--|[=<>;{}])/).map((x,i)=>i%2?faerben(x):esc(x)).join('');
 class CodeBlick{
-  /* an = {tippWert(von,bis,text), tippZeile(nr)} */
+  /* an = {tippWert(von,bis,text), tippZeile(nr), tippWort(wort), tippTeil(nr)} */
   constructor(host,an={}){this.zl=[];this.host=host;this.an=an;host.classList.add('code');
     host.addEventListener('click',e=>{
       const w=e.target.closest('[data-von]'),l=e.target.closest('[data-l]'),z=e.target.closest('.zl');
       if(w)return this.an.tippWert?.(+w.dataset.von,+w.dataset.bis,w.textContent);
       if(l)return this.an.tippLuecke?.(+l.dataset.l);
+      const te=e.target.closest('[data-teil]');if(te)return this.an.tippTeil?.(+te.dataset.teil);
+      const wo=e.target.closest('[data-w]');if(wo&&this.an.tippWort){this.host.querySelector('.wort-an')?.classList.remove('wort-an');wo.classList.add('wort-an');this.an.tippWort(wo.dataset.w)}
       if(z)this.an.tippZeile?.(+z.dataset.n)})}
-  /* stellen: [[von,bis]…] grüne Werte · alles: jede Zahl und jedes Festwort ist antippbar · luecken: [Text|null …] */
-  zeig(code,{stellen=[],alles=false,luecken=null}={}){
-    this.code=code;const orte=[...stellen];
+  /* stellen: [[von,bis]…] grüne Werte · alles: jede Zahl und jedes Festwort ist antippbar · luecken: [Text|null …]
+     teile: [{s:'Stück'} | {z:[erste,letzte Zeile]}] = Stücke zum Antippen */
+  zeig(code,{stellen=[],alles=false,luecken=null,teile=[]}={}){
+    this.code=code;const orte=[...stellen];let ab=0;
+    teile.forEach((t,k)=>{if(t.s){const v=code.indexOf(t.s,ab);ab=v+t.s.length;orte.push([v,ab,false,k])}});
     if(alles)for(const m of code.matchAll(/\/\/.*|"[^"\n]*"|\b(\d+(?:\.\d+)?|HIGH|LOW|OUTPUT|INPUT_PULLUP|INPUT)\b/g))if(m[1])orte.push([m.index,m.index+m[0].length,true]);
     let pos=0,l=-1;
     this.host.innerHTML='<div class="innen">'+code.split('\n').map((z,i)=>{
       const a=pos,e=pos+z.length;pos=e+1;let h='',p=a;
       if(luecken){h=z.split(LUECKE).map((x,j)=>{if(j%2===0)return bunt(x);l++;const v=luecken[l];return `<button type="button" class="luecke${v!=null?' voll':''}" data-l="${l}">${v!=null?esc(v):'?'}</button>`}).join('')}
-      else{for(const [v,b,leise] of orte.filter(o=>o[0]>=a&&o[1]<=e).sort((x,y)=>x[0]-y[0])){if(v<p)continue;h+=bunt(code.slice(p,v))+`<button type="button" class="wert${leise?' leise':''}" data-von="${v}" data-bis="${b}">${esc(code.slice(v,b))}</button>`;p=b}h+=bunt(code.slice(p,e))}
-      return `<div class="zl" data-n="${i+1}"><b>${i+1}</b><span>${h||' '}</span></div>`}).join('')+'</div>';
-    this.zl=this.host.querySelectorAll('.zl');this.z=0;
+      else{for(const [v,b,leise,k] of orte.filter(o=>o[0]>=a&&o[1]<=e).sort((x,y)=>x[0]-y[0])){if(v<p)continue;h+=bunt(code.slice(p,v))+(k!=null?`<button type="button" class="stueck" data-teil="${k}">${bunt(code.slice(v,b)).replace(/ data-w="[^"]*"/g,'')}</button>`:`<button type="button" class="wert${leise?' leise':''}" data-von="${v}" data-bis="${b}">${esc(code.slice(v,b))}</button>`);p=b}h+=bunt(code.slice(p,e))}
+      const tz=teile.findIndex(t=>t.z&&i+1>=t.z[0]&&i+1<=t.z[1]);
+      return `<div class="zl${tz>=0?' stueck':''}" data-n="${i+1}"${tz>=0?` data-teil="${tz}"`:''}><b>${i+1}</b><span>${h||' '}</span></div>`}).join('')+'</div>';
+    this.zl=this.host.querySelectorAll('.zl');this.z=0;this.bl=undefined;
     if(this.wahl)this.waehle(this.wahl);
   }
   /* aktuelle Zeile: ein Balken, der gleitet. Rollt nur im Kasten mit, nie die Seite */
@@ -34,6 +53,8 @@ class CodeBlick{
     if(this.z===n)return;this.zl[this.z-1]?.classList.remove('jetzt');this.z=n;const e=this.zl[n-1];if(!e)return;e.classList.add('jetzt');this.insBild(e);
   }
   insBild(e){const h=this.host,o=e.offsetTop,u=o+e.offsetHeight;if(o<h.scrollTop+24)h.scrollTop=Math.max(0,o-44);else if(u>h.scrollTop+h.clientHeight-24)h.scrollTop=u-h.clientHeight+44}
+  /* Zeilen von bis hervorheben, der Rest tritt zurück (null = alles normal) */
+  block(v){const s=v&&v.join();if(s===this.bl)return;this.bl=s;this.zl.forEach((e,i)=>{const d=v&&i+1>=v[0]&&i+1<=v[1];e.classList.toggle('block',!!d)});if(v){this.insBild(this.zl[v[1]-1]);this.insBild(this.zl[v[0]-1])}}
   waehle(n){this.wahl=n;this.zl.forEach((e,i)=>e.classList.toggle('gewaehlt',i+1===n))}
   fehler(n,text,fix){
     this.host.querySelector('.fehler')?.remove();this.zl.forEach(e=>e.classList.remove('kaputt'));if(!text)return;

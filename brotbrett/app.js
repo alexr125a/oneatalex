@@ -10,7 +10,7 @@ navigator.storage?.persist?.().catch(()=>{});
 const I={                                               // kleine Symbole
   zurueck:'<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>',play:'<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.5 8z" fill="currentColor" stroke-width="1.5"/></svg>',stopp:'<svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg>',
   schritt:'<svg viewBox="0 0 16 16"><path d="M4 3.8v8.4L10 8z" fill="currentColor" stroke-width="1.5"/><path d="M12.6 3.6v8.8"/></svg>',stift:'<svg viewBox="0 0 16 16"><path d="m3 13 .7-3L10.5 3.2a1.5 1.5 0 0 1 2.3 2.3L6 12.3z"/></svg>',plus:'<svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>',
-  undo:'<svg viewBox="0 0 16 16"><path d="M5.5 3 2.8 5.7l2.7 2.7M3 5.7h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>',weit:'<svg viewBox="0 0 16 16"><path d="M9.5 6.5 13 3m0 0h-3.5M13 3v3.5M6.5 9.5 3 13m0 0h3.5M3 13V9.5"/></svg>',ok:'<svg viewBox="0 0 16 16"><path d="m3.2 8.5 3.1 3.1 6.5-7"/></svg>',x:'<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>',
+  undo:'<svg viewBox="0 0 16 16"><path d="M5.5 3 2.8 5.7l2.7 2.7M3 5.7h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>',nah:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.2 3.2M7 5v4M5 7h4"/></svg>',weg:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.2 3.2M5 7h4"/></svg>',ok:'<svg viewBox="0 0 16 16"><path d="m3.2 8.5 3.1 3.1 6.5-7"/></svg>',x:'<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>',
   mehr:'<svg viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></g></svg>'};
 const NAME={kabel:'Kabel',led:'LED',widerstand:'Widerstand',taster:'Taster',poti:'Drehregler',summer:'Summer',abstand:'Abstandssensor'};
 /* Bild eines Bauteils für Listen */
@@ -33,6 +33,8 @@ function zu(){const d=$('fenster');if(!d.open)return;if(ruhig()){d.close();retur
 /* ---------- Ton des Summers (nur wenn eingeschaltet) ---------- */
 const Ton={an(hz){if(!store.einst.ton||!hz){this.osz&&this.hz&&(this.laut.gain.value=0);this.hz=0;return}try{if(!this.ctx){this.ctx=new (window.AudioContext||webkitAudioContext)();this.osz=this.ctx.createOscillator();this.osz.type='square';this.laut=this.ctx.createGain();this.laut.gain.value=0;this.osz.connect(this.laut).connect(this.ctx.destination);this.osz.start()}if(this.ctx.state!=='running')this.ctx.resume();if(this.hz!==hz){this.osz.frequency.value=hz;this.laut.gain.value=.04;this.hz=hz}}catch(e){}}};
 
+/* Einzelne Befehle zu einem ganzen Programm machen. Alles Unsichtbare steht vor der ersten Zeile, damit die Zeilennummern stimmen */
+const kurzGanz=(vor,code)=>`void setup(){${vor}${code}\n}void loop(){}`;
 /* ---------- Werk: lässt ein Programm auf dem Brett laufen und zeigt alles an ----------
    ui = {code:CodeBlick, monitor:El, werte:El, spur:El, fehler(e), stand(modus), takt(werk)} */
 class Werk{
@@ -52,17 +54,22 @@ class Werk{
     else if(this.modus==='laeuft'){this.stopp();melde(w.t,'warn')}
     else if(this.warnT!==w.t){this.warnT=w.t;melde(w.t,'warn')}
   }
+  /* ui.kurz = Zeile, die unsichtbar davor läuft: So kann eine Lektion einzelne Befehle ohne setup und loop zeigen */
   laden(code){
-    this.ui.code?.fehler();
-    try{this.sim=new Simulator(this.teile,code,this.regler);this.sim.beiSpur=()=>this.spurNeu=true;this.n=0;this.lief=0;this.text=null;
+    this.ui.code?.fehler();this.bereit=false;const k=this.ui.kurz;
+    try{this.sim=new Simulator(this.teile,k?kurzGanz(k,code):code,this.regler);if(k)for(let i=k.split(';').length;i-->1;)this.sim.zeile();this.sim.beiSpur=()=>this.spurNeu=true;this.n=0;this.lief=0;this.text=null;
       for(const h of this.sim.lauf.prog.hinweise)melde(`Zeile ${h.z}: ${h.t}`);return true}
     catch(e){this.fehler(e);return false}
   }
-  fehler(e){if(!(e instanceof Sprache.Fehler)){console.error(e);e={message:'Da ist etwas schiefgelaufen.',zeile:1}}this.modus='aus';this.sim=null;this.ruhe();this.ui.code?.zeile(0);this.ui.code?.fehler(e.zeile,e.message,e.fix);this.ui.stand?.('aus');this.ui.fehler?.(e)}
-  start(code){if(!this.sim||this.modus==='aus'){if(!this.laden(code))return false}this.modus='laeuft';this.vor=0;this.ui.stand?.('laeuft');this.wecken();return true}
+  fehler(e){if(!(e instanceof Sprache.Fehler)){console.error(e);e={message:'Da ist etwas schiefgelaufen.',zeile:1}}this.modus='aus';this.sim=null;if(e.fix&&this.ui.kurz){const n=kurzGanz(this.ui.kurz,'').indexOf('\n');e.fix={...e.fix,s:e.fix.s-n,e:e.fix.e-n}}this.ruhe();this.ui.code?.zeile(0);this.ui.code?.fehler(e.zeile,e.message,e.fix);this.ui.stand?.('aus');this.ui.fehler?.(e)}
+  start(code){if(!this.sim||this.modus==='aus'){if(!this.laden(code))return false}this.modus='laeuft';this.bereit=false;this.vor=0;this.ui.stand?.('laeuft');this.wecken();return true}
+  /* Eine Zeile zeigen, erklären und gleich ausführen: So sieht man sofort, was sie bewirkt */
   schritt(code){
-    if(!this.sim&&!this.laden(code))return false;this.modus='schritt';this.ui.stand?.('schritt');
-    try{if(!this.sim.zeile())melde('In loop steht noch nichts.')}catch(e){this.fehler(e);return false}
+    if(!this.sim&&!this.laden(code))return false;this.modus='schritt';this.ui.stand?.('schritt');const S=this.sim;
+    try{
+      if(!this.bereit&&!S.zeile()){melde(this.ui.kurz?'Das Programm ist zu Ende.':'In loop steht noch nichts.');return false}
+      this.sagt=Sprache.erklaere(S.lauf);this.zz=S.lauf.jetzt.z;this.bereit=S.zeile();
+    }catch(e){this.fehler(e);return false}
     this.n++;this.anzeigen(true);this.wecken();return true;
   }
   stopp(){if(this.modus==='aus'&&!this.sim)return;this.modus='aus';this.sim=null;this.ui.code?.zeile(0);this.ui.stand?.('aus');this.ruhe()}
@@ -70,7 +77,7 @@ class Werk{
   anzeigen(alles,ms=0){
     const S=this.sim;if(!S)return;
     if(S.neu||S.anders||alles)this.zeigen(S);
-    if(this.modus!=='aus'&&this.sim&&S.lauf.jetzt)this.ui.code?.zeile(S.lauf.jetzt.z);
+    if(this.modus!=='aus'&&this.sim&&S.lauf.jetzt&&!(this.ui.ruhig&&this.modus==='laeuft'))this.ui.code?.zeile(this.modus==='schritt'?this.zz:this.ui.kurz&&S.lauf.runden?0:S.lauf.jetzt.z);
     if(S.hinweis&&!S.gesagt){S.gesagt=true;melde(S.hinweis)}
     if(this.ui.monitor&&this.text!==S.text){this.text=S.text;const m=this.ui.monitor;m.textContent=S.text.split('\n').slice(-60).join('\n');m.scrollTop=m.scrollHeight}
     if(alles||ms-(this.wZeit||0)>130){this.wZeit=ms;
@@ -131,7 +138,7 @@ function lernpfad(){
   haupt.innerHTML=`<div class="top-row"><a class="home-btn" href="../">${I.zurueck}<img src="../icon.svg" alt="" width="24" height="24">One@Alex</a><button class="gear" type="button" id="zahnrad" data-neues aria-label="Einstellungen">${$('gearIcon').innerHTML}</button></div>
   <header class="kopf"><img src="logo.svg" alt="" width="60" height="60"><div><h1>Alex’ <span>Brotbrett</span></h1><p>Einstieg in den Arduino Uno</p></div></header>
   <div class="stand" role="img" aria-label="${fertig} von ${lek.length} Lektionen geschafft"><i style="transform:scaleX(${fertig/lek.length})"></i></div>
-  <div class="spalten"><div>${gruppen}</div><div><section class="gruppe"><h2>Projekte</h2><div class="projekte">${LEKTIONEN.filter(l=>l.gruppe==='Projekte').map((l,i)=>`<a class="pro${store.fertig[l.id]?' fertig':''}" href="#${l.id}" style="--i:${i+4}">${PSYM[l.symbol]}<b>${l.titel}</b>${store.fertig[l.id]?`<i>${I.ok}</i>`:''}</a>`).join('')}</div>${fertig<4?'<p class="hint">Am leichtesten nach den ersten vier Lektionen.</p>':''}</section>
+  <div class="spalten"><div>${gruppen}</div><div><section class="gruppe"><h2>Projekte</h2><div class="projekte">${LEKTIONEN.filter(l=>l.gruppe==='Projekte').map((l,i)=>`<a class="pro${store.fertig[l.id]?' fertig':''}" href="#${l.id}" style="--i:${i+4}">${PSYM[l.symbol]}<b>${l.titel}</b>${store.fertig[l.id]?`<i>${I.ok}</i>`:''}</a>`).join('')}</div>${store.fertig.lauflicht?'':'<p class="hint">Am leichtesten nach den ersten sechs Lektionen.</p>'}</section>
   <section class="gruppe"><h2>Selbst ausprobieren</h2><a class="frei" href="#basteln" style="--i:7"><span class="frei-bild">${teilSymbol('led','gruen')}${teilSymbol('poti')}${teilSymbol('taster')}</span><span><b>Freies Basteln</b><small>Eigene Schaltungen bauen und programmieren</small></span><em aria-hidden="true">${I.zurueck}</em></a></section></div></div>`;
   $('zahnrad').onclick=einstellungen;window.Neues?.melden();
 }
@@ -152,40 +159,56 @@ let seite=null;                                         // gerade offene Seite m
 const ohneSag=({sag,...t})=>({...t,p:[...t.p]});
 function teileBei(l,i){let t=l.start.map(ohneSag);for(const s of l.schritte.slice(0,i)){if(s.weg)t=t.filter(x=>!s.weg.includes(x.id));if(s.art==='stecke')t=[...t,...s.teile.map(ohneSag),...(s.rest||[]).map(ohneSag)]}return t}
 function codeBei(l,i){for(let k=i;k>=0;k--)if(l.schritte[k].code)return l.schritte[k].code;return ''}
+/* Das letzte vollständige Programm einer Lektion, zum Weiterbasteln */
+function programmBei(l,i){for(let k=i;k>=0;k--){const s=l.schritte[k];if(s.code)return s.kurz?ordnen(`void setup() {\n${s.kurz.replace(/;/g,';\n').replace(/,/g,', ')}${gefuellt(s.code)}\n}\n\nvoid loop() {\n}`):gefuellt(s.code)}return ''}
+/* Knopf auf der Bühne: heran an die Stelle, um die es geht, oder zurück zum ganzen Brett */
+const LUPE='<button type="button" class="ecke oben-r" data-act="weit"></button>';
+function lupeBinden(brett,b){const f=()=>{const n=brett.nah;if(b.an===n)return;b.an=n;b.innerHTML=I[n?'weg':'nah'];b.setAttribute('aria-label',n?'Ganzes Brett zeigen':'Näher heran')};brett.beiKamera=f;f()}
 const leiste=(links,titel,rechts='')=>`<div class="leiste"><a class="pill" href="#start">${I.zurueck}${links}</a><h1>${titel}</h1>${rechts||'<span class="pill leer"></span>'}</div>`;
 const codeKarte=(extra='')=>`<div class="code-karte"><div class="code-kopf"><span>Programm</span>${extra}<button type="button" class="rund" data-act="zeile" aria-label="Eine Zeile weiter">${I.schritt}Zeile</button><button type="button" class="rund an" data-act="play">${I.play}<span>Abspielen</span></button></div><div class="code-host"></div><div class="werte"></div></div>`;
 function lektion(l){
   document.title=l.titel+' · Alex’ Brotbrett';haupt.className='wrap arbeit';
   let i=store.fertig[l.id]?0:Math.min(store.stand[l.id]||0,l.schritte.length-1),z=0,uhren=[];
-  haupt.innerHTML=leiste('Lernpfad',l.titel)+`<div class="fort">${l.schritte.map(()=>'<i></i>').join('')}</div><div class="feld"><div class="links"><div class="buehne"><button type="button" class="ecke oben-r" data-act="weit" aria-label="Ganzes Brett zeigen">${I.weit}</button></div><div class="regler" hidden></div></div><div class="rechts"><div class="text"></div><div class="mitte"></div></div></div><div class="fuss"><button type="button" class="btn ghost" data-act="vor" aria-label="Schritt zurück">${I.zurueck}</button><button type="button" class="btn" data-act="weiter">Weiter</button></div>`;
+  haupt.innerHTML=leiste('Lernpfad',l.titel)+`<div class="fort">${l.schritte.map(()=>'<i></i>').join('')}</div><div class="feld"><div class="links"><div class="buehne">${LUPE}</div><div class="regler" hidden></div></div><div class="rechts"><div class="text"></div><div class="mitte"></div></div></div><div class="fuss"><button type="button" class="btn ghost" data-act="vor" aria-label="Schritt zurück">${I.zurueck}</button><button type="button" class="btn" data-act="weiter">Weiter</button></div>`;
   const q=s=>haupt.querySelector(s),text=q('.text'),mitte=q('.mitte'),reg=q('.regler');
   const nach=(ms,f)=>{const n=z;uhren.push(setTimeout(()=>{if(n===z)f()},ruhig()?Math.min(ms,60):ms))};
   const brett=new Brett(q('.buehne'),{tipp:(x,y)=>tipp?.(x,y)}),werk=new Werk(brett,{stand:knopf});let tipp=null,s=null;
   seite={weg(){z++;uhren.forEach(clearTimeout);werk.weg()}};
   function knopf(m){const b=q('[data-act=play]');if(!b)return;b.innerHTML=m==='laeuft'?I.stopp+'<span>Stopp</span>':I.play+'<span>Abspielen</span>';b.classList.toggle('laeuft',m==='laeuft')}
   const weiterKn=an=>{const b=q('[data-act=weiter]');if(b.disabled===an){b.disabled=!an;if(an&&!ruhig()){b.classList.remove('bereit');void b.offsetWidth;b.classList.add('bereit')}}};
-  function geschafft(t,feier){if(s.ok)return;s.ok=true;if(t){const d=document.createElement('p');d.className='gut';d.innerHTML=`<i>${I.ok}</i><span>${t}</span>`;text.querySelectorAll('.hinweis,.sagt').forEach(e=>e.remove());text.append(d)}weiterKn(true);if(feier)funken(q('.buehne'))}
-  function hinweis(t){text.querySelector('.sagt')?.remove();let h=text.querySelector('.hinweis');if(!h){h=document.createElement('p');h.className='hinweis';text.append(h)}h.textContent=t;h.style.animation='none';void h.offsetWidth;h.style.animation=''}
+  /* Meldungen erscheinen im Textfeld ANSTELLE der Aufgabe. Der Platz für die längste ist von Anfang an frei (maß), deshalb rutscht nichts */
+  function sage(art,html,dauer){
+    const p=text.querySelector('.platz');p.querySelectorAll('.da').forEach(e=>e.remove());p.classList.toggle('voll',!!art);if(!art)return;
+    const d=document.createElement('p');d.className=art+' da';d.innerHTML=(art==='gut'?`<i>${I.ok}</i>`:'')+`<span>${html}</span>`;p.append(d);
+    if(dauer)nach(dauer,()=>{if(d.isConnected)sage()});
+  }
+  const masse=l=>{const p=text.querySelector('.platz');for(const [art,html] of l)if(html)p.insertAdjacentHTML('beforeend',`<p class="${art} maß" aria-hidden="true">${art==='gut'?'<i></i>':''}<span>${html}</span></p>`)};
+  function geschafft(t,feier){if(s.ok)return;s.ok=true;if(t)sage('gut',t);weiterKn(true);if(feier)funken(q('.buehne'))}
+  /* Bei Fragen bleibt der Hinweis stehen, sonst kommt nach kurzer Zeit wieder die Aufgabe */
+  function hinweis(t){sage('hinweis',esc(t),s.art==='frage'||s.art==='aufgabe'?0:3600)}
 
   function zeigSchritt(richtung=1){
-    z++;uhren.forEach(clearTimeout);uhren=[];tipp=null;werk.modus='aus';werk.sim=null;werk.ui={stand:knopf};werk.bewegt=null;zu();
+    z++;uhren.forEach(clearTimeout);uhren=[];tipp=null;werk.modus='aus';werk.sim=null;werk.ui={stand:knopf,kurz:l.schritte[i].kurz};werk.bewegt=null;zu();
     const roh=l.schritte[i];s={...roh,ok:false};const mitCode=['code','luecke','aufgabe'].includes(s.art);
     let teile=teileBei(l,i),neu=[];if(s.weg)teile=teile.filter(t=>!s.weg.includes(t.id));
-    haupt.classList.toggle('mitcode',mitCode);haupt.classList.toggle('mitmonitor',!!s.monitor);haupt.dataset.art=s.art;
+    haupt.classList.toggle('mitcode',mitCode);haupt.classList.toggle('kurz',!!s.kurz);haupt.classList.toggle('mitmonitor',!!s.monitor);haupt.dataset.art=s.art;
     haupt.querySelectorAll('.fort i').forEach((e,k)=>e.className=k<i?'o':k===i?'h':'');
     q('[data-act=vor]').hidden=!i;q('[data-act=weiter]').textContent=i===l.schritte.length-1?'Fertig':'Weiter';
     for(const e of [text,mitte]){e.style.setProperty('--r',richtung*18+'px');if(!ruhig()){e.classList.remove('rein');void e.offsetWidth;e.classList.add('rein')}}
-    text.innerHTML=`<h2>${s.titel}</h2>${s.text?`<p>${s.text}</p>`:''}`;mitte.innerHTML='';mitte.scrollTop=0;
+    text.innerHTML=`<h2>${s.titel}</h2><div class="platz"><p class="auf">${s.text||''}</p></div>`;mitte.innerHTML='';mitte.onclick=null;mitte.scrollTop=0;
     if(!brett.teile.length)neu=teile.map(t=>t.id);
-    werk.boardAn=s.strom||mitCode;werk.strom=!!s.strom;werk.regler={};brett.setze(teile,neu);werk.setTeile(teile);brett.zeig(s.zeig||{});
-    reg.sig=null;if(mitCode)reglerBauen(reg,werk,s.rasten);else reg.hidden=true;
-    const blick=s.blick||(mitCode?'schaltung':'alles');brett.messen();brett.kamera(blick);
+    const lebt=mitCode||['zerlege','finde','kette','messen'].includes(s.art);
+    werk.boardAn=s.strom||lebt;haupt.classList.toggle('lebt',lebt);werk.strom=!!s.strom;werk.regler={};brett.setze(teile,neu);werk.setTeile(teile);brett.zeig(s.zeig||{});
+    reg.sig=null;if(mitCode||s.art==='messen')reglerBauen(reg,werk,s.rasten);else reg.hidden=true;
     weiterKn(false);
-    ({info(){geschafft();if(s.feier)nach(300,()=>funken(q('.buehne')))},tipp:tippen,frage:fragen,stecke:stecken,versuch:versuchen,code:coden,aufgabe:coden,luecke:luecken})[s.art]();
+    ({info(){geschafft();if(s.feier)nach(300,()=>funken(q('.buehne')))},tipp:tippen,frage:fragen,stecke:stecken,versuch:versuchen,code:coden,aufgabe:coden,luecke:luecken,zerlege:zerlegen,finde:finden,kette:verketten,messen:messen})[s.art]();
+    // Erst wenn alles seinen Platz hat, fährt die Kamera. Beim Stecken führt stecken() sie selbst
+    brett.stelle=null;brett.messen(true);if(s.art!=='stecke')brett.kamera(s.blick||(lebt?'schaltung':'alles'));else if(brett.k.s<1)brett.kamera('alles');s.dann?.();
     if(!store.fertig[l.id]){store.stand[l.id]=i;sichern()}
   }
   /* Etwas auf dem Bild antippen */
   function tippen(){
+    masse([['gut',s.danach]]);
     const orte=Array.isArray(s.ziel)?s.ziel:null;
     tipp=(x,y)=>{
       const ok=orte?brett.naechster(x,y,orte,14):(([a,b,w,h])=>x>a-5&&x<a+w+5&&y>b-5&&y<b+h+5)(FLAECHEN[s.ziel]);
@@ -194,12 +217,46 @@ function lektion(l){
     };
   }
   function fragen(){
-    mitte.innerHTML=`<div class="antworten">${s.antworten.map((a,k)=>`<button type="button" class="antwort" data-k="${k}" style="--i:${k}"><i></i><span>${a[0]}</span></button>`).join('')}</div>`;
+    // Die Erklärung kommt dorthin, wo vorher die falschen Antworten standen: Die angetippte Antwort bleibt an ihrer Stelle
+    const n=s.antworten.length,k0=s.antworten.findIndex(a=>a[2]),reihe=k0===n-1?`1/${n}`:`${k0+2}/${n+1}`;
+    masse(s.antworten.filter(a=>!a[2]).map(a=>['hinweis',a[1]]));
+    mitte.innerHTML=`<div class="antworten">${s.antworten.map((a,k)=>`<button type="button" class="antwort" data-k="${k}" style="--i:${k};grid-row:${k+1}"><i></i><span>${a[0]}</span></button>`).join('')}<p class="gut" style="grid-row:${reihe}${k0===n-1?';align-self:end':''}"><span>${s.antworten[k0][1]}</span></p></div>`;
     mitte.onclick=e=>{
       const b=e.target.closest('.antwort');if(!b||s.ok||b.disabled||s.art!=='frage')return;const a=s.antworten[b.dataset.k];
-      if(a[2]){b.classList.add('richtig');b.firstChild.innerHTML=I.ok;mitte.querySelectorAll('.antwort').forEach(x=>x.disabled=true);geschafft(a[1]);if(s.zeig2)brett.zeig(s.zeig2);if(s.teile2){const t=s.teile2(teileBei(l,i));brett.setze(t,['led']);werk.setTeile(t)}}
+      if(a[2]){b.classList.add('richtig');b.firstChild.innerHTML=I.ok;mitte.querySelectorAll('.antwort').forEach(x=>x.disabled=true);mitte.firstChild.classList.add('geloest');sage();geschafft();if(s.zeig2)brett.zeig(s.zeig2);if(s.teile2){const t=s.teile2(teileBei(l,i));brett.setze(t,['led']);werk.setTeile(t)}}
       else{b.classList.add('daneben');b.disabled=true;b.firstChild.innerHTML=I.x;hinweis(a[1])}
     };
+  }
+  /* Ein Stück Programm verstehen: jeden Teil einmal antippen. teile:[{s|z, t:Erklärung, wort?:Übersetzung für die Zeile darunter}] */
+  const tafel=()=>{mitte.innerHTML='<div class="code-karte still"><div class="code-host"></div></div>';return mitte.querySelector('.code-host')};
+  function zerlegen(){
+    const da=new Set(),worte=s.teile.some(t=>t.wort),b=new CodeBlick(tafel(),{tippTeil(k){
+      da.add(k);b.host.querySelectorAll('.stueck').forEach(e=>{const x=+e.dataset.teil;e.classList.toggle('an',x===k);e.classList.toggle('war',da.has(x))});
+      sage('sagt',s.teile[k].t);const w=mitte.querySelector(`.satz [data-k="${k}"]`);if(w)w.classList.add('da');
+      if(da.size===s.teile.length)geschafft()}});
+    b.zeig(s.zeile,{teile:s.teile});b.host.classList.toggle('gross',s.zeile.length<25);
+    if(worte)mitte.insertAdjacentHTML('beforeend',`<div class="satz">${s.teile.map((t,k)=>t.wort?`<span data-k="${k}">${t.wort}</span>`:'').join('')}</div>`);
+    masse(s.teile.map(t=>['sagt',t.t]));
+  }
+  /* Die richtige Zeile antippen. zeilen:[richtige], block:[von,bis] leuchtet danach, richtig = Programm danach */
+  function finden(){
+    const b=new CodeBlick(tafel(),{tippZeile(n){
+      if(s.ok)return;if(!s.zeilen.includes(n))return hinweis(s.falsch?.[n]||s.daneben);
+      if(s.richtig)b.zeig(s.richtig);b.block(s.block||[n,n]);geschafft(s.danach)}});
+    b.zeig(s.zeile);b.host.classList.add('waehlbar');masse([['gut',s.danach],['hinweis',s.daneben],...Object.values(s.falsch||{}).map(t=>['hinweis',t])]);
+  }
+  /* Eine Kette leuchtet Glied für Glied auf, auf dem Brett und darunter. glieder:[{n:Name, zeig}] */
+  function verketten(){
+    mitte.innerHTML=`<div class="kette">${s.glieder.map((g,k)=>`${k?`<em>${I.zurueck}</em>`:''}<button type="button" class="glied" data-k="${k}">${g.n}</button>`).join('')}</div>`;masse([['gut',s.danach]]);
+    const los=(k,runde)=>{mitte.querySelectorAll('.glied').forEach((e,x)=>{e.classList.toggle('an',x===k);if(x<=k)e.classList.add('war')});brett.zeig(s.glieder[k].zeig);
+      if(runde!=null)nach(1150,()=>{if(k<s.glieder.length-1)los(k+1,runde);else{geschafft(s.danach);if(runde<1)los(0,runde+1);else mitte.querySelectorAll('.glied').forEach(e=>e.classList.remove('an')),brett.zeig({})}})};
+    nach(1300,()=>{if(!s.hand)los(0,0)});mitte.onclick=e=>{const b=e.target.closest('.glied');if(b){z++;s.hand=true;los(+b.dataset.k);if(mitte.querySelectorAll('.war').length===s.glieder.length)geschafft(s.danach)}};
+  }
+  /* Einen Pin live anschauen, ohne eigenes Programm */
+  function messen(){
+    mitte.innerHTML=`<div class="messwert"><span>${ortText(s.pin)}</span><b></b></div>`;const b=mitte.querySelector('b'),war=new Set();masse([['gut',s.danach]]);
+    werk.ui.takt=()=>{const h=werk.sim?.rechne().u(s.pin)>2.5?'HIGH':'LOW';if(b.textContent!==h){b.textContent=h;b.className=h==='LOW'?'tief':'';if(b.isConnected&&werk.lief>200)war.add(h)}if(war.size>1&&!s.ok)nach(500,()=>geschafft(s.danach))};
+    s.dann=()=>werk.start(`void setup(){pinMode(${s.pin.slice(1)},INPUT_PULLUP);}void loop(){delay(5);}`);
   }
   /* Teile nacheinander stecken: heranzoomen, orange Löcher antippen */
   function stecken(){
@@ -207,17 +264,17 @@ function lektion(l){
     function teil(){
       const t=alle[n],zwei=t.t==='kabel'||t.t==='widerstand';let ende=0;
       mitte.innerHTML=`<div class="teilkarte"><div class="dran-bild">${teilSymbol(t.t,t.farbe)}</div><div><b>${NAME[t.t]}${t.t==='widerstand'?' 220 Ω':''}</b><p>${t.sag}</p></div><small>${n+1}/${alle.length}</small></div>`;
-      text.querySelector('p')?.remove();const p=document.createElement('p');text.querySelector('h2').after(p);
-      const ziel=()=>{
+      brett.messen(true);const p=text.querySelector('.auf');
+      const ziel=erstes=>{
         const orte=zwei?[t.p[ende]]:t.p,pins=t.p.filter(o=>!aufBrett(o));
         p.innerHTML=zwei?(ende?'Jetzt das andere Ende: ':'Tippe auf ')+`<b class="orange">${ortText(t.p[ende])}</b>.`:`Tippe auf die <b class="orange">orangen Löcher</b>.`;
-        brett.zeig({ziele:orte,pins,linie:zwei?t.p:null});if(!(zwei&&brett.hin(t.p)))brett.hin(orte);
+        brett.zeig({ziele:orte,pins,linie:zwei?t.p:null});if(!(zwei&&brett.hin(t.p,erstes)))brett.hin(orte,erstes);
       };
-      ziel();
+      ziel(!n);
       tipp=(x,y)=>{
         const orte=zwei?[t.p[ende]]:t.p,o=brett.naechster(x,y,orte,16);
-        if(!o){const f=brett.naechster(x,y);if(f){brett.schuettel(f);hinweis(`Das ist ${ortText(f)}. Du suchst den orangen Ring.`)}return}
-        text.querySelector('.hinweis')?.remove();
+        if(!o){if(brett.reist)return brett.ankommen();const f=brett.naechster(x,y);if(f){brett.schuettel(f);hinweis(`Das ist ${ortText(f)}. Du suchst den orangen Ring.`)}return}
+        sage();
         if(zwei&&!ende){ende=1;ziel();return}
         tipp=null;const jetzt=[...brett.teile,ohneSag(t)];brett.zeig({});brett.setze(jetzt,[t.id]);werk.setTeile(jetzt);n++;
         if(n<alle.length)nach(620,teil);else nach(520,fertig);
@@ -226,14 +283,14 @@ function lektion(l){
     function fertig(){
       const alles=[...brett.teile,...(s.rest||[]).map(ohneSag)];brett.kamera('schaltung',false,40);
       if(s.rest){brett.setze(alles,s.rest.map(t=>t.id),70);werk.setTeile(alles)}
-      mitte.innerHTML='';text.querySelector('p').textContent=s.rest?'Den Rest stecke ich dir dazu.':'Passt, alles steckt.';nach(s.rest?s.rest.length*70+500:500,()=>geschafft('Fertig aufgebaut.'));
+      text.querySelector('.auf').textContent=s.rest?'Den Rest stecke ich dir dazu.':'Passt, alles steckt.';mitte.innerHTML=`<div class="teilkarte"><div class="dran-bild fertig">${I.ok}</div><div><b>Fertig aufgebaut</b><p>${alles.length} Teile auf dem Brett</p></div></div>`;nach(s.rest?s.rest.length*70+500:500,()=>geschafft());
     }
-    nach(i?250:500,teil);
+    masse([['hinweis','Das ist die Minus-Schiene. Du suchst den orangen Ring.']]);s.dann=teil;
   }
   function versuchen(){
     mitte.innerHTML=`<button type="button" class="btn ghost breit" data-act="versuch">${s.knopf}</button>`;
-    werk.ui.brennt=()=>{nach(900,()=>geschafft(s.danach))};
-    s.los=()=>{mitte.innerHTML='';const t=s.teile(teileBei(l,i)),da=new Set(brett.teile.map(x=>x.id));brett.setze(t,t.filter(x=>!da.has(x.id)).map(x=>x.id));nach(700,()=>werk.setTeile(t))};
+    masse([['gut',s.danach]]);werk.ui.brennt=()=>{nach(900,()=>geschafft(s.danach))};
+    s.los=()=>{mitte.firstChild.classList.add('weg');const t=s.teile(teileBei(l,i)),da=new Set(brett.teile.map(x=>x.id));brett.setze(t,t.filter(x=>!da.has(x.id)).map(x=>x.id));nach(700,()=>werk.setTeile(t))};
   }
   /* ----- Programme ----- */
   let code='',blick=null;
@@ -241,21 +298,23 @@ function lektion(l){
   const malCode=()=>blick.zeig(code,s.art==='luecke'&&!s.voll?{luecken:s.fach}:{stellen:s.art==='aufgabe'?stellen():[]});
   function codeAufbau(){
     mitte.innerHTML=codeKarte(s.art==='aufgabe'?`<button type="button" class="rund nur" data-act="stift" aria-label="Selbst tippen">${I.stift}</button>`:'')+(s.monitor?'<div class="monitor"><small>Serieller Monitor</small><pre></pre></div>':'')+(s.art==='luecke'?'<div class="wahl"></div>':'')+'<div class="spur"></div>';
-    blick=new CodeBlick(mitte.querySelector('.code-host'),{tippWert:(a,b,t)=>wertAendern(code,a,b,t,neuerCode),tippLuecke:luecke,fix:f=>neuerCode(code.slice(0,f.s)+f.t+code.slice(f.e))});
-    Object.assign(werk.ui,{code:blick,monitor:mitte.querySelector('pre'),werte:s.werte?mitte.querySelector('.werte'):null,spur:spurZeichner(mitte.querySelector('.spur')),takt:pruefFertig});
+    blick=new CodeBlick(mitte.querySelector('.code-host'),{tippWert:(a,b,t)=>wertAendern(code,a,b,t,neuerCode),tippLuecke:luecke,tippWort:w=>sage('sagt',wortText(w)),fix:f=>neuerCode(code.slice(0,f.s)+f.t+code.slice(f.e))});
+    Object.assign(werk.ui,{code:blick,monitor:mitte.querySelector('pre'),werte:s.werte?mitte.querySelector('.werte'):null,spur:spurZeichner(mitte.querySelector('.spur')),takt:pruefFertig,ruhig:!!s.zweige});
+    masse([[s.danach?'gut':'',s.danach]].filter(x=>x[0]));
     knopf('aus');
   }
-  function neuerCode(c){werk.stopp();code=c;blick.fehler();malCode();text.querySelector('.hinweis')?.remove()}
-  function coden(){code=gefuellt(codeBei(l,i));codeAufbau();malCode();werk.bewegt=()=>s.hand=(s.hand||0)+1}
+  function neuerCode(c){werk.stopp();code=c;blick.fehler();malCode();if(!s.ok)sage()}
+  function coden(){code=gefuellt(codeBei(l,i));codeAufbau();malCode();if(s.zweige)blick.host.scrollTop=999;werk.bewegt=()=>s.hand=(s.hand||0)+1}
   function pruefFertig(w){
-    if(s.ok||s.art!=='code')return;const lang=w.modus==='laeuft'?w.lief:0;
-    if(s.fertig==='zeilen'&&(w.n>=6||lang>3200)||s.fertig==='druck'&&lang>900&&s.hand>1||s.fertig==='dreh'&&lang>700&&s.hand>5||s.fertig==='text'&&w.sim?.text.split('\n').length>5)geschafft({zeilen:'Genau so arbeitet das Board, nur viel schneller.',druck:'Dein Board reagiert auf dich.',dreh:'Die LED folgt deinem Regler.',text:'Die Werte kommen an.'}[s.fertig]);
+    if(s.zweige){const t=w.teile.find(t=>t.t==='taster');blick.block(w.modus==='laeuft'?s.zweige[w.regler[t.id]?0:1]:null)}   // welcher Teil läuft gerade?
+    if(s.ok||s.art!=='code')return;const lang=w.modus==='laeuft'?w.lief:0,ende=w.sim?.lauf.runden!=null&&(!lang||w.sim.lauf.runden>0);
+    if(s.fertig==='zeilen'&&(w.n>=6||lang>3200)||s.fertig==='ende'&&ende&&(!lang||lang>600)||s.fertig==='druck'&&lang>900&&s.hand>1||s.fertig==='dreh'&&lang>700&&s.hand>5||s.fertig==='text'&&w.sim?.text.split('\n').length>5)geschafft(s.danach||{zeilen:'Genau so arbeitet das Board, nur viel schneller.',druck:'Dein Board reagiert auf dich.',dreh:'Die LED folgt deinem Regler.',text:'Die Werte kommen an.'}[s.fertig]);
   }
   function abspielen(){
     if(werk.modus==='laeuft')return werk.stopp();
     if(s.art==='luecke'&&!s.voll)return hinweis('Fülle erst alle Lücken.');
     if(s.art==='aufgabe'&&!s.ok){
-      const e=s.pruefe(code);
+      const e=s.pruefe(s.kurz?kurzGanz(s.kurz,code):code);
       if(e===true)nach(1500,()=>geschafft(s.danach,true));
       else if(typeof e==='string')nach(900,()=>hinweis(e));
       else hinweis('Da stimmt noch etwas nicht. Die rote Zeile sagt dir, wo.');
@@ -279,25 +338,26 @@ function lektion(l){
     const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;
     if(a==='weiter'){if(i<l.schritte.length-1){i++;zeigSchritt(1)}else ende()}
     if(a==='vor'&&i){i--;zeigSchritt(-1)}
-    if(a==='weit')brett.kamera(brett.k.s>1.15?'alles':'schaltung');
+    if(a==='weit')brett.zoomen();
     if(a==='play')abspielen();
-    if(a==='zeile'){if(s.art==='luecke'&&!s.voll)return hinweis('Fülle erst alle Lücken.');if(werk.modus==='laeuft')werk.modus='schritt';if(werk.schritt(code)&&werk.sim)sagZeile(text,werk)}
+    if(a==='zeile'){if(s.art==='luecke'&&!s.voll)return hinweis('Fülle erst alle Lücken.');if(werk.modus==='laeuft')werk.modus='schritt';const ok=s.ok;if(werk.schritt(code)&&ok===s.ok)sage('sagt',esc(werk.sagt))}
     if(a==='versuch')s.los();
     if(a==='stein')stein(+b.dataset.k);
     if(a==='stift')selbstTippen(code,neuerCode);
   };
   function ende(){
     store.fertig[l.id]=true;delete store.stand[l.id];sichern();
-    const teile=teileBei(l,l.schritte.length),c=gefuellt(codeBei(l,l.schritte.length-1)),k=LEKTIONEN.indexOf(l),nx=LEKTIONEN[k+1];
+    const teile=teileBei(l,l.schritte.length),c=programmBei(l,l.schritte.length-1),k=LEKTIONEN.indexOf(l),nx=LEKTIONEN[k+1];
     seite.weg();seite=null;haupt.className='wrap schluss';
     haupt.innerHTML=`<div class="pokal"><img src="logo.svg" alt="" width="104" height="104"><i>${I.ok}</i></div><h1>${l.gruppe==='Projekte'?'Projekt geschafft!':'Geschafft!'}</h1><p>Das kannst du jetzt:</p><ul>${l.kannst.map((t,j)=>`<li style="--i:${j}"><i>${I.ok}</i>${t}</li>`).join('')}</ul><div class="schluss-kn">${nx?`<a class="btn" href="#${nx.id}">Weiter: ${nx.titel}</a>`:''}${c?`<button type="button" class="btn ghost" data-act="mit">Damit weiterbasteln</button>`:''}<a class="btn ghost" href="#start">Zum Lernpfad</a></div>`;
     funken(haupt.querySelector('.pokal'),22);
     haupt.onclick=e=>{if(e.target.closest('[data-act=mit]')){const tu=()=>{store.bast={teile,code:c};sichern();location.hash='basteln'};store.bast?.teile?.length?frage('Schaltung ersetzen?','Im freien Basteln liegt schon eine Schaltung. Sie wird überschrieben.','Ersetzen',tu):tu()}};
   }
-  zeigSchritt();
+  lupeBinden(brett,q('.oben-r'));zeigSchritt();
 }
 /* Unter dem Text: was die aktuelle Zeile tut */
-function sagZeile(text,werk){text.querySelectorAll('.hinweis,.gut').forEach(e=>e.remove());let p=text.querySelector('.sagt');if(!p){p=document.createElement('p');p.className='sagt';text.append(p)}p.textContent=Sprache.erklaere(werk.sim.lauf)}
+function sagZeile(text,werk){                            // werk oder ein fertiger Text
+  text.querySelectorAll('.hinweis,.gut').forEach(e=>e.remove());let p=text.querySelector('.sagt');if(!p){p=document.createElement('p');p.className='sagt';text.append(p)}p.innerHTML=typeof werk==='string'?werk:esc(werk.sagt)}
 function funken(host,n=16){
   if(ruhig()||!host)return;const f=document.createElement('div');f.className='funken';
   f.innerHTML=[...Array(n)].map((_,i)=>{const w=i/n*6.283+Math.random()*.4,d=70+Math.random()*90;return `<i style="--x:${(Math.cos(w)*d).toFixed()}px;--y:${(Math.sin(w)*d-30).toFixed()}px;--d:${(Math.random()*.15).toFixed(2)}s;--g:${(.5+Math.random()*.8).toFixed(2)}"></i>`}).join('');host.append(f);setTimeout(()=>f.remove(),1300);
@@ -323,10 +383,10 @@ function basteln(){
   document.title='Freies Basteln · Alex’ Brotbrett';haupt.className='wrap arbeit basteln';haupt.dataset.reiter='aufbau';
   store.bast??={teile:[],code:BLINK};const B=store.bast;B.teile=B.teile.filter(t=>t&&NAME[t.t]&&Array.isArray(t.p)&&t.p.every(o=>ORTE.includes(o)));B.teile.forEach(t=>delete t.hin);
   haupt.innerHTML=leiste('Lernpfad','Freies Basteln',`<button type="button" class="pill" data-act="mehr" aria-label="Mehr">${I.mehr}</button>`)+`<div class="reiter"><button type="button" data-act="aufbau" aria-pressed="true">Aufbau</button><button type="button" data-act="programm" aria-pressed="false">Programm</button><i></i></div>
-  <div class="feld"><div class="links"><div class="buehne"><button type="button" class="ecke oben-r" data-act="weit" aria-label="Ganzes Brett zeigen">${I.weit}</button><button type="button" class="ecke oben-l" data-act="undo" aria-label="Rückgängig">${I.undo}</button><button type="button" class="ecke los" data-act="play">${I.play}<span>Start</span></button></div><div class="regler" hidden></div><div class="lade"></div></div><div class="rechts"><div class="text"></div><div class="mitte">${codeKarte(`<button type="button" class="rund nur" data-act="dazu" aria-label="Befehl einfügen">${I.plus}</button><button type="button" class="rund nur" data-act="stift" aria-label="Selbst tippen">${I.stift}</button>`)}<div class="zeilen-kn" hidden><button type="button" data-act="hoch">Hoch</button><button type="button" data-act="runter">Runter</button><button type="button" data-act="dazu">Einfügen</button><button type="button" data-act="weg-z">Löschen</button></div><div class="monitor" hidden><small>Serieller Monitor</small><pre></pre></div><div class="spur"></div></div></div></div>`;
+  <div class="feld"><div class="links"><div class="buehne">${LUPE}<button type="button" class="ecke oben-l" data-act="undo" aria-label="Rückgängig">${I.undo}</button><button type="button" class="ecke los" data-act="play">${I.play}<span>Start</span></button></div><div class="regler" hidden></div><div class="lade"></div></div><div class="rechts"><div class="text"></div><div class="mitte">${codeKarte(`<button type="button" class="rund nur" data-act="dazu" aria-label="Befehl einfügen">${I.plus}</button><button type="button" class="rund nur" data-act="stift" aria-label="Selbst tippen">${I.stift}</button>`)}<div class="zeilen-kn" hidden><button type="button" data-act="hoch">Hoch</button><button type="button" data-act="runter">Runter</button><button type="button" data-act="dazu">Einfügen</button><button type="button" data-act="weg-z">Löschen</button></div><div class="monitor" hidden><small>Serieller Monitor</small><pre></pre></div><div class="spur"></div></div></div></div>`;
   const q=s=>haupt.querySelector(s),lade=q('.lade'),reg=q('.regler'),text=q('.text');let wahl=null,ende1=null,aktiv=null,rueck=[],nr=Math.max(0,...B.teile.map(t=>+String(t.id).replace(/\D/g,'')||0));
   const brett=new Brett(q('.buehne'),{tipp});
-  const blick=new CodeBlick(q('.code-host'),{tippWert:(a,b,t)=>wertAendern(B.code,a,b,t,neuerCode),tippZeile:n=>{blick.waehle(blick.wahl===n?0:n);q('.zeilen-kn').hidden=!blick.wahl},fix:f=>neuerCode(B.code.slice(0,f.s)+f.t+B.code.slice(f.e))});
+  const blick=new CodeBlick(q('.code-host'),{tippWert:(a,b,t)=>wertAendern(B.code,a,b,t,neuerCode),tippWort:w=>sagZeile(text,wortText(w)),tippZeile:n=>{blick.waehle(blick.wahl===n?0:n);q('.zeilen-kn').hidden=!blick.wahl},fix:f=>neuerCode(B.code.slice(0,f.s)+f.t+B.code.slice(f.e))});
   const werk=new Werk(brett,{code:blick,monitor:q('pre'),werte:q('.werte'),spur:spurZeichner(q('.spur')),stand:m=>{haupt.querySelectorAll('[data-act=play]').forEach(b=>{b.innerHTML=(m==='laeuft'?I.stopp:I.play)+`<span>${m==='laeuft'?'Stopp':b.classList.contains('ecke')?'Start':'Abspielen'}</span>`;b.classList.toggle('laeuft',m==='laeuft')});if(m!=='schritt')text.innerHTML=''},fehler:()=>{if(haupt.dataset.reiter!=='programm'&&innerWidth<1000)reiter('programm')}});
   seite={weg(){werk.weg()}};
   const belegt=()=>new Set(B.teile.flatMap(t=>t.p));
@@ -361,7 +421,7 @@ function basteln(){
     merke();const t={id:'t'+(++nr),t:wahl,p};
     if(wahl==='kabel')t.farbe=p.some(k=>k.startsWith('GND')||k[0]==='-')?'schwarz':p.some(k=>k==='5V'||k==='3V3'||k[0]==='+')?'rot':KFARBEN[nr%KFARBEN.length];
     if(wahl==='led')t.farbe='rot';if(wahl==='widerstand')t.ohm=220;
-    wahl=ende1=null;brett.zeig({});setz([...B.teile,t],[t.id]);ladeMalen();setTimeout(()=>{if(!werk.tot&&!wahl)brett.kamera('alles')},520);
+    wahl=ende1=null;brett.zeig({});setz([...B.teile,t],[t.id]);ladeMalen();setTimeout(()=>{if(!werk.tot&&!wahl)brett.kamera('alles')},700);
   }
   function nein(o,t){brett.schuettel(o);melde(t)}
   const aendern=(f)=>{merke();setz(B.teile.map(t=>t.id===aktiv?f({...t}):t),[]);ladeMalen()};
@@ -371,7 +431,7 @@ function basteln(){
     if(a==='aufbau'||a==='programm'){wahl=ende1=aktiv=null;brett.zeig({});ladeMalen();reiter(a)}
     if(a==='nimm'){wahl=b.dataset.t;ende1=aktiv=null;ladeMalen()}
     if(a==='ab'){wahl=ende1=aktiv=null;brett.zeig({});brett.kamera('alles');ladeMalen()}
-    if(a==='weit')brett.kamera('alles');
+    if(a==='weit')brett.zoomen();
     if(a==='undo'&&rueck.length){aktiv=null;setz(JSON.parse(rueck.pop()));ladeMalen()}
     if(a==='dreh')aendern(t=>({...t,p:[t.p[1],t.p[0]]}));
     if(a==='farbe')aendern(t=>{const l=t.t==='led'?LEDFARBEN:t.t==='taster'?LEDFARBEN:[...KFARBEN,'rot','schwarz'];t.farbe=l[(l.indexOf(t.farbe||'rot')+1)%l.length];return t});
@@ -379,7 +439,7 @@ function basteln(){
     if(a==='heil')aendern(t=>{delete t.hin;return t});
     if(a==='weg-t'){merke();const id=aktiv;aktiv=null;setz(B.teile.filter(t=>t.id!==id));ladeMalen()}
     if(a==='play'){if(werk.modus==='laeuft')werk.stopp();else{if(B.teile.some(t=>t.hin))setz(B.teile.map(({hin,...t})=>t));werk.stopp();werk.start(B.code)}}
-    if(a==='zeile'){if(werk.modus==='laeuft')werk.modus='schritt';if(werk.schritt(B.code)&&werk.sim)sagZeile(text,werk)}
+    if(a==='zeile'){if(werk.modus==='laeuft')werk.modus='schritt';if(werk.schritt(B.code))sagZeile(text,werk)}
     if(a==='stift')selbstTippen(B.code,neuerCode);
     if(a==='hoch')zeilen((z,n)=>{if(n<1)return;[z[n-1],z[n]]=[z[n],z[n-1]];return n-1});
     if(a==='runter')zeilen((z,n)=>{if(n>=z.length-1)return;[z[n+1],z[n]]=[z[n],z[n+1]];return n+1});
@@ -395,12 +455,12 @@ function basteln(){
   }
   function mehr(){
     fenster('Freies Basteln',`<h3 class="set-h">Beispiel laden</h3>${LEKTIONEN.filter(l=>l.schritte.some(s=>s.code)).map(l=>`<button type="button" class="set-row" data-tu="${l.id}"><span>${l.titel}<small>${l.kurz}</small></span><span aria-hidden="true">→</span></button>`).join('')}<h3 class="set-h">Aufräumen</h3><button type="button" class="set-row rot" data-tu="leer"><span>Alles wegräumen<small>Brett leer, Programm wieder am Anfang</small></span></button>`,v=>{
-      const l=LEKTIONEN.find(x=>x.id===v),tu=()=>{werk.stopp();merke();aktiv=wahl=ende1=null;if(l){const t=teileBei(l,l.schritte.length);setz(t,t.map(x=>x.id));neuerCode(gefuellt(codeBei(l,l.id==='monitor'?2:l.schritte.length-1)))}else{setz([]);neuerCode(BLINK)}nr=100+B.teile.length;ladeMalen();brett.kamera('alles')};
+      const l=LEKTIONEN.find(x=>x.id===v),tu=()=>{werk.stopp();merke();aktiv=wahl=ende1=null;if(l){const t=teileBei(l,l.schritte.length);setz(t,t.map(x=>x.id));neuerCode(programmBei(l,l.schritte.length-1-(l.id==='monitor')))}else{setz([]);neuerCode(BLINK)}nr=100+B.teile.length;ladeMalen();brett.kamera('alles')};
       if(B.teile.length)frage(l?'Schaltung ersetzen?':'Alles wegräumen?',l?'Deine jetzige Schaltung und dein Programm werden überschrieben.':'Schaltung und Programm werden gelöscht.',l?'Ersetzen':'Wegräumen',tu);else{zu();tu()}});
   }
   // Taster direkt auf dem Brett drücken, während das Programm läuft
   const bh=q('.buehne');bh.addEventListener('pointerdown',e=>{if(werk.modus!=='laeuft'||wahl)return;const t=brett.treffer(...brett.punkt(e));if(t?.t!=='taster')return;werk.stell(t.id,1);const los=()=>{werk.stell(t.id,0);removeEventListener('pointerup',los);removeEventListener('pointercancel',los)};addEventListener('pointerup',los);addEventListener('pointercancel',los)});
-  brett.beiKamera=()=>{};setz(B.teile,B.teile.map(t=>t.id));neuerCode(B.code);ladeMalen();reiter('aufbau');werk.boardAn=true;werk.ruhe(false);
+  lupeBinden(brett,q('.oben-r'));setz(B.teile,B.teile.map(t=>t.id));neuerCode(B.code);ladeMalen();reiter('aufbau');werk.boardAn=true;werk.ruhe(false);
 }
 
 /* ---------- Welche Seite? ---------- */

@@ -73,13 +73,29 @@ function kurve(a,b){
 }
 const kf=([a,b,c,d])=>`M${a}C${b} ${c} ${d}`;
 const mitteOben=t=>{const q=t.p.map(platz);return [q.reduce((s,x)=>s+x[0],0)/q.length,Math.min(...q.map(x=>x[1]))]};
+/* Heller Streifen auf dem Kabel: überall gleich weit vom Rand, an den Steckern läuft er dünn aus */
+function glanz([a,b,c,d],farbe){
+  const l=[];let lang=0,seite=0;
+  for(let i=0;i<=40;i++){
+    const t=i/40,m=1-t,p=[0,1].map(k=>m*m*m*a[k]+3*m*m*t*b[k]+3*m*t*t*c[k]+t*t*t*d[k]),r=[0,1].map(k=>3*m*m*(b[k]-a[k])+6*m*t*(c[k]-b[k])+3*t*t*(d[k]-c[k])),g=Math.hypot(...r)||1,n=[-r[1]/g,r[0]/g];
+    if(i)lang+=Math.hypot(p[0]-l[i-1].p[0],p[1]-l[i-1].p[1]);seite+=n[0]*-.6+n[1]*-.8;l.push({p,n,lang})}
+  const s=seite<0?-.95:.95,zug=(rand,b)=>{
+    const q=l.filter(x=>x.lang>rand&&x.lang<lang-rand).map(x=>[(x.p[0]+x.n[0]*s).toFixed(2),(x.p[1]+x.n[1]*s).toFixed(2)]);if(q.length<4)return '';
+    return `<path class="k" pathLength="1" d="M${q[0]}${q.slice(1,-1).map((x,i)=>`Q${x} ${((+x[0]+ +q[i+2][0])/2).toFixed(2)} ${((+x[1]+ +q[i+2][1])/2).toFixed(2)}`).join('')}L${q.at(-1)}" stroke="${farbe}" stroke-width="${b}"/>`};
+  return zug(4.6,.5)+zug(7,.85)+zug(10,1.15);
+}
+/* Widerstand: halbe Dicke an der Stelle x. Daraus entstehen Körper UND Farbringe, deshalb passen sie genau aufeinander */
+const wDick=x=>{x=Math.abs(x);const s=Math.min(1,Math.max(0,(x-5.2)/2.6));return (3.45+1.15*s*s*(3-2*s))*(x>10.6?Math.sqrt(Math.max(0,1-((x-10.6)/2.6)**2)):1)};
+const wKante=(von,bis,n,v)=>[...Array(n+1)].map((_,i)=>{const x=von+(bis-von)*i/n;return `${x.toFixed(2)} ${(wDick(x)*v).toFixed(2)}`}).join('L');
+const WFORM=`M${wKante(-13.2,13.2,66,-1)}L${wKante(13.2,-13.2,66,1)}z`;
+const ring=(x,b)=>{const l=x-b/2,r=x+b/2;return `M${wKante(l,r,5,-1)}Q${r+.7} 0 ${r.toFixed(2)} ${wDick(r).toFixed(2)}L${wKante(r,l,5,1)}Q${l+.7} 0 ${l.toFixed(2)} ${(-wDick(l)).toFixed(2)}z`};
 function teilBild(t){
   const [x,y]=mitteOben(t),q=t.p.map(platz);
   if(t.t==='kabel'){const [f,h]=KABELF[t.farbe]||KABELF.gelb,d=kf(kurve(...t.p));
-    return `<path class="k" pathLength="1" d="${d}" stroke="#000" stroke-opacity=".26" stroke-width="5" transform="translate(1.2 2)"/><path class="k" pathLength="1" d="${d}" stroke="${f}" stroke-width="4.2"/><path class="k" pathLength="1" d="${d}" stroke="${h}" stroke-opacity=".6" stroke-width="1.1" transform="translate(-.8 -.6)"/>`+q.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="2.9" fill="${f}" stroke="#000" stroke-opacity=".35" stroke-width=".7"/>`).join('')}
+    return `<path class="k" pathLength="1" d="${d}" stroke="#000" stroke-opacity=".26" stroke-width="5" transform="translate(1.2 2)"/><path class="k" pathLength="1" d="${d}" stroke="${f}" stroke-width="4.2"/><g opacity="${t.farbe==='schwarz'?.38:.58}">${glanz(kurve(...t.p),h)}</g>`+q.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="2.9" fill="${f}" stroke="#000" stroke-opacity=".35" stroke-width=".7"/>`).join('')}
   if(t.t==='widerstand'){
-    const [[a,b],[c,d]]=q,l=Math.hypot(c-a,d-b),w=Math.atan2(d-b,c-a)*180/Math.PI,k=Math.min(1,(l-4)/28),r=RINGE[t.ohm||220]||RINGE[220];
-    return `<g transform="translate(${(a+c)/2} ${(b+d)/2}) rotate(${w})"><path d="M${-l/2} 0H${l/2}" stroke="#aab1b5" stroke-width="1.8"/><g transform="scale(${k.toFixed(2)} 1)"><path d="M-12-4.5q4-1.5 6 .8h12q2-2.3 6-.8q2 4.5 0 9q-4 1.5-6-.8h-12q-2 2.3-6 .8q-2-4.5 0-9z" fill="#dfc08d" stroke="#8f7443" stroke-width=".6"/>${r.map((f,i)=>`<path d="M${-9.7+i*4.8} -4.3h2.3v8.6h-2.3z" fill="${f}"/>`).join('')}<path d="M8.5-4.3h2.3v8.6h-2.3z" fill="#c9a227"/></g></g>`}
+    const [[a,b],[c,d]]=q,l=Math.hypot(c-a,d-b),w=Math.atan2(d-b,c-a),k=Math.min(1,(l-4)/28).toFixed(2),r=RINGE[t.ohm||220]||RINGE[220],lage=`translate(${(a+c)/2} ${(b+d)/2}) rotate(${w*180/Math.PI})`,licht=Math.cos(w)*.8-Math.sin(w)*.6<0?-1:1;   // licht: Glanz immer auf der Seite oben links
+    return `<defs><linearGradient id="gWid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".16" stop-color="#fff" stop-opacity=".12"/><stop offset=".3" stop-color="#fff" stop-opacity=".46"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient></defs><g transform="translate(1.1 1.8) ${lage} scale(${k} 1)"><path d="${WFORM}" fill="#000" fill-opacity=".2"/></g><g transform="${lage}"><path d="M${-l/2} 0H${l/2}" stroke="#aab1b5" stroke-width="1.8"/><g transform="scale(${k} 1)"><path d="${WFORM}" fill="#dfc08d"/>${r.map((f,i)=>`<path d="${ring([-9.2,-3.7,.3][i],2.3)}" fill="${f}"/>`).join('')}<path d="${ring(9.1,2.1)}" fill="#c79a1e"/><path d="${WFORM}" fill="url(#gWid)" transform="scale(1 ${licht})"/><path d="${WFORM}" fill="none" stroke="#8a6d3c" stroke-width=".55"/></g></g>`}
   if(t.t==='led'){
     const [p,m]=q,f=LEDF[t.farbe]||LEDF.rot,s=p[0]>m[0]?1:-1,hin=t.hin;
     return `<path d="M${m[0]} ${m[1]}V${y-20}M${p[0]} ${p[1]}v-7l${-1.5*s}-3V${y-20}" stroke="#aab1b5" stroke-width="1.8" fill="none"/>${ledKorpus(x,y,hin?['#4a4543','#2b2725','#141211']:f,'a'+(hin?'hin':t.farbe||'rot'))}<path d="M${x-6.5} ${y-36}a6.5 6.5 0 0 1 5-6" stroke="#fff" stroke-opacity=".65" stroke-width="1.8" fill="none" stroke-linecap="round"/>`+txt(p[0]+5*s,y-13,'+',7,'#7b7364')}
@@ -109,39 +125,73 @@ class Brett{
   constructor(host,{tipp}={}){
     this.host=host;this.tipp=tipp;this.teile=[];this.bild={};this.lichter={};this.wege=[];this.blick='alles';
     const vb=`viewBox="${X0} ${Y0} ${BW} ${BH}" xmlns="${NS}"`;
-    host.insertAdjacentHTML('afterbegin',`<div class="welt"><div class="holz"></div><svg class="fest" ${vb} aria-hidden="true">${festesBild()}</svg><svg class="stecks" ${vb} aria-hidden="true"><g class="marken"></g><g class="alle"></g></svg></div><div class="welt auf"><div class="oben"><i class="onled"></i><i class="lled"></i></div><div class="ziele"></div></div><canvas></canvas>`);
-    this.welt=host.querySelector('.welt');this.welten=[...host.querySelectorAll('.welt')];this.alle=host.querySelector('.alle');this.marken=host.querySelector('.marken');this.oben=host.querySelector('.oben');this.zieleEl=host.querySelector('.ziele');this.cv=host.querySelector('canvas');this.ctx=this.cv.getContext('2d');
+    host.insertAdjacentHTML('afterbegin',`<div class="welt"><div class="holz"></div><svg class="fest" ${vb} aria-hidden="true">${festesBild()}</svg><svg class="stecks" ${vb} aria-hidden="true"><g class="marken"></g><g class="alle"></g></svg></div><div class="welt auf"><div class="oben"><i class="onled"></i><i class="lled"></i></div><div class="ziele"></div></div><canvas></canvas><div class="lineal" aria-hidden="true"></div>`);
+    this.welt=host.querySelector('.welt');this.welten=[...host.querySelectorAll('.welt')];this.alle=host.querySelector('.alle');this.marken=host.querySelector('.marken');this.oben=host.querySelector('.oben');this.zieleEl=host.querySelector('.ziele');this.cv=host.querySelector('canvas');this.lin=host.querySelector('.lineal');this.R=1;this.ctx=this.cv.getContext('2d');
     this.setzPos(host.querySelector('.onled'),241.5,UY+52,18);this.setzPos(this.lled=host.querySelector('.lled'),115.5,UY+48,24);
-    this.ro=new ResizeObserver(()=>this.messen());this.ro.observe(host);
+    this.ro=new ResizeObserver(()=>{if(this.k&&this.W===host.clientWidth&&this.H!==host.clientHeight){this.messen(true);this.kamera(this.blick,false,this.pitch)}else this.messen()});this.ro.observe(host);
     this.messen();this.gesten();
   }
-  weg(){this.ro.disconnect();this.tot=true}
+  weg(){this.ro.disconnect();this.halt();this.tot=true}
   setzPos(el,x,y,d){el.style.cssText+=`;left:${(x-X0-d/2)/BW*100}%;top:${(y-Y0-d/2)/BH*100}%;width:${d/BW*100}%;height:${d/BH*100}%`}
-  messen(){
+  /* weich = die Bühne ist nur etwas höher oder niedriger geworden: Bild stehen lassen, die nächste Fahrt gleicht es aus */
+  messen(weich){
     const W=this.host.clientWidth,H=this.host.clientHeight;if(!W||!H||W===this.W&&H===this.H)return;
+    const alt=this.F,k=this.k&&this.jetzt();
     this.W=W;this.H=H;this.F=Math.min(W/BW,H/BH);
-    for(const w of this.welten){w.style.width=BW*this.F+'px';w.style.height=BH*this.F+'px'}
     this.dpr=Math.min(2,devicePixelRatio||1)*(window.lupe?lupe(this.host):1);this.cv.width=W*this.dpr;this.cv.height=H*this.dpr;
-    this.kamera(this.blick,true,this.pitch);
+    if(weich&&k){const f=alt/this.F;this.halt();this.R*=f;this.k={s:k.s*f,tx:k.tx,ty:k.ty};this.setz(this.k);return}
+    this.R=1;this.gross();this.kamera(this.blick,true,this.pitch);
   }
   /* Kamera: 'alles', 'schaltung' oder ein Kasten [x,y,b,h] in Einheiten. pitch = gewünschter Lochabstand in Pixeln (höchstens) */
-  kamera(ziel,sofort,pitch=46){
-    this.blick=ziel;this.pitch=pitch;if(!this.W)return;
-    let s=1,tx,ty;const F=this.F;
-    let k=ziel==='schaltung'?this.umfang():ziel;
+  ansicht(ziel,pitch=46){
+    let s=1,tx,ty;const F=this.F,k=ziel==='schaltung'?this.umfang():ziel;
     if(k!=='alles'){s=Math.max(1,Math.min(this.W/(k[2]*F),this.H/(k[3]*F),pitch/(10*F)));tx=this.W/2-(k[0]+k[2]/2-X0)*F*s;ty=this.H/2-(k[1]+k[3]/2-Y0)*F*s}
     const w=BW*F*s,h=BH*F*s;
     tx=w<=this.W+1||k==='alles'?(this.W-w)/2:Math.min(0,Math.max(this.W-w,tx));ty=h<=this.H+1||k==='alles'?(this.H-h)/2:Math.min(0,Math.max(this.H-h,ty));
-    this.stell(s,tx,ty,sofort);
+    return {s,tx,ty};
   }
-  stell(s,tx,ty,sofort){
-    const vor=this.k;this.k={s,tx,ty};
-    const gleich=vor&&Math.abs(vor.s-s)<.001&&Math.abs(vor.tx-tx)<.5&&Math.abs(vor.ty-ty)<.5;if(gleich)return;
-    sofort=sofort||!vor||ruhig();
-    for(const w of this.welten)w.style.transition=sofort?'none':'';
-    if(!sofort){for(const w of this.welten)w.classList.add('faehrt');this.cv.style.opacity=0;clearTimeout(this.kt);this.kt=setTimeout(()=>{for(const w of this.welten)w.classList.remove('faehrt');this.cv.style.opacity=1},680)}
-    for(const w of this.welten)w.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
-    this.host.classList.toggle('nah',s>1.15);this.beiKamera?.(s);
+  kamera(ziel,sofort,pitch=46){this.blick=ziel;this.pitch=pitch;if(ziel!=='alles')this.stelle=[ziel,pitch];if(this.W)this.fahr([this.ansicht(ziel,pitch)],sofort)}
+  /* Knopf mit der Lupe: ganzes Brett ↔ die Stelle, um die es gerade geht */
+  get nah(){return this.k.s>1.15}
+  zoomen(){
+    if(this.nah)return this.kamera('alles');
+    const [z,p]=this.stelle||['schaltung',46];if(this.ansicht(z,p).s>=1.3)return this.kamera(z,false,p);
+    const k=z==='schaltung'?(this.teile.length?this.umfang():[60,UY+20,140,100]):z;this.kamera([k[0]+k[2]/2-1,k[1]+k[3]/2-1,2,2],false,19*this.F);
+  }
+
+  /* ---------- Kamerafahrten: ruhiger Anfang und ruhiges Ende, je weiter, desto länger ----------
+     Damit das Bild auch unterwegs scharf ist, wird es gleich in der größten Stufe der Fahrt gezeichnet (R) und nur verkleinert gezeigt */
+  gross(){for(const w of this.welten){w.style.width=BW*this.F*this.R+'px';w.style.height=BH*this.F*this.R+'px';w.style.setProperty('--rs',this.R)}}
+  form({s,tx,ty}){return `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${(s/this.R).toFixed(5)})`}
+  setz(k){for(const w of this.welten)w.style.transform=this.form(k)}
+  jetzt(){if(!this.anim)return this.k;const m=new DOMMatrixReadOnly(getComputedStyle(this.welt).transform);return {s:m.a*this.R,tx:m.e,ty:m.f}}
+  halt(){clearTimeout(this.ft);this.anim?.forEach(a=>a.cancel());this.anim=null}
+  /* l = Stationen [{s,tx,ty,pause}], die letzte ist das Ziel */
+  fahr(l,sofort,kurz){
+    const ziel=l.at(-1),von=this.k&&this.jetzt(),gleich=(a,b)=>Math.abs(a.s-b.s)<.004&&Math.abs(a.tx-b.tx)<.7&&Math.abs(a.ty-b.ty)<.7;
+    this.k=ziel;const r=Math.min(3.2,Math.max(...l.map(x=>x.s),von?.s||1));if(r>this.R*1.01||r<this.R*.4){this.R=r;this.gross()}
+    if(sofort||!von||ruhig()||l.length===1&&gleich(von,ziel)){this.halt();this.setz(ziel);this.da();return}
+    this.reist=true;this.host.classList.add('reise');for(const w of this.welten)w.classList.add('faehrt');this.beiKamera?.();
+    const los=(a,i)=>{
+      const b=l[i],z=Math.log(b.s/a.s),g=Math.sqrt(a.s*b.s)*this.F,m=k=>[(this.W/2-k.tx)/(this.F*k.s),(this.H/2-k.ty)/(this.F*k.s)],[p,q]=[m(a),m(b)],weit=Math.hypot(p[0]-q[0],p[1]-q[1])*g/Math.min(this.W,this.H);
+      const ms=gleich(a,b)?0:kurz||Math.min(1300,Math.max(800,680+340*Math.hypot(weit,1.3*z)));
+      const bilder=[...Array(37)].map((_,n)=>{const u=Math.pow(n/36,.86),e=u*u*u*(u*(6*u-15)+10),s=a.s*Math.exp(z*e),f=Math.abs(z)<.002?e:(s-a.s)/(b.s-a.s);return {transform:this.form({s,tx:a.tx+(b.tx-a.tx)*f,ty:a.ty+(b.ty-a.ty)*f})}});
+      const alt=this.anim;this.anim=this.welten.map(w=>w.animate(bilder,{duration:Math.max(1,ms),fill:'forwards'}));alt?.forEach(x=>x.cancel());
+      clearTimeout(this.ft);this.ft=setTimeout(()=>{if(i<l.length-1)los(b,i+1);else{this.setz(b);this.halt();this.da()}},ms+30+(b.pause||0));
+    };
+    this.setz(von);los(von,0);
+  }
+  da(){this.reist=false;this.host.classList.remove('reise');for(const w of this.welten)w.classList.remove('faehrt');this.lineal();this.beiKamera?.()}
+  /* Fahrt abkürzen (Antippen unterwegs) */
+  ankommen(){if(this.reist)this.fahr([this.k],false,260)}
+  /* Sind die Buchstaben und Zahlen am Brett aus dem Bild, stehen sie als kleine Marken am Rand der Bühne */
+  lineal(){
+    const {s,tx,ty}=this.k,z=this.F*s,x=a=>(a-X0)*z+tx,y=a=>(a-Y0)*z+ty,{W,H}=this,links=!!this.host.querySelector('.oben-l');let h='';
+    if(z*10>14){
+      if(x(3)<0&&x(267)>W)for(const r in REIHE){const v=y(REIHE[r]);if(v>(links?58:24)&&v<H-10)h+=`<i class="${r==='+'?'p':r==='-'?'m':''}" style="transform:translate(4px,${(v-9).toFixed(1)}px)">${r==='-'?'−':r}</i>`}
+      const sicht=a=>y(a)>4&&y(a)<H-4;if(y(156)>50&&y(0)<H-60&&!sicht(9)&&!sicht(125))for(let c=1;c<26;c++){const u=x(spX(c));if(u>(links?62:30)&&u<W-62&&(z*10>=21||c%5===0))h+=`<i style="transform:translate(${(u-9).toFixed(1)}px,4px)">${c}</i>`}
+    }
+    if(this.lk!==h){this.lk=h;this.lin.innerHTML=h}
   }
   umfang(){                                             // Kasten um die ganze Schaltung
     const l=this.teile.map(kasten);if(!l.length)return [0,0,270,156];
@@ -150,14 +200,16 @@ class Brett{
     for(const t of this.teile)for(const o of t.p)if(!aufBrett(o)&&!(flach&&UNTEN[o])){const [x,y]=platz(o);l.push([x-6,y-6,12,OBEN[o]?30:14])}
     const x=Math.min(...l.map(k=>k[0]))-6,y=Math.min(...l.map(k=>k[1]))-4;return [x,y,Math.max(...l.map(k=>k[0]+k[2]))+6-x,Math.max(...l.map(k=>k[1]+k[3]))+4-y];
   }
-  /* An Löcher heranfahren, bis man sie gut treffen kann. Rückgabe: passen alle zusammen ins Bild? */
-  hin(orte,pitch=32){
+  /* An Löcher heranfahren, bis man sie gut treffen kann. Liegt die nächste Stelle woanders (oder ueber = true), geht es erst zurück
+     zum ganzen Brett, dort leuchtet das Ziel kurz auf, und dann heran. So weiß man immer, wo man ist. Rückgabe: passen alle zusammen ins Bild? */
+  hin(orte,ueber,pitch=32){
     const q=orte.map(platz),x1=Math.min(...q.map(a=>a[0])),x2=Math.max(...q.map(a=>a[0])),y1=Math.min(...q.map(a=>a[1])),y2=Math.max(...q.map(a=>a[1])),r=26;
     const passt=Math.min(this.W/(x2-x1+2*r),this.H/(y2-y1+2*r))>=2.3;
     if(orte.length>1&&!passt)return false;
-    this.kamera([x1-r,y1-r,x2-x1+2*r,y2-y1+2*r],false,pitch);return true;
+    const k=[x1-r,y1-r,x2-x1+2*r,y2-y1+2*r],b=this.ansicht(k,pitch),a=this.k,weit=Math.hypot((b.tx-this.W/2)/b.s-(a.tx-this.W/2)/a.s,(b.ty-this.H/2)/b.s-(a.ty-this.H/2)/a.s)*Math.min(a.s,b.s)/Math.min(this.W,this.H);
+    this.blick=k;this.pitch=pitch;this.stelle=[k,pitch];
+    this.fahr(ueber||a.s>1.25&&weit>.5?[{...this.ansicht('alles'),pause:600},b]:[b]);return true;
   }
-
   /* Bauteile zeigen. neu = ids, die mit Bewegung erscheinen (pause = Abstand zwischen ihnen in ms) */
   setze(teile,neu=[],pause=90){
     this.teile=teile;const da=new Set(teile.map(t=>t.id));
@@ -196,15 +248,16 @@ class Brett{
     if(this.an!==an){this.an=an;this.host.querySelector('.onled').style.opacity=an?1:0}
   }
   /* Orange Hervorhebungen: Spalten/Schienen (als Streifen), Flächen am Board, Ziele zum Antippen */
-  zeig({streifen=[],flaeche=[],pins=[],ziele=[],linie}={}){
+  zeig({streifen=[],flaeche=[],pins=[],teile=[],ziele=[],linie}={}){
     let s='';
     for(const o of streifen){
       if('+-'.includes(o[0]))s+=`<rect x="10" y="${REIHE[o[0]]-4.2}" width="250" height="8.4" rx="4.2"/>`;
       else{const x=platz(o)[0],u=o[0]<='e';s+=`<rect x="${x-4.2}" y="${u?71.8:11.8}" width="8.4" height="48.4" rx="4.2"/>`}}
     for(const f of flaeche){const [x,y,b,h]=FLAECHEN[f];s+=`<rect class="fl" x="${x-3}" y="${y-3}" width="${b+6}" height="${h+6}" rx="6"/>`}
-    for(const o of pins){const [x,y]=platz(o),n=pinText(o),l=n.length>3?15:n.length>2?17:n.length>1?11:8;s+=OBEN[o]?`<g class="pin"><rect x="${x-4.2}" y="${y+6.4}" width="8.4" height="${l}" rx="3"/><text transform="translate(${x-2.4} ${y+8.4}) rotate(90)">${n}</text></g>`:`<g class="pin"><rect x="${x-4.2}" y="${y-6.4-l}" width="8.4" height="${l}" rx="3"/><text transform="translate(${x+2.4} ${y-8.4}) rotate(-90)">${n}</text></g>`}
+    for(const id of teile){const t=this.teile.find(x=>x.id===id);if(t){const [x,y,b,h]=kasten(t);s+=`<rect class="fl" x="${x-2}" y="${y-2}" width="${b+4}" height="${h+4}" rx="6"/>`}}
+    for(const o of pins){const [x,y]=platz(o);s+=`<g class="pin" transform="translate(${x} ${y}) rotate(${OBEN[o]?90:-90})"><rect x="6.3" y="-4.3" height="8.6" rx="4.3"/><text y="2.15" text-anchor="middle">${pinText(o)}</text></g>`}
     if(linie){s+=`<path class="linie" d="${kf(kurve(...linie))}"/>`}
-    if(this.mk!==s){this.mk=s;this.marken.innerHTML=s}
+    if(this.mk!==s){this.mk=s;this.marken.innerHTML=s;for(const g of this.marken.querySelectorAll('.pin')){const [r,n]=g.children,l=n.getComputedTextLength()+6.4;r.setAttribute('width',l);n.setAttribute('x',6.3+l/2)}}
     const z=ziele.join();if(this.zk!==z){this.zk=z;this.zieleEl.innerHTML='';for(const o of ziele){const e=document.createElement('i');e.className='ziel';this.setzPos(e,...platz(o),ziele.length>1?11:16);this.zieleEl.append(e)}}
   }
   /* Ein Bauteil auswählen (freies Basteln) */
@@ -221,11 +274,11 @@ class Brett{
     h.addEventListener('pointerdown',e=>{p={x:e.clientX,y:e.clientY,k:{...this.k},id:e.pointerId,zieht:false}});
     h.addEventListener('pointermove',e=>{
       if(!p||e.pointerId!==p.id||this.k.s<=1.02)return;const z=window.lupe?lupe(h):1,dx=(e.clientX-p.x)/z,dy=(e.clientY-p.y)/z;
-      if(!p.zieht&&Math.hypot(dx,dy)<8)return;p.zieht=true;
+      if(!p.zieht){if(Math.hypot(dx,dy)<8)return;p.zieht=true;this.halt();this.setz(this.k);this.da();p.k={...this.k};for(const w of this.welten)w.classList.add('faehrt')}
       const w=BW*this.F*p.k.s,hh=BH*this.F*p.k.s,tx=w<=this.W?this.k.tx:Math.min(0,Math.max(this.W-w,p.k.tx+dx)),ty=hh<=this.H?this.k.ty:Math.min(0,Math.max(this.H-hh,p.k.ty+dy));
-      this.stell(p.k.s,tx,ty,true);
+      this.k={s:p.k.s,tx,ty};this.setz(this.k);this.lineal();
     });
-    h.addEventListener('pointerup',()=>{if(p?.zieht)this.gezogen=Date.now();p=null});h.addEventListener('pointercancel',()=>p=null);
+    const los=()=>{if(p?.zieht){this.gezogen=Date.now();for(const w of this.welten)w.classList.remove('faehrt')}p=null};h.addEventListener('pointerup',los);h.addEventListener('pointercancel',los);
     h.addEventListener('click',e=>{if(e.target.closest('button')||Date.now()-(this.gezogen||0)<80)return;const [x,y]=this.punkt(e);this.tipp?.(x,y)});
   }
 
