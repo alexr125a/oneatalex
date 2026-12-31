@@ -17,6 +17,7 @@ window.Sicherung=(()=>{
     {name:'Fixkosten',anfang:'fixkosten-',kurz:d=>anzahl(lies(d['fixkosten-v1'])?.items?.length||0,'Posten','Posten')},
     {name:'Training',anfang:'training-',kurz:d=>anzahl(lies(d['training-v2'])?.workouts?.length||0,'Training','Trainings')},
     {name:'Spiele',anfang:'spiele-',kurz:d=>anzahl(Object.values(lies(d['spiele-v1'])||{}).reduce((s,x)=>s+Object.keys(x?.done||{}).length,0),'Lektion','Lektionen')},
+    {name:'Brotbrett',anfang:'brotbrett-',kurz:d=>anzahl(Object.keys(lies(d['brotbrett-v1'])?.fertig||{}).length,'Lektion','Lektionen')},
   ];
   const gehoert=k=>k==='oneatalex-theme'||TOOLS.some(t=>k.startsWith(t.anfang));
   const daten=()=>Object.fromEntries(Object.keys(localStorage).filter(gehoert).sort().map(k=>[k,localStorage.getItem(k)]));

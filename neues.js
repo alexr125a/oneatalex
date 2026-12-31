@@ -5,6 +5,8 @@
 window.Neues=(()=>{
   const KEY='oneatalex-neues';
   const LISTE=[
+    {nr:8,datum:'31. Dezember 2026',titel:'Neues Tool: Alex’ Brotbrett',punkte:{
+      'Alex’ Brotbrett':['Lerne den Arduino Uno Schritt für Schritt, ganz ohne echtes Board: Bauteile stecken, Programme schreiben und sofort sehen, was passiert.','Sieben Lektionen für Einsteiger, danach drei Projekte: Ampel, Blinker und Einparkhilfe.','Im freien Basteln baust du eigene Schaltungen. Kaputt gehen kann nichts.']}},
     {nr:7,datum:'30. Dezember 2026',titel:'Supersätze und Aufräumen',punkte:{
       Trainingstracker:['Supersätze: Unter „⋯“ zwei Übungen verbinden. Dann wechselst du nach jedem Satz automatisch, die Pause kommt erst nach beiden.','Gewicht und Wiederholungen haben größere Tasten und mehr Platz. Wiederholungen stehen jetzt überall vor dem Gewicht, also „10 × 50 kg“.','Die Meldung bei einem neuen Bestwert füllt nicht mehr den ganzen Bildschirm.','Übungen suchen, beim Bearbeiten der Pläne und im Fortschritt.','Speichern und Laden findest du jetzt in den Einstellungen.','Weniger Einstellungen: Ton, Vibration, „Bildschirm anlassen“ und die Sicherungs-Erinnerung sind weg.'],
       'Fixkosten Optimierer':['Nach dem Laden einer Sicherung stehen sofort wieder die richtigen Beträge da.','Betrag antippen und gleich lostippen.'],

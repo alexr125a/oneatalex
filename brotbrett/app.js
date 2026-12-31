@@ -1,0 +1,416 @@
+/* Alex’ Brotbrett: Seiten (Lernpfad, Lektion, freies Basteln), Ablauf und Speichern.
+   Die Teile: sprache.js (Arduino-Code) · strom.js (Stromkreis) · simulator.js (beides zusammen) · brett.js (Zeichnung) · code.js (Programm anzeigen) · lektionen.js (Inhalte) */
+const $=id=>document.getElementById(id),KEY='brotbrett-v1',haupt=$('seite');
+/* ---------- Speichern ---------- */
+let store={fertig:{},stand:{},einst:{ton:false},bast:null};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')store={...store,...s,fertig:{...s.fertig},stand:{...s.stand},einst:{...store.einst,...s.einst}}}catch(e){}
+const sichern=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+navigator.storage?.persist?.().catch(()=>{});
+
+const I={                                               // kleine Symbole
+  zurueck:'<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>',play:'<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.5 8z" fill="currentColor" stroke-width="1.5"/></svg>',stopp:'<svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg>',
+  schritt:'<svg viewBox="0 0 16 16"><path d="M4 3.8v8.4L10 8z" fill="currentColor" stroke-width="1.5"/><path d="M12.6 3.6v8.8"/></svg>',stift:'<svg viewBox="0 0 16 16"><path d="m3 13 .7-3L10.5 3.2a1.5 1.5 0 0 1 2.3 2.3L6 12.3z"/></svg>',plus:'<svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>',
+  undo:'<svg viewBox="0 0 16 16"><path d="M5.5 3 2.8 5.7l2.7 2.7M3 5.7h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>',weit:'<svg viewBox="0 0 16 16"><path d="M9.5 6.5 13 3m0 0h-3.5M13 3v3.5M6.5 9.5 3 13m0 0h3.5M3 13V9.5"/></svg>',ok:'<svg viewBox="0 0 16 16"><path d="m3.2 8.5 3.1 3.1 6.5-7"/></svg>',x:'<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>',
+  mehr:'<svg viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></g></svg>'};
+const NAME={kabel:'Kabel',led:'LED',widerstand:'Widerstand',taster:'Taster',poti:'Drehregler',summer:'Summer',abstand:'Abstandssensor'};
+/* Bild eines Bauteils für Listen */
+const symbol={};
+function teilSymbol(t,farbe){
+  const k=t+(farbe||'');if(symbol[k])return symbol[k];
+  const m={kabel:[{t:'kabel',p:['a3','a7'],farbe:farbe||'gelb'},[28,92,54,30]],led:[{t:'led',p:['e10','e9'],farbe:farbe||'rot'},[80,24,40,56]],widerstand:[{t:'widerstand',p:['c10','c14'],ohm:220},[100,84,50,24]],taster:[{t:'taster',p:['e9','f9','e11','f11'],farbe},[86,48,38,36]],
+    poti:[{t:'poti',p:['e9','e10','e11']},[84,28,42,52]],summer:[{t:'summer',p:['e9','e11']},[84,38,42,42]],abstand:[{t:'abstand',p:['e9','e10','e11','e12']},[56,14,108,66]]}[t];
+  return symbol[k]=`<svg class="sym" viewBox="${m[1].join(' ')}" aria-hidden="true">${teilBild(m[0]).replace(/leda/g,'sy'+k)}</svg>`;
+}
+
+/* ---------- Meldung, Fenster ---------- */
+let mT;function melde(text,art=''){const e=$('melde');e.textContent=text;e.className='melde '+art;e.hidden=false;void e.offsetWidth;e.classList.add('da');clearTimeout(mT);mT=setTimeout(()=>{e.classList.remove('da');mT=setTimeout(()=>e.hidden=true,300)},art==='warn'?4200:2600)}
+function fenster(titel,html,an){
+  const d=$('fenster');d.innerHTML=`<div class="sheet-head"><h2>${titel}</h2><button type="button" class="btn ghost sheet-x" data-zu>Fertig</button></div>${html}`;d.classList.remove('out');
+  d.onclick=e=>{if(e.target===d||e.target.closest('[data-zu]'))return zu();const b=e.target.closest('[data-tu]');if(b)an?.(b.dataset.tu,b)};d.oncancel=e=>{e.preventDefault();zu()};if(!d.open)d.showModal();d.scrollTop=0;return d;
+}
+function zu(){const d=$('fenster');if(!d.open)return;if(ruhig()){d.close();return}d.classList.add('out');setTimeout(()=>{d.close();d.classList.remove('out')},190)}
+
+/* ---------- Ton des Summers (nur wenn eingeschaltet) ---------- */
+const Ton={an(hz){if(!store.einst.ton||!hz){this.osz&&this.hz&&(this.laut.gain.value=0);this.hz=0;return}try{if(!this.ctx){this.ctx=new (window.AudioContext||webkitAudioContext)();this.osz=this.ctx.createOscillator();this.osz.type='square';this.laut=this.ctx.createGain();this.laut.gain.value=0;this.osz.connect(this.laut).connect(this.ctx.destination);this.osz.start()}if(this.ctx.state!=='running')this.ctx.resume();if(this.hz!==hz){this.osz.frequency.value=hz;this.laut.gain.value=.04;this.hz=hz}}catch(e){}}};
+
+/* ---------- Werk: lässt ein Programm auf dem Brett laufen und zeigt alles an ----------
+   ui = {code:CodeBlick, monitor:El, werte:El, spur:El, fehler(e), stand(modus), takt(werk)} */
+class Werk{
+  constructor(brett,ui={}){this.brett=brett;this.ui=ui;this.regler={};this.modus='aus';this.sim=null;this.bild=this.bild.bind(this)}
+  setTeile(t){this.teile=t;if(this.sim){this.sim.teile=t;this.sim.neu=true}else this.ruhe();this.wecken()}
+  /* Board ohne Programm: nur feste Spannungen (5V, GND) */
+  ruhe(strom=this.strom){this.strom=strom;this.statisch=new Simulator(this.teile||[],null,this.regler);this.zeigen(this.statisch);this.wecken()}
+  zeigen(S){
+    const an=!!(this.sim||this.strom),r=an?S.rechne():{led:{},warnung:null};S.anders=false;
+    this.erg=r;this.summ=an&&S.lauf?S.summer():{};
+    this.brett.licht(r.led,S.pins[13]?.art===1&&S.pins[13].an?1:0,this.summ,an||!!this.boardAn);
+    this.brett.fluss(an?S.wege():[]);Ton.an(this.modus==='laeuft'?Object.values(this.summ)[0]:0);
+    if(r.warnung&&an)this.warnen(r.warnung);else this.warnT=0;
+  }
+  warnen(w){
+    if(w.art==='led'){const t=this.teile.find(x=>x.id===w.id);if(t.hin)return;t.hin=true;this.brett.rauch(t.id);this.brett.setze(this.teile);(this.sim||this.statisch).neu=true;setTimeout(()=>this.zeigen(this.sim||this.statisch),0);if(this.ui.brennt)this.ui.brennt(t);else melde(w.t,'warn')}
+    else if(this.modus==='laeuft'){this.stopp();melde(w.t,'warn')}
+    else if(this.warnT!==w.t){this.warnT=w.t;melde(w.t,'warn')}
+  }
+  laden(code){
+    this.ui.code?.fehler();
+    try{this.sim=new Simulator(this.teile,code,this.regler);this.sim.beiSpur=()=>this.spurNeu=true;this.n=0;this.lief=0;this.text=null;
+      for(const h of this.sim.lauf.prog.hinweise)melde(`Zeile ${h.z}: ${h.t}`);return true}
+    catch(e){this.fehler(e);return false}
+  }
+  fehler(e){if(!(e instanceof Sprache.Fehler)){console.error(e);e={message:'Da ist etwas schiefgelaufen.',zeile:1}}this.modus='aus';this.sim=null;this.ruhe();this.ui.code?.zeile(0);this.ui.code?.fehler(e.zeile,e.message,e.fix);this.ui.stand?.('aus');this.ui.fehler?.(e)}
+  start(code){if(!this.sim||this.modus==='aus'){if(!this.laden(code))return false}this.modus='laeuft';this.vor=0;this.ui.stand?.('laeuft');this.wecken();return true}
+  schritt(code){
+    if(!this.sim&&!this.laden(code))return false;this.modus='schritt';this.ui.stand?.('schritt');
+    try{if(!this.sim.zeile())melde('In loop steht noch nichts.')}catch(e){this.fehler(e);return false}
+    this.n++;this.anzeigen(true);this.wecken();return true;
+  }
+  stopp(){if(this.modus==='aus'&&!this.sim)return;this.modus='aus';this.sim=null;this.ui.code?.zeile(0);this.ui.stand?.('aus');this.ruhe()}
+  /* Alles auf den Bildschirm bringen, aber nur, was sich geändert hat */
+  anzeigen(alles,ms=0){
+    const S=this.sim;if(!S)return;
+    if(S.neu||S.anders||alles)this.zeigen(S);
+    if(this.modus!=='aus'&&this.sim&&S.lauf.jetzt)this.ui.code?.zeile(S.lauf.jetzt.z);
+    if(S.hinweis&&!S.gesagt){S.gesagt=true;melde(S.hinweis)}
+    if(this.ui.monitor&&this.text!==S.text){this.text=S.text;const m=this.ui.monitor;m.textContent=S.text.split('\n').slice(-60).join('\n');m.scrollTop=m.scrollHeight}
+    if(alles||ms-(this.wZeit||0)>130){this.wZeit=ms;
+      if(this.ui.werte){const t=S.lauf.werte().filter(w=>!w.fest).slice(0,6).map(w=>`<span>${esc(w.n)} <b>${esc(w.w)}</b></span>`).join('');if(t!==this.wText){this.wText=t;this.ui.werte.innerHTML=t}}
+      this.ui.spur?.(S)}
+    this.ui.takt?.(this);
+  }
+  wecken(){if(!this.lauft&&!this.tot){this.lauft=true;requestAnimationFrame(this.bild)}}
+  bild(ms){
+    this.lauft=false;if(this.tot)return;
+    if(this.modus==='laeuft'){
+      const d=this.vor?Math.min(50,ms-this.vor):16;this.vor=ms;this.lief+=d;
+      try{this.sim.bis(this.sim.lauf.t+d*1000,6000)}catch(e){this.fehler(e)}
+      this.anzeigen(false,ms);
+    }
+    this.brett.malen(ms);
+    if(this.modus==='laeuft'||this.brett.wege.length&&!ruhig())this.wecken();
+  }
+  stell(id,v){this.regler[id]=v;const S=this.sim||this.statisch;if(S){S.regler=this.regler;S.neu=true}const t=this.teile.find(x=>x.id===id);if(t?.t==='poti')this.brett.drehe(id,v);if(t?.t==='taster')this.brett.druck(id,v);if(this.modus!=='laeuft'&&S)this.zeigen(S);this.bewegt?.(id,v);this.wecken()}
+  weg(){this.tot=true;Ton.an(0);this.brett.weg()}
+}
+/* Bedienung für Taster, Drehregler und Abstandssensor */
+function reglerBauen(host,werk,rasten){
+  const l=werk.teile.filter(t=>['taster','poti','abstand'].includes(t.t)),sig=l.map(t=>t.id+t.farbe).join()+rasten;if(host.sig===sig)return;host.sig=sig;host.hidden=!l.length;host.innerHTML='';
+  for(const t of l){
+    if(t.t==='taster'){
+      const b=document.createElement('button');b.type='button';b.className='taste';b.dataset.id=t.id;b.innerHTML=`<i class="f-${t.farbe||'rot'}"></i>${rasten?'Einschalten':'Gedrückt halten'}`;
+      const setz=v=>{b.classList.toggle('an',!!v);werk.stell(t.id,v)};
+      if(rasten)b.onclick=()=>{const v=werk.regler[t.id]?0:1;setz(v);b.lastChild.textContent=v?'Ausschalten':'Einschalten'};
+      else{b.onpointerdown=e=>{try{b.setPointerCapture(e.pointerId)}catch(_){}setz(1)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{if(werk.regler[t.id])setTimeout(()=>setz(0),60)};b.oncontextmenu=e=>e.preventDefault();b.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)setz(1)};b.onkeyup=()=>setz(0)}
+      host.append(b);
+    }else{
+      const w=document.createElement('label'),p=t.t==='poti',v=werk.regler[t.id]??=p?.5:150;w.className='schieber';
+      w.innerHTML=`<span>${p?'Drehregler':'Hindernis'}</span><input type="range" min="${p?0:3}" max="${p?1000:200}" value="${p?v*1000:v}" aria-label="${p?'Drehregler':'Abstand zum Hindernis'}"><b></b>`;
+      const i=w.querySelector('input'),z=()=>w.querySelector('b').textContent=p?Math.round(i.value/10)+' %':i.value+' cm',f=()=>i.style.setProperty('--v',(i.value-i.min)/(i.max-i.min)*100+'%');
+      i.oninput=()=>{werk.stell(t.id,p?i.value/1000:+i.value);z();f()};z();f();werk.stell(t.id,v);host.append(w)}
+  }
+}
+/* Verlauf der Pins als Linie (letzte 4 Sekunden) */
+function spurZeichner(host){
+  host.innerHTML='';const zeilen={};
+  return S=>{
+    const t1=S.lauf.t/1000,t0=t1-4000;
+    for(const n of Object.keys(S.spur).slice(0,4)){
+      let z=zeilen[n];if(!z){z=zeilen[n]=document.createElement('div');z.className='pin-zeile';z.innerHTML=`<span>Pin ${+n>13?'A'+(n-14):n}</span><svg viewBox="0 0 400 30" preserveAspectRatio="none"><path/></svg><b></b>`;host.append(z)}
+      let v=0,d='';const y=x=>27-x*24;for(const [t,x] of S.spur[n]){if(t<=t0){v=x;continue}if(!d)d=`M0 ${y(v)}`;const px=((t-t0)/10).toFixed(1);d+=`H${px}V${y(x)}`;v=x}
+      z.querySelector('path').setAttribute('d',(d||`M0 ${y(v)}`)+'H400');z.lastChild.textContent=v===0?'0 V':v===1?'5 V':Math.round(v*100)+' %'}
+  };
+}
+
+/* ---------- Seite 1: Lernpfad ---------- */
+const PSYM={ampel:'<svg viewBox="0 0 44 34"><rect x="15" width="14" height="34" rx="5" fill="#2c2c2c"/><circle cx="22" cy="7" r="3.8" fill="#ff4b3a"/><circle cx="22" cy="17" r="3.8" fill="#7a5f1d"/><circle cx="22" cy="27" r="3.8" fill="#1e5a30"/></svg>',blinker:'<svg viewBox="0 0 44 34"><path d="M2 17 15 6v6h5v10h-5v6zM42 17 29 6v6h-5v10h5v6z" fill="#ff9d2e"/></svg>',park:'<svg viewBox="0 0 44 34"><path d="M6 25v-7l4-9h12l4 9v7z" fill="#8f979b"/><path d="M31 12q4 6 0 12M36 9q6 8 0 18" stroke="#ff6b00" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>'};
+function lernpfad(){
+  document.title='Alex’ Brotbrett · One@Alex';haupt.className='wrap start';
+  const lek=LEKTIONEN.filter(l=>l.gruppe!=='Projekte'),n=lek.findIndex(l=>!store.fertig[l.id]),fertig=lek.filter(l=>store.fertig[l.id]).length;
+  let nr=0;const gruppen=[...new Set(lek.map(l=>l.gruppe))].map(g=>`<section class="gruppe"><h2>${g}</h2><div class="pfad">${lek.filter(l=>l.gruppe===g).map(l=>{const i=nr++,f=store.fertig[l.id],a=i===n,s=store.stand[l.id];
+    return `<a class="lek${f?' fertig':''}${a?' dran':''}" href="#${l.id}" style="--i:${i}"><i>${f?I.ok:i+1}</i><span><b>${l.titel}</b><small>${a&&s?`Weiter bei Schritt ${s+1} von ${l.schritte.length}`:l.kurz}</small></span><em aria-hidden="true">${I.zurueck}</em></a>`}).join('')}</div></section>`).join('');
+  haupt.innerHTML=`<div class="top-row"><a class="home-btn" href="../">${I.zurueck}<img src="../icon.svg" alt="" width="24" height="24">One@Alex</a><button class="gear" type="button" id="zahnrad" data-neues aria-label="Einstellungen">${$('gearIcon').innerHTML}</button></div>
+  <header class="kopf"><img src="logo.svg" alt="" width="60" height="60"><div><h1>Alex’ <span>Brotbrett</span></h1><p>Einstieg in den Arduino Uno</p></div></header>
+  <div class="stand" role="img" aria-label="${fertig} von ${lek.length} Lektionen geschafft"><i style="transform:scaleX(${fertig/lek.length})"></i></div>
+  <div class="spalten"><div>${gruppen}</div><div><section class="gruppe"><h2>Projekte</h2><div class="projekte">${LEKTIONEN.filter(l=>l.gruppe==='Projekte').map((l,i)=>`<a class="pro${store.fertig[l.id]?' fertig':''}" href="#${l.id}" style="--i:${i+4}">${PSYM[l.symbol]}<b>${l.titel}</b>${store.fertig[l.id]?`<i>${I.ok}</i>`:''}</a>`).join('')}</div>${fertig<4?'<p class="hint">Am leichtesten nach den ersten vier Lektionen.</p>':''}</section>
+  <section class="gruppe"><h2>Selbst ausprobieren</h2><a class="frei" href="#basteln" style="--i:7"><span class="frei-bild">${teilSymbol('led','gruen')}${teilSymbol('poti')}${teilSymbol('taster')}</span><span><b>Freies Basteln</b><small>Eigene Schaltungen bauen und programmieren</small></span><em aria-hidden="true">${I.zurueck}</em></a></section></div></div>`;
+  $('zahnrad').onclick=einstellungen;window.Neues?.melden();
+}
+function einstellungen(){
+  const s=()=>{const d=$('fenster');d.querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===getTheme()));d.querySelector('#tonWahl').checked=store.einst.ton};
+  const d=fenster('Einstellungen',`<h3 class="set-h">Darstellung</h3><div class="seg3"><button type="button" data-tu="th" data-th="dark">Dunkel</button><button type="button" data-tu="th" data-th="light">Hell</button><button type="button" data-tu="th" data-th="auto">Auto</button></div>
+  <h3 class="set-h">Simulator</h3><label class="set-row"><span>Summer ist hörbar<small>Sonst siehst du nur Wellen</small></span><span class="switch"><input type="checkbox" id="tonWahl"></span></label>
+  <h3 class="set-h">Daten</h3><a class="set-row" href="../sicherung/"><span>Automatische Sicherung<small data-sicherung></small></span><span aria-hidden="true">→</span></a>
+  <button type="button" class="set-row" data-tu="neu"><span>Fortschritt zurücksetzen<small>Lektionen beginnen wieder von vorne</small></span><span aria-hidden="true">→</span></button>
+  <h3 class="set-h">Über die App</h3><a class="set-row" href="../neues/#brotbrett" data-neues><span><b>Was ist neu?</b><small>Die letzten Änderungen</small></span><span aria-hidden="true">→</span></a>`,
+  (t,b)=>{if(t==='th'){setTheme(b.dataset.th);s()}if(t==='neu')frage('Fortschritt zurücksetzen?','Deine Schaltung im freien Basteln bleibt erhalten.','Zurücksetzen',()=>{store.fertig={};store.stand={};sichern();lernpfad()})});
+  d.querySelector('#tonWahl').onchange=e=>{store.einst.ton=e.target.checked;sichern()};s();window.Neues?.melden();window.Sicherung?.melden();
+}
+function frage(titel,text,ja,tu){fenster(titel,`<p class="hint">${text}</p><div class="zwei-kn"><button type="button" class="btn ghost" data-zu>Abbrechen</button><button type="button" class="btn rot" data-tu="ja">${ja}</button></div>`,()=>{zu();tu()});$('fenster').querySelector('.sheet-x').remove()}
+
+/* ---------- Seite 2: Lektion ---------- */
+let seite=null;                                         // gerade offene Seite mit Werk, damit sie sauber aufgeräumt wird
+const ohneSag=({sag,...t})=>({...t,p:[...t.p]});
+function teileBei(l,i){let t=l.start.map(ohneSag);for(const s of l.schritte.slice(0,i)){if(s.weg)t=t.filter(x=>!s.weg.includes(x.id));if(s.art==='stecke')t=[...t,...s.teile.map(ohneSag),...(s.rest||[]).map(ohneSag)]}return t}
+function codeBei(l,i){for(let k=i;k>=0;k--)if(l.schritte[k].code)return l.schritte[k].code;return ''}
+const leiste=(links,titel,rechts='')=>`<div class="leiste"><a class="pill" href="#start">${I.zurueck}${links}</a><h1>${titel}</h1>${rechts||'<span class="pill leer"></span>'}</div>`;
+const codeKarte=(extra='')=>`<div class="code-karte"><div class="code-kopf"><span>Programm</span>${extra}<button type="button" class="rund" data-act="zeile" aria-label="Eine Zeile weiter">${I.schritt}Zeile</button><button type="button" class="rund an" data-act="play">${I.play}<span>Abspielen</span></button></div><div class="code-host"></div><div class="werte"></div></div>`;
+function lektion(l){
+  document.title=l.titel+' · Alex’ Brotbrett';haupt.className='wrap arbeit';
+  let i=store.fertig[l.id]?0:Math.min(store.stand[l.id]||0,l.schritte.length-1),z=0,uhren=[];
+  haupt.innerHTML=leiste('Lernpfad',l.titel)+`<div class="fort">${l.schritte.map(()=>'<i></i>').join('')}</div><div class="feld"><div class="links"><div class="buehne"><button type="button" class="ecke oben-r" data-act="weit" aria-label="Ganzes Brett zeigen">${I.weit}</button></div><div class="regler" hidden></div></div><div class="rechts"><div class="text"></div><div class="mitte"></div></div></div><div class="fuss"><button type="button" class="btn ghost" data-act="vor" aria-label="Schritt zurück">${I.zurueck}</button><button type="button" class="btn" data-act="weiter">Weiter</button></div>`;
+  const q=s=>haupt.querySelector(s),text=q('.text'),mitte=q('.mitte'),reg=q('.regler');
+  const nach=(ms,f)=>{const n=z;uhren.push(setTimeout(()=>{if(n===z)f()},ruhig()?Math.min(ms,60):ms))};
+  const brett=new Brett(q('.buehne'),{tipp:(x,y)=>tipp?.(x,y)}),werk=new Werk(brett,{stand:knopf});let tipp=null,s=null;
+  seite={weg(){z++;uhren.forEach(clearTimeout);werk.weg()}};
+  function knopf(m){const b=q('[data-act=play]');if(!b)return;b.innerHTML=m==='laeuft'?I.stopp+'<span>Stopp</span>':I.play+'<span>Abspielen</span>';b.classList.toggle('laeuft',m==='laeuft')}
+  const weiterKn=an=>{const b=q('[data-act=weiter]');if(b.disabled===an){b.disabled=!an;if(an&&!ruhig()){b.classList.remove('bereit');void b.offsetWidth;b.classList.add('bereit')}}};
+  function geschafft(t,feier){if(s.ok)return;s.ok=true;if(t){const d=document.createElement('p');d.className='gut';d.innerHTML=`<i>${I.ok}</i><span>${t}</span>`;text.querySelectorAll('.hinweis,.sagt').forEach(e=>e.remove());text.append(d)}weiterKn(true);if(feier)funken(q('.buehne'))}
+  function hinweis(t){text.querySelector('.sagt')?.remove();let h=text.querySelector('.hinweis');if(!h){h=document.createElement('p');h.className='hinweis';text.append(h)}h.textContent=t;h.style.animation='none';void h.offsetWidth;h.style.animation=''}
+
+  function zeigSchritt(richtung=1){
+    z++;uhren.forEach(clearTimeout);uhren=[];tipp=null;werk.modus='aus';werk.sim=null;werk.ui={stand:knopf};werk.bewegt=null;zu();
+    const roh=l.schritte[i];s={...roh,ok:false};const mitCode=['code','luecke','aufgabe'].includes(s.art);
+    let teile=teileBei(l,i),neu=[];if(s.weg)teile=teile.filter(t=>!s.weg.includes(t.id));
+    haupt.classList.toggle('mitcode',mitCode);haupt.classList.toggle('mitmonitor',!!s.monitor);haupt.dataset.art=s.art;
+    haupt.querySelectorAll('.fort i').forEach((e,k)=>e.className=k<i?'o':k===i?'h':'');
+    q('[data-act=vor]').hidden=!i;q('[data-act=weiter]').textContent=i===l.schritte.length-1?'Fertig':'Weiter';
+    for(const e of [text,mitte]){e.style.setProperty('--r',richtung*18+'px');if(!ruhig()){e.classList.remove('rein');void e.offsetWidth;e.classList.add('rein')}}
+    text.innerHTML=`<h2>${s.titel}</h2>${s.text?`<p>${s.text}</p>`:''}`;mitte.innerHTML='';mitte.scrollTop=0;
+    if(!brett.teile.length)neu=teile.map(t=>t.id);
+    werk.boardAn=s.strom||mitCode;werk.strom=!!s.strom;werk.regler={};brett.setze(teile,neu);werk.setTeile(teile);brett.zeig(s.zeig||{});
+    reg.sig=null;if(mitCode)reglerBauen(reg,werk,s.rasten);else reg.hidden=true;
+    const blick=s.blick||(mitCode?'schaltung':'alles');brett.messen();brett.kamera(blick);
+    weiterKn(false);
+    ({info(){geschafft();if(s.feier)nach(300,()=>funken(q('.buehne')))},tipp:tippen,frage:fragen,stecke:stecken,versuch:versuchen,code:coden,aufgabe:coden,luecke:luecken})[s.art]();
+    if(!store.fertig[l.id]){store.stand[l.id]=i;sichern()}
+  }
+  /* Etwas auf dem Bild antippen */
+  function tippen(){
+    const orte=Array.isArray(s.ziel)?s.ziel:null;
+    tipp=(x,y)=>{
+      const ok=orte?brett.naechster(x,y,orte,14):(([a,b,w,h])=>x>a-5&&x<a+w+5&&y>b-5&&y<b+h+5)(FLAECHEN[s.ziel]);
+      if(!ok){const n=Object.keys(FLAECHEN).find(f=>{const [a,b,w,h]=FLAECHEN[f];return x>a&&x<a+w&&y>b&&y<b+h});hinweis({USB:'Das ist der USB-Anschluss.',CHIP:'Das ist der Chip.',BRETT:'Das ist das Steckbrett. Schau weiter unten auf das Board.',DIGITAL:'Fast. Hier sind die Pins, schau auf die Beschriftung.',POWER:'Fast. Schau auf die Beschriftung.',ANALOG:'Das sind die Messpins A0 bis A5.'}[n]||'Noch nicht ganz. Schau noch mal.');if(!s.ok&&++s.mal>=2||(s.mal??=1)>=2)brett.zeig(orte?{pins:orte}:{flaeche:[s.ziel]});return}
+      tipp=null;brett.zeig(orte?{pins:orte}:{flaeche:[s.ziel]});geschafft(s.danach);
+    };
+  }
+  function fragen(){
+    mitte.innerHTML=`<div class="antworten">${s.antworten.map((a,k)=>`<button type="button" class="antwort" data-k="${k}" style="--i:${k}"><i></i><span>${a[0]}</span></button>`).join('')}</div>`;
+    mitte.onclick=e=>{
+      const b=e.target.closest('.antwort');if(!b||s.ok||b.disabled||s.art!=='frage')return;const a=s.antworten[b.dataset.k];
+      if(a[2]){b.classList.add('richtig');b.firstChild.innerHTML=I.ok;mitte.querySelectorAll('.antwort').forEach(x=>x.disabled=true);geschafft(a[1]);if(s.zeig2)brett.zeig(s.zeig2);if(s.teile2){const t=s.teile2(teileBei(l,i));brett.setze(t,['led']);werk.setTeile(t)}}
+      else{b.classList.add('daneben');b.disabled=true;b.firstChild.innerHTML=I.x;hinweis(a[1])}
+    };
+  }
+  /* Teile nacheinander stecken: heranzoomen, orange Löcher antippen */
+  function stecken(){
+    let n=0;const alle=s.teile;
+    function teil(){
+      const t=alle[n],zwei=t.t==='kabel'||t.t==='widerstand';let ende=0;
+      mitte.innerHTML=`<div class="teilkarte"><div class="dran-bild">${teilSymbol(t.t,t.farbe)}</div><div><b>${NAME[t.t]}${t.t==='widerstand'?' 220 Ω':''}</b><p>${t.sag}</p></div><small>${n+1}/${alle.length}</small></div>`;
+      text.querySelector('p')?.remove();const p=document.createElement('p');text.querySelector('h2').after(p);
+      const ziel=()=>{
+        const orte=zwei?[t.p[ende]]:t.p,pins=t.p.filter(o=>!aufBrett(o));
+        p.innerHTML=zwei?(ende?'Jetzt das andere Ende: ':'Tippe auf ')+`<b class="orange">${ortText(t.p[ende])}</b>.`:`Tippe auf die <b class="orange">orangen Löcher</b>.`;
+        brett.zeig({ziele:orte,pins,linie:zwei?t.p:null});if(!(zwei&&brett.hin(t.p)))brett.hin(orte);
+      };
+      ziel();
+      tipp=(x,y)=>{
+        const orte=zwei?[t.p[ende]]:t.p,o=brett.naechster(x,y,orte,16);
+        if(!o){const f=brett.naechster(x,y);if(f){brett.schuettel(f);hinweis(`Das ist ${ortText(f)}. Du suchst den orangen Ring.`)}return}
+        text.querySelector('.hinweis')?.remove();
+        if(zwei&&!ende){ende=1;ziel();return}
+        tipp=null;const jetzt=[...brett.teile,ohneSag(t)];brett.zeig({});brett.setze(jetzt,[t.id]);werk.setTeile(jetzt);n++;
+        if(n<alle.length)nach(620,teil);else nach(520,fertig);
+      };
+    }
+    function fertig(){
+      const alles=[...brett.teile,...(s.rest||[]).map(ohneSag)];brett.kamera('schaltung',false,40);
+      if(s.rest){brett.setze(alles,s.rest.map(t=>t.id),70);werk.setTeile(alles)}
+      mitte.innerHTML='';text.querySelector('p').textContent=s.rest?'Den Rest stecke ich dir dazu.':'Passt, alles steckt.';nach(s.rest?s.rest.length*70+500:500,()=>geschafft('Fertig aufgebaut.'));
+    }
+    nach(i?250:500,teil);
+  }
+  function versuchen(){
+    mitte.innerHTML=`<button type="button" class="btn ghost breit" data-act="versuch">${s.knopf}</button>`;
+    werk.ui.brennt=()=>{nach(900,()=>geschafft(s.danach))};
+    s.los=()=>{mitte.innerHTML='';const t=s.teile(teileBei(l,i)),da=new Set(brett.teile.map(x=>x.id));brett.setze(t,t.filter(x=>!da.has(x.id)).map(x=>x.id));nach(700,()=>werk.setTeile(t))};
+  }
+  /* ----- Programme ----- */
+  let code='',blick=null;
+  const stellen=()=>{const l=[],ab=s.ab?Math.max(0,code.indexOf(s.ab)):0;for(const r of s.wichtig||[])for(const m of code.matchAll(r)){const e=m.index+m[0].length;if(m.index>=ab)l.push([e-m[1].length,e])}return l};
+  const malCode=()=>blick.zeig(code,s.art==='luecke'&&!s.voll?{luecken:s.fach}:{stellen:s.art==='aufgabe'?stellen():[]});
+  function codeAufbau(){
+    mitte.innerHTML=codeKarte(s.art==='aufgabe'?`<button type="button" class="rund nur" data-act="stift" aria-label="Selbst tippen">${I.stift}</button>`:'')+(s.monitor?'<div class="monitor"><small>Serieller Monitor</small><pre></pre></div>':'')+(s.art==='luecke'?'<div class="wahl"></div>':'')+'<div class="spur"></div>';
+    blick=new CodeBlick(mitte.querySelector('.code-host'),{tippWert:(a,b,t)=>wertAendern(code,a,b,t,neuerCode),tippLuecke:luecke,fix:f=>neuerCode(code.slice(0,f.s)+f.t+code.slice(f.e))});
+    Object.assign(werk.ui,{code:blick,monitor:mitte.querySelector('pre'),werte:s.werte?mitte.querySelector('.werte'):null,spur:spurZeichner(mitte.querySelector('.spur')),takt:pruefFertig});
+    knopf('aus');
+  }
+  function neuerCode(c){werk.stopp();code=c;blick.fehler();malCode();text.querySelector('.hinweis')?.remove()}
+  function coden(){code=gefuellt(codeBei(l,i));codeAufbau();malCode();werk.bewegt=()=>s.hand=(s.hand||0)+1}
+  function pruefFertig(w){
+    if(s.ok||s.art!=='code')return;const lang=w.modus==='laeuft'?w.lief:0;
+    if(s.fertig==='zeilen'&&(w.n>=6||lang>3200)||s.fertig==='druck'&&lang>900&&s.hand>1||s.fertig==='dreh'&&lang>700&&s.hand>5||s.fertig==='text'&&w.sim?.text.split('\n').length>5)geschafft({zeilen:'Genau so arbeitet das Board, nur viel schneller.',druck:'Dein Board reagiert auf dich.',dreh:'Die LED folgt deinem Regler.',text:'Die Werte kommen an.'}[s.fertig]);
+  }
+  function abspielen(){
+    if(werk.modus==='laeuft')return werk.stopp();
+    if(s.art==='luecke'&&!s.voll)return hinweis('Fülle erst alle Lücken.');
+    if(s.art==='aufgabe'&&!s.ok){
+      const e=s.pruefe(code);
+      if(e===true)nach(1500,()=>geschafft(s.danach,true));
+      else if(typeof e==='string')nach(900,()=>hinweis(e));
+      else hinweis('Da stimmt noch etwas nicht. Die rote Zeile sagt dir, wo.');
+    }
+    werk.start(code);
+  }
+  /* Lücken füllen */
+  function luecken(){
+    code=s.code;s.soll=[...code.matchAll(LUECKE)].map(m=>m[1]);s.fach=s.soll.map(()=>null);s.frei=s.wahl.map(t=>({t,weg:false}));s.dran=0;codeAufbau();malCode();wahlMalen();
+  }
+  function wahlMalen(){const w=mitte.querySelector('.wahl');if(w)w.innerHTML=s.voll?'':s.frei.map((f,k)=>`<button type="button" class="stein${f.weg?' weg':''}" data-act="stein" data-k="${k}" ${f.weg?'disabled':''}>${esc(f.t)}</button>`).join('');blick.host.querySelectorAll('.luecke').forEach((e,k)=>e.classList.toggle('offen',!s.voll&&k===s.dran));const d=blick.host.querySelector('.luecke.offen');if(d)blick.insBild(d.closest('.zl'))}
+  function luecke(k){if(s.voll)return;const v=s.fach[k];if(v!=null){s.frei.find(f=>f.weg&&f.t===v).weg=false;s.fach[k]=null}s.dran=k;malCode();wahlMalen()}
+  function stein(k){
+    const f=s.frei[k];if(f.weg||s.dran<0)return;f.weg=true;s.fach[s.dran]=f.t;s.dran=s.fach.indexOf(null);malCode();wahlMalen();if(s.dran>=0)return;
+    const falsch=s.fach.map((v,j)=>v!==s.soll[j]?j:-1).filter(j=>j>=0);
+    if(!falsch.length){nach(350,()=>{s.voll=true;code=gefuellt(s.code);malCode();wahlMalen();werk.start(code);nach(1300,()=>geschafft(s.danach,true))});return}
+    blick.host.querySelectorAll('.luecke').forEach((e,j)=>{if(falsch.includes(j))e.classList.add('falsch')});
+    nach(650,()=>{for(const j of falsch){s.frei.find(f=>f.weg&&f.t===s.fach[j]).weg=false;s.fach[j]=null}s.dran=falsch[0];malCode();wahlMalen();hinweis(falsch.length===1?'Eine passt noch nicht.':`${falsch.length} passen noch nicht.`)});
+  }
+  haupt.onclick=e=>{
+    const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;
+    if(a==='weiter'){if(i<l.schritte.length-1){i++;zeigSchritt(1)}else ende()}
+    if(a==='vor'&&i){i--;zeigSchritt(-1)}
+    if(a==='weit')brett.kamera(brett.k.s>1.15?'alles':'schaltung');
+    if(a==='play')abspielen();
+    if(a==='zeile'){if(s.art==='luecke'&&!s.voll)return hinweis('Fülle erst alle Lücken.');if(werk.modus==='laeuft')werk.modus='schritt';if(werk.schritt(code)&&werk.sim)sagZeile(text,werk)}
+    if(a==='versuch')s.los();
+    if(a==='stein')stein(+b.dataset.k);
+    if(a==='stift')selbstTippen(code,neuerCode);
+  };
+  function ende(){
+    store.fertig[l.id]=true;delete store.stand[l.id];sichern();
+    const teile=teileBei(l,l.schritte.length),c=gefuellt(codeBei(l,l.schritte.length-1)),k=LEKTIONEN.indexOf(l),nx=LEKTIONEN[k+1];
+    seite.weg();seite=null;haupt.className='wrap schluss';
+    haupt.innerHTML=`<div class="pokal"><img src="logo.svg" alt="" width="104" height="104"><i>${I.ok}</i></div><h1>${l.gruppe==='Projekte'?'Projekt geschafft!':'Geschafft!'}</h1><p>Das kannst du jetzt:</p><ul>${l.kannst.map((t,j)=>`<li style="--i:${j}"><i>${I.ok}</i>${t}</li>`).join('')}</ul><div class="schluss-kn">${nx?`<a class="btn" href="#${nx.id}">Weiter: ${nx.titel}</a>`:''}${c?`<button type="button" class="btn ghost" data-act="mit">Damit weiterbasteln</button>`:''}<a class="btn ghost" href="#start">Zum Lernpfad</a></div>`;
+    funken(haupt.querySelector('.pokal'),22);
+    haupt.onclick=e=>{if(e.target.closest('[data-act=mit]')){const tu=()=>{store.bast={teile,code:c};sichern();location.hash='basteln'};store.bast?.teile?.length?frage('Schaltung ersetzen?','Im freien Basteln liegt schon eine Schaltung. Sie wird überschrieben.','Ersetzen',tu):tu()}};
+  }
+  zeigSchritt();
+}
+/* Unter dem Text: was die aktuelle Zeile tut */
+function sagZeile(text,werk){text.querySelectorAll('.hinweis,.gut').forEach(e=>e.remove());let p=text.querySelector('.sagt');if(!p){p=document.createElement('p');p.className='sagt';text.append(p)}p.textContent=Sprache.erklaere(werk.sim.lauf)}
+function funken(host,n=16){
+  if(ruhig()||!host)return;const f=document.createElement('div');f.className='funken';
+  f.innerHTML=[...Array(n)].map((_,i)=>{const w=i/n*6.283+Math.random()*.4,d=70+Math.random()*90;return `<i style="--x:${(Math.cos(w)*d).toFixed()}px;--y:${(Math.sin(w)*d-30).toFixed()}px;--d:${(Math.random()*.15).toFixed(2)}s;--g:${(.5+Math.random()*.8).toFixed(2)}"></i>`}).join('');host.append(f);setTimeout(()=>f.remove(),1300);
+}
+/* Einen Wert im Programm ändern */
+function wertAendern(code,a,b,t,fertig){
+  const setz=v=>fertig(code.slice(0,a)+v+code.slice(b));
+  const paar={HIGH:'LOW',LOW:'HIGH'};if(paar[t])return setz(paar[t]);
+  if(/^[A-Z_]+$/.test(t))return fenster('Was soll der Pin sein?',[['OUTPUT','Ausgang','Er schaltet etwas ein und aus'],['INPUT_PULLUP','Eingang für Taster','Er hört zu und steht sonst auf HIGH'],['INPUT','Eingang','Er hört nur zu']].map(x=>`<button type="button" class="set-row" data-tu="${x[0]}"><span>${x[1]}<small>${x[2]}</small></span><code>${x[0]}</code></button>`).join(''),v=>{zu();setz(v)});
+  const pause=/delay\($/.test(code.slice(0,a)),d=fenster(pause?'Wie lange warten?':'Wert ändern',`<div class="zahl"><button type="button" class="btn ghost" data-tu="-" aria-label="weniger">−</button><input id="wertFeld" inputmode="decimal" value="${t}" aria-label="Wert"><button type="button" class="btn ghost" data-tu="+" aria-label="mehr">+</button></div>${pause?`<p class="hint">In Millisekunden: 1000 sind eine Sekunde.</p><div class="schnell">${[50,100,250,500,1000,2000,5000].map(x=>`<button type="button" data-tu="=${x}">${x}</button>`).join('')}</div>`:''}<button type="button" class="btn breit" data-tu="ok">Übernehmen</button>`,x=>{
+    const f=$('wertFeld'),n=parseFloat(f.value.replace(',','.'))||0,s=pause?(n>=1000?250:50):1;
+    if(x==='-')f.value=Math.max(0,n-s);else if(x==='+')f.value=n+s;else if(x[0]==='=')f.value=x.slice(1);else{const v=f.value.trim().replace(',','.');if(!/^\d+(\.\d+)?$/.test(v))return melde('Bitte nur eine Zahl eingeben.');zu();setz(v)}});
+  d.querySelector('.sheet-x').textContent='Abbrechen';const f=$('wertFeld');f.onkeydown=e=>{if(e.key==='Enter')d.querySelector('[data-tu=ok]').click()};if(matchMedia('(hover:hover)').matches){f.focus();f.select()}
+}
+function selbstTippen(code,fertig){
+  const d=fenster('Programm bearbeiten',`<textarea id="tippFeld" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"></textarea><button type="button" class="btn breit" data-tu="ok">Übernehmen</button>`,()=>{zu();fertig(ordnen($('tippFeld').value))});
+  d.querySelector('.sheet-x').textContent='Abbrechen';const f=$('tippFeld');f.value=code;f.onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();f.setRangeText('  ',f.selectionStart,f.selectionEnd,'end')}if(e.key==='Enter'){e.preventDefault();const v=f.value.slice(0,f.selectionStart),z=v.split('\n').at(-1);f.setRangeText('\n'+z.match(/^\s*/)[0]+(/{\s*$/.test(z)?'  ':''),f.selectionStart,f.selectionEnd,'end')}};
+}
+
+/* ---------- Seite 3: Freies Basteln ---------- */
+const AUSWAHL=['kabel','led','widerstand','taster','poti','summer','abstand'],LEDFARBEN=['rot','gelb','gruen','blau'],KFARBEN=['gelb','gruen','blau','orange','weiss','lila'];
+function basteln(){
+  document.title='Freies Basteln · Alex’ Brotbrett';haupt.className='wrap arbeit basteln';haupt.dataset.reiter='aufbau';
+  store.bast??={teile:[],code:BLINK};const B=store.bast;B.teile=B.teile.filter(t=>t&&NAME[t.t]&&Array.isArray(t.p)&&t.p.every(o=>ORTE.includes(o)));B.teile.forEach(t=>delete t.hin);
+  haupt.innerHTML=leiste('Lernpfad','Freies Basteln',`<button type="button" class="pill" data-act="mehr" aria-label="Mehr">${I.mehr}</button>`)+`<div class="reiter"><button type="button" data-act="aufbau" aria-pressed="true">Aufbau</button><button type="button" data-act="programm" aria-pressed="false">Programm</button><i></i></div>
+  <div class="feld"><div class="links"><div class="buehne"><button type="button" class="ecke oben-r" data-act="weit" aria-label="Ganzes Brett zeigen">${I.weit}</button><button type="button" class="ecke oben-l" data-act="undo" aria-label="Rückgängig">${I.undo}</button><button type="button" class="ecke los" data-act="play">${I.play}<span>Start</span></button></div><div class="regler" hidden></div><div class="lade"></div></div><div class="rechts"><div class="text"></div><div class="mitte">${codeKarte(`<button type="button" class="rund nur" data-act="dazu" aria-label="Befehl einfügen">${I.plus}</button><button type="button" class="rund nur" data-act="stift" aria-label="Selbst tippen">${I.stift}</button>`)}<div class="zeilen-kn" hidden><button type="button" data-act="hoch">Hoch</button><button type="button" data-act="runter">Runter</button><button type="button" data-act="dazu">Einfügen</button><button type="button" data-act="weg-z">Löschen</button></div><div class="monitor" hidden><small>Serieller Monitor</small><pre></pre></div><div class="spur"></div></div></div></div>`;
+  const q=s=>haupt.querySelector(s),lade=q('.lade'),reg=q('.regler'),text=q('.text');let wahl=null,ende1=null,aktiv=null,rueck=[],nr=Math.max(0,...B.teile.map(t=>+String(t.id).replace(/\D/g,'')||0));
+  const brett=new Brett(q('.buehne'),{tipp});
+  const blick=new CodeBlick(q('.code-host'),{tippWert:(a,b,t)=>wertAendern(B.code,a,b,t,neuerCode),tippZeile:n=>{blick.waehle(blick.wahl===n?0:n);q('.zeilen-kn').hidden=!blick.wahl},fix:f=>neuerCode(B.code.slice(0,f.s)+f.t+B.code.slice(f.e))});
+  const werk=new Werk(brett,{code:blick,monitor:q('pre'),werte:q('.werte'),spur:spurZeichner(q('.spur')),stand:m=>{haupt.querySelectorAll('[data-act=play]').forEach(b=>{b.innerHTML=(m==='laeuft'?I.stopp:I.play)+`<span>${m==='laeuft'?'Stopp':b.classList.contains('ecke')?'Start':'Abspielen'}</span>`;b.classList.toggle('laeuft',m==='laeuft')});if(m!=='schritt')text.innerHTML=''},fehler:()=>{if(haupt.dataset.reiter!=='programm'&&innerWidth<1000)reiter('programm')}});
+  seite={weg(){werk.weg()}};
+  const belegt=()=>new Set(B.teile.flatMap(t=>t.p));
+  function neuerCode(c){werk.stopp();B.code=c;sichern();blick.fehler();blick.zeig(c,{alles:true});q('.monitor').hidden=!/Serial/.test(c)}
+  function setz(teile,neu=[]){B.teile=teile;sichern();brett.setze(teile,neu);werk.setTeile(teile);reglerBauen(reg,werk);q('[data-act=undo]').hidden=!rueck.length}
+  const merke=()=>{rueck.push(JSON.stringify(B.teile));if(rueck.length>30)rueck.shift()};
+  const reiter=r=>{haupt.dataset.reiter=r;haupt.querySelectorAll('.reiter button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.act===r));brett.messen();brett.kamera(r==='programm'&&innerWidth<1000&&B.teile.length?'schaltung':'alles')};
+  function ladeMalen(){
+    brett.waehle(aktiv);
+    if(wahl){lade.innerHTML=`<div class="teilkarte"><div class="dran-bild">${teilSymbol(wahl)}</div><div><b>${NAME[wahl]}</b><p>${({kabel:ende1?'Jetzt das andere Ende antippen.':'Tippe auf den Anfang, ein Loch oder einen Pin.',widerstand:ende1?'Jetzt das zweite Loch antippen.':'Tippe auf das erste Loch.',led:'Tippe auf das Loch für Minus. Plus steckt rechts daneben.',taster:'Tippe auf die Spalte, er sitzt über der Rille.',poti:'Tippe auf das Loch für das linke Bein.',summer:'Tippe auf das Loch für Plus.',abstand:'Tippe auf das Loch für das linke Bein (VCC).'})[wahl]}</p></div><button type="button" class="rund nur" data-act="ab" aria-label="Abbrechen">${I.x}</button></div>`;return}
+    const t=B.teile.find(x=>x.id===aktiv);
+    if(t){lade.innerHTML=`<div class="teilkarte"><div class="dran-bild">${teilSymbol(t.t,t.farbe)}</div><div><b>${NAME[t.t]}${t.ohm?` ${t.ohm>=1000?t.ohm/1000+' k':t.ohm+' '}Ω`:''}</b><p>${t.p.length===2?`Von ${ortText(t.p[0])} nach ${ortText(t.p[1])}`.replace('die Plus','der Plus').replace('die Minus','der Minus'):'Ab '+ortText(t.p[0])}</p></div><button type="button" class="rund nur" data-act="ab" aria-label="Fertig">${I.x}</button></div><div class="tun">${t.t==='led'?`<button type="button" data-act="dreh">Umdrehen</button><button type="button" data-act="farbe">Farbe</button>${t.hin?'<button type="button" data-act="heil">Neue LED</button>':''}`:t.t==='kabel'||t.t==='taster'?'<button type="button" data-act="farbe">Farbe</button>':t.t==='widerstand'?'<button type="button" data-act="ohm">Anderer Wert</button>':''}<button type="button" class="rot" data-act="weg-t">Entfernen</button></div>`;return}
+    lade.innerHTML=`<div class="teile">${AUSWAHL.map((k,i)=>`<button type="button" data-act="nimm" data-t="${k}" style="--i:${i}">${teilSymbol(k)}<span>${{abstand:'Abstand'}[k]||NAME[k]}</span></button>`).join('')}</div>`;
+  }
+  const pitch=()=>10*brett.F*brett.k.s;
+  function tipp(x,y){
+    if(!wahl){
+      const t=brett.treffer(x,y);if(t?.t==='taster'&&werk.modus==='laeuft')return;
+      aktiv=t&&t.id!==aktiv?t.id:null;if(haupt.dataset.reiter==='programm'&&innerWidth<1000){aktiv=null;return}ladeMalen();return}
+    const da=belegt();
+    if(pitch()<21){brett.kamera([x-60,y-60,120,120],false,32);return}      // erst heranzoomen, dann treffen
+    const orte=(wahl==='kabel'?ORTE:LOECHER).filter(o=>wahl==='kabel'||wahl==='widerstand'||!'+-'.includes(o[0])),o=brett.naechster(x,y,orte,8);if(!o)return;
+    let p;const r=o[0],c=+o.slice(1),neb=(...d)=>d.map(k=>r+(c+k));
+    if(wahl==='kabel'||wahl==='widerstand'){
+      if(da.has(o)||o===ende1)return nein(o,'Hier steckt schon etwas.');
+      if(!ende1){ende1=o;brett.zeig({ziele:[o]});ladeMalen();brett.kamera('alles');return}
+      if(wahl==='widerstand'&&Math.hypot(...platz(o).map((v,i)=>v-platz(ende1)[i]))<25)return nein(o,'Das ist zu eng. Er braucht mindestens drei Löcher Abstand.');
+      p=[ende1,o];
+    }else p=wahl==='led'?[r+(c+1),r+c]:wahl==='taster'?['e'+c,'f'+c,'e'+(c+2),'f'+(c+2)]:wahl==='poti'?neb(0,1,2):wahl==='summer'?neb(0,2):neb(0,1,2,3);
+    if(p.some(k=>!ORTE.includes(k)))return nein(o,'Hier ist zu wenig Platz bis zum Rand.');
+    if(p.some(k=>da.has(k)))return nein(o,'Hier steckt schon etwas.');
+    merke();const t={id:'t'+(++nr),t:wahl,p};
+    if(wahl==='kabel')t.farbe=p.some(k=>k.startsWith('GND')||k[0]==='-')?'schwarz':p.some(k=>k==='5V'||k==='3V3'||k[0]==='+')?'rot':KFARBEN[nr%KFARBEN.length];
+    if(wahl==='led')t.farbe='rot';if(wahl==='widerstand')t.ohm=220;
+    wahl=ende1=null;brett.zeig({});setz([...B.teile,t],[t.id]);ladeMalen();setTimeout(()=>{if(!werk.tot&&!wahl)brett.kamera('alles')},520);
+  }
+  function nein(o,t){brett.schuettel(o);melde(t)}
+  const aendern=(f)=>{merke();setz(B.teile.map(t=>t.id===aktiv?f({...t}):t),[]);ladeMalen()};
+  const zeilen=(f)=>{const z=B.code.split('\n'),n=blick.wahl-1,r=f(z,n);if(r==null)return;blick.wahl=r+1;neuerCode(z.join('\n'))};
+  haupt.onclick=e=>{
+    const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+    if(a==='aufbau'||a==='programm'){wahl=ende1=aktiv=null;brett.zeig({});ladeMalen();reiter(a)}
+    if(a==='nimm'){wahl=b.dataset.t;ende1=aktiv=null;ladeMalen()}
+    if(a==='ab'){wahl=ende1=aktiv=null;brett.zeig({});brett.kamera('alles');ladeMalen()}
+    if(a==='weit')brett.kamera('alles');
+    if(a==='undo'&&rueck.length){aktiv=null;setz(JSON.parse(rueck.pop()));ladeMalen()}
+    if(a==='dreh')aendern(t=>({...t,p:[t.p[1],t.p[0]]}));
+    if(a==='farbe')aendern(t=>{const l=t.t==='led'?LEDFARBEN:t.t==='taster'?LEDFARBEN:[...KFARBEN,'rot','schwarz'];t.farbe=l[(l.indexOf(t.farbe||'rot')+1)%l.length];return t});
+    if(a==='ohm')aendern(t=>{const l=[220,1000,10000];t.ohm=l[(l.indexOf(t.ohm)+1)%3];return t});
+    if(a==='heil')aendern(t=>{delete t.hin;return t});
+    if(a==='weg-t'){merke();const id=aktiv;aktiv=null;setz(B.teile.filter(t=>t.id!==id));ladeMalen()}
+    if(a==='play'){if(werk.modus==='laeuft')werk.stopp();else{if(B.teile.some(t=>t.hin))setz(B.teile.map(({hin,...t})=>t));werk.stopp();werk.start(B.code)}}
+    if(a==='zeile'){if(werk.modus==='laeuft')werk.modus='schritt';if(werk.schritt(B.code)&&werk.sim)sagZeile(text,werk)}
+    if(a==='stift')selbstTippen(B.code,neuerCode);
+    if(a==='hoch')zeilen((z,n)=>{if(n<1)return;[z[n-1],z[n]]=[z[n],z[n-1]];return n-1});
+    if(a==='runter')zeilen((z,n)=>{if(n>=z.length-1)return;[z[n+1],z[n]]=[z[n],z[n+1]];return n+1});
+    if(a==='weg-z')zeilen((z,n)=>{z.splice(n,1);return Math.min(n,z.length-1)});
+    if(a==='dazu')befehle();if(a==='mehr')mehr();
+  };
+  function befehle(){
+    fenster('Befehl einfügen',`<p class="hint">${blick.wahl?`Kommt unter Zeile ${blick.wahl}.`:'Kommt ans Ende von loop. Tippe vorher eine Zeile an, um die Stelle zu wählen.'}</p>`+BAUSTEINE.map((g,i)=>`<h3 class="set-h">${g[0]}</h3>${g[1].map((x,j)=>`<button type="button" class="set-row" data-tu="${i},${j}"><span>${x[0]}<small class="mono">${esc(x[1].split('\n')[0].replace(/{$/,'{ … }'))}</small></span><em>${I.plus}</em></button>`).join('')}`).join(''),v=>{
+      const [i,j]=v.split(',').map(Number),neu=BAUSTEINE[i][1][j][1].split('\n'),z=B.code.split('\n');
+      let n=blick.wahl;if(!n){const s=i===3?/void\s+setup/:/void\s+loop/;let k=z.findIndex(x=>s.test(x)),t=0;n=z.length;if(k>=0)for(;k<z.length;k++){t+=(z[k].match(/{/g)||[]).length-(z[k].match(/}/g)||[]).length;if(t===0&&/}/.test(z[k])){n=k;break}}}
+      z.splice(n,0,...neu);blick.wahl=0;zu();neuerCode(ordnen(z.join('\n')));q('.zeilen-kn').hidden=true;blick.zl[n]?.classList.add('frisch');if(blick.zl[n])blick.insBild(blick.zl[n]);
+    });
+  }
+  function mehr(){
+    fenster('Freies Basteln',`<h3 class="set-h">Beispiel laden</h3>${LEKTIONEN.filter(l=>l.schritte.some(s=>s.code)).map(l=>`<button type="button" class="set-row" data-tu="${l.id}"><span>${l.titel}<small>${l.kurz}</small></span><span aria-hidden="true">→</span></button>`).join('')}<h3 class="set-h">Aufräumen</h3><button type="button" class="set-row rot" data-tu="leer"><span>Alles wegräumen<small>Brett leer, Programm wieder am Anfang</small></span></button>`,v=>{
+      const l=LEKTIONEN.find(x=>x.id===v),tu=()=>{werk.stopp();merke();aktiv=wahl=ende1=null;if(l){const t=teileBei(l,l.schritte.length);setz(t,t.map(x=>x.id));neuerCode(gefuellt(codeBei(l,l.id==='monitor'?2:l.schritte.length-1)))}else{setz([]);neuerCode(BLINK)}nr=100+B.teile.length;ladeMalen();brett.kamera('alles')};
+      if(B.teile.length)frage(l?'Schaltung ersetzen?':'Alles wegräumen?',l?'Deine jetzige Schaltung und dein Programm werden überschrieben.':'Schaltung und Programm werden gelöscht.',l?'Ersetzen':'Wegräumen',tu);else{zu();tu()}});
+  }
+  // Taster direkt auf dem Brett drücken, während das Programm läuft
+  const bh=q('.buehne');bh.addEventListener('pointerdown',e=>{if(werk.modus!=='laeuft'||wahl)return;const t=brett.treffer(...brett.punkt(e));if(t?.t!=='taster')return;werk.stell(t.id,1);const los=()=>{werk.stell(t.id,0);removeEventListener('pointerup',los);removeEventListener('pointercancel',los)};addEventListener('pointerup',los);addEventListener('pointercancel',los)});
+  brett.beiKamera=()=>{};setz(B.teile,B.teile.map(t=>t.id));neuerCode(B.code);ladeMalen();reiter('aufbau');werk.boardAn=true;werk.ruhe(false);
+}
+
+/* ---------- Welche Seite? ---------- */
+function route(){
+  const h=location.hash.slice(1);seite?.weg();seite=null;haupt.onclick=null;zu();$('melde').hidden=true;scrollTo(0,0);
+  const l=LEKTIONEN.find(x=>x.id===h);
+  if(l)lektion(l);else if(h==='basteln')basteln();else lernpfad();
+  if(!ruhig()){haupt.classList.remove('neu-da');void haupt.offsetWidth;haupt.classList.add('neu-da')}
+}
+addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)Ton.an(0)});
+route();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});

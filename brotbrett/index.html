@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alex’ Brotbrett · One@Alex</title>
+<!-- iPhone-App: gemeinsamer Steckbrief und Symbol von One@Alex (ein Ordner höher) -->
+<link rel="manifest" href="../manifest.json">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="One@Alex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<script src="../theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../desktop.css">
+<link rel="stylesheet" href="../handy.css">
+</head>
+<body>
+<!-- Alle Seiten (Lernpfad, Lektion, freies Basteln) baut app.js hier hinein. Adressen: #start, #<lektion>, #basteln -->
+<main id="seite" class="wrap"></main>
+
+<dialog class="sheet" id="fenster"></dialog>
+<div class="melde" id="melde" role="status" aria-live="polite" hidden></div>
+<span id="gearIcon" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+
+<script src="../sicherung.js"></script>
+<script src="../neues.js"></script>
+<script src="sprache.js"></script>
+<script src="strom.js"></script>
+<script src="brett.js"></script>
+<script src="simulator.js"></script>
+<script src="code.js"></script>
+<script src="lektionen.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -35,7 +35,7 @@
 
 <script src="../neues.js"></script>
 <script>
-  const woher={spiele:['../spiele/','Spielesammlung','../spiele/logo.svg'],training:['../training/','Trainingstracker','../training/logo.svg']}[location.hash.slice(1)];
+  const woher={spiele:['../spiele/','Spielesammlung','../spiele/logo.svg'],training:['../training/','Trainingstracker','../training/logo.svg'],brotbrett:['../brotbrett/','Brotbrett','../brotbrett/logo.svg']}[location.hash.slice(1)];
   if(woher){const k=document.getElementById('zurueck');[k.href,k.querySelector('span').textContent,k.querySelector('img').src]=woher}
   document.getElementById('liste').innerHTML=Neues.LISTE.map((p,i)=>`<article class="patch"><p class="datum">${p.datum}${i||!Neues.neu()?'':'<b>Neu</b>'}</p><h2>${p.titel}</h2>
     ${Object.entries(p.punkte).map(([tool,l])=>`<h3>${tool}</h3><ul>${l.map(t=>`<li>${t}</li>`).join('')}</ul>`).join('')}</article>`).join('');

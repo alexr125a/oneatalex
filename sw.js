@@ -17,6 +17,8 @@ const FILES = [
   'fixkosten/', 'fixkosten/index.html', 'fixkosten/style.css', 'fixkosten/app.js', 'fixkosten/logo.png',
   // Trainingstracker
   'training/', 'training/index.html', 'training/style.css', 'training/app.js', 'training/logo.svg',
+  // Alex’ Brotbrett
+  'brotbrett/', 'brotbrett/index.html', 'brotbrett/style.css', 'brotbrett/logo.svg', 'brotbrett/holz.jpg', 'brotbrett/sprache.js', 'brotbrett/strom.js', 'brotbrett/brett.js', 'brotbrett/simulator.js', 'brotbrett/code.js', 'brotbrett/lektionen.js', 'brotbrett/app.js',
   // Alex’ Spielesammlung
   'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/liste.js', 'spiele/app.js', 'spiele/effekte.js', 'spiele/lernen.js', 'spiele/zuzweit.js', 'spiele/online.js', 'spiele/online-runde.js', 'spiele/sichern.js', 'spiele/einstellungen.js', 'spiele/denker.js',
   'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/themen.css', 'spiele/zauber.js', 'spiele/avatare.js', 'spiele/profil-bilder.js', 'spiele/profil.js', 'spiele/freunde.js', 'spiele/profil.css', 'spiele/durak.css', 'spiele/schach.css', 'spiele/holz-schach.png', 'spiele/glassteine.png', 'spiele/schafkopf.css', 'spiele/watten.css', 'spiele/dame.css', 'spiele/mancala.css', 'spiele/schach-regeln.js', 'spiele/schach-ueben.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/dame-regeln.js', 'spiele/dame.js', 'spiele/mancala-regeln.js', 'spiele/mancala.js', 'spiele/watten-regeln.js', 'spiele/watten.js', 'spiele/logo.svg', 'spiele/korn.png',

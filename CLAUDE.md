@@ -23,6 +23,7 @@ sicherung.js            Automatische Sicherung für alle Tools (Kopf lesen), sic
 neues.js                Patch Notes für alle Tools (Kopf lesen), neues/ = Seite „Was ist neu?“
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, logo.svg)
+brotbrett/              Alex’ Brotbrett (index.html, style.css, app.js, dazu sprache.js, strom.js, simulator.js, brett.js, code.js, lektionen.js, logo.svg, holz.jpg)
 spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, online-runde.js, sichern.js, einstellungen.js, profil.js, profil-bilder.js, freunde.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
@@ -59,7 +60,7 @@ spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, ef
 ## Wichtig: Daten
 - Alle Daten bleiben **lokal auf dem Gerät** (`localStorage`) – keine Server, keine Konten (Ausnahmen: Online-Partien und Freundesliste, siehe Spielesammlung, und die verschlüsselte automatische Sicherung, wenn man sie einschaltet)
 - Alle Tools teilen sich einen `localStorage` (gleiche Adresse) → **jedes Tool braucht eigene Schlüssel**.
-  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `spiele-letztes-backup`, `oneatalex-theme` (gemeinsam), `oneatalex-sicherung`, `oneatalex-geladen`, `oneatalex-neues` (nr der zuletzt gelesenen Patch Notes)
+  Belegt: `fixkosten-v1` (+ übrige in `fixkosten/app.js`), `training-v2`, `training-letztes-backup`, `spiele-v1`, `spiele-letztes-backup`, `brotbrett-v1`, `oneatalex-theme` (gemeinsam), `oneatalex-sicherung`, `oneatalex-geladen`, `oneatalex-neues` (nr der zuletzt gelesenen Patch Notes)
 - Auf dem iPhone hat jede Home-Bildschirm-App eigenen Speicher: Daten aus der alten Fixkosten-App
   kommen per Export → Import ins Toolkit
 - Jedes Tool speichert **nach jeder Änderung automatisch** und fordert beim Start dauerhaften Speicher an (`navigator.storage.persist()`)
@@ -115,6 +116,18 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 - Daten (`training-v2`): `{exercises:[{id,name,muscles:{chest:2,upback:1,…},note,target:{sets,lo,hi}}], plans:[{id,name,days:[{id,name,ex:[ids],sup?:[[id,id]]}]}], activePlan, workouts:[{id,date,planId,dayId,planName,dayName,start?,end?}], sets:[{id,wid,ex,kg,reps,t,warm?}], marks:{datum:'rest'|'skip'}, since, body:[{date,kg}], settings:{rest,step}, session, past}`; `session` zusätzlich `cur` (Übung), `extra:[{id,nach}]`, `draft`, `swap`; `workouts` zusätzlich `extra`, `swap`;
   Trainings ohne Sätze werden entfernt; Plan/Tag löschen lässt Trainingsdaten stehen (Namen stehen im workout)
 - Export/Import als JSON (`app:"trainingstracker", version:2`), Rückgängig nach Löschen; bewusst ohne Ranking/Punkte
+
+## Alex’ Brotbrett (`brotbrett/`)
+- Den **Arduino Uno R3** im Simulator lernen, für komplette Einsteiger. Bewusst nur der Einstieg und nur Simulator (kein echtes Board). „Arduino“ ist eine Marke: kein Logo, nur beschreibend „Einstieg in den Arduino Uno“
+- Adressen: `#start` (Lernpfad), `#<lektion>`, `#basteln` (freies Basteln). Daten (`brotbrett-v1`): `{fertig,stand,einst:{ton},bast:{teile,code}}`
+- Dateien: `sprache.js` (liest und führt den Arduino-Code aus, eigene Fehlermeldungen auf Deutsch mit „Beheben“), `strom.js` (rechnet den Stromkreis), `simulator.js` (verbindet beide; `probe()` spielt ein Programm unsichtbar im Schnelldurchlauf), `brett.js` (Zeichnung, Kamera, Antippen), `code.js` (Programm-Anzeige), `lektionen.js` (nur Inhalte, Kopf lesen), `app.js` (Seiten).
+  Alle außer `app.js` und der Anzeige in `brett.js` laufen ohne `document` und sind einzeln testbar
+- **Neue Lektion**: Eintrag in `LEKTIONEN`. Schritte `info`, `tipp`, `frage`, `stecke`, `versuch`, `code`, `luecke` (`⟦…⟧` = Lücke), `aufgabe` (`pruefe(code)` gibt `true` oder einen Hinweis zurück). Danach prüfen: Löcher frei, Programm läuft, Aufgabe scheitert mit dem Startcode und klappt mit der Lösung
+- **Orte**: `a1` bis `j25`, Schienen `+3`/`-3`, Pins `D13`, `A0`, `5V`, `3V3`, `GND1` bis `GND3`. Die Rille trennt `e` und `f`. Teil = `{id,t,p:[Orte],farbe?,ohm?}`, bei der LED ist der erste Ort das lange Bein (Plus)
+- Beim Stecken fährt die Kamera heran (`hin`), damit die Löcher am Handy groß genug sind. `will-change` nur während der Fahrt (`.faehrt`), sonst wird das Bild unscharf. Strompunkte laufen auf EINEM `canvas`, Lichter ändern nur ihre Durchsichtigkeit
+- `S.neu` = Stromkreis neu rechnen, `S.anders` = Anzeige nachziehen (zwei Dinge, weil schon `digitalRead` neu rechnet)
+- Lektion und Basteln füllen genau den Bildschirm und scrollen nie als Seite, nur das Programm in seinem Kasten. Ab 1000×600 zwei Spalten
+- Vereinfacht: Fließkomma wie am PC, keine Bibliotheken, keine eigenen Klassen, jede Anweisung dauert 20 µs
 
 ## Alex’ Spielesammlung (`spiele/`)
 - Spiele spielerisch lernen, für **komplette Anfänger**. Spiele: **Durak**, **Schach**, **Schafkopf**, **Watten**, **Dame**, **Mancala**, **Poker**, **Blackjack**, **Drei Reihen**, **Liar’s Dice** (Reihenfolge in der Auswahl = Reihenfolge in `spiele/liste.js`)
