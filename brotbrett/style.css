@@ -168,7 +168,9 @@ button.stueck{font:inherit;line-height:24px;padding:0 4px;margin:0 1px;backgroun
 .welt.faehrt{will-change:transform}                      /* nur während der Fahrt, danach zeichnet der Browser wieder scharf */
 .holz{position:absolute;inset:0;border-radius:6.2%/5.4%;background:#5a361d url(holz.jpg) 0 0/100% 100%}
 .welt svg{position:absolute;inset:0;width:100%;height:100%;font-family:Figtree,sans-serif;font-weight:700;pointer-events:none;overflow:visible}
-.buehne canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .25s}
+/* Strom-Punkte. --pk macht sie größer, wenn das Brett sehr klein zu sehen ist */
+.strom,.strom>div{position:absolute;inset:0;pointer-events:none}.strom{transition:opacity .25s}.strom i{position:absolute;display:block}
+.strom i::before{content:"";position:absolute;inset:0;transform:scale(var(--pk,1));border-radius:50%;background:radial-gradient(#fffbe6,#fff0b0 21%,rgb(255 196 60/.55) 30%,rgb(255 170 40/0) 70%)}
 .oben,.ziele{position:absolute;inset:0;pointer-events:none}
 .oben>i,.ziele>i{position:absolute;display:block}
 .kabel path,.sym path[pathLength]{fill:none}
@@ -191,7 +193,7 @@ button.stueck{font:inherit;line-height:24px;padding:0 4px;margin:0 1px;backgroun
 .rauch b{background:radial-gradient(rgb(150 145 140/.75),transparent 68%);animation:rauch 1.6s ease-out both}.rauch b:nth-child(2){animation-delay:.15s;margin-left:14%}.rauch b:nth-child(3){animation-delay:.3s;margin-left:-14%}.rauch b:nth-child(4){animation-delay:.42s}
 .ecke{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;min-width:40px;padding:0 11px;border-radius:99px;background:rgb(14 14 14/.82);color:#fff;font-weight:700;font-size:14.5px;transition:opacity .3s,transform .2s var(--soft)}
 .oben-r{top:10px;right:10px}
-.lineal{position:absolute;inset:0;pointer-events:none;transition:opacity .25s}.reise .lineal,.reise canvas{opacity:0}
+.lineal{position:absolute;inset:0;pointer-events:none;transition:opacity .25s}.reise .lineal,.reise .strom{opacity:0}
 .lineal i{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:rgb(14 14 14/.72);color:#fff;font-weight:700;font-size:12px;line-height:1}.lineal .p{color:#ff8b7f}.lineal .m{color:#8fbcf2}
 .oben-l{top:10px;left:10px}
 .ecke.los{right:10px;bottom:10px;height:44px;padding:0 17px 0 13px;background:var(--accent);color:var(--on-accent);font-weight:800}.ecke.los.laeuft{background:#f2f2f2;color:#161616}

@@ -2,7 +2,7 @@
    Maß: 10 Einheiten = Abstand zwischen zwei Löchern. Aufbau von hinten nach vorne:
      .welt (wird von der Kamera als Ganzes bewegt, nur transform) → Holz (holz.jpg) → feste Zeichnung → Bauteile
      .welt.auf (zweite Ebene, fährt genauso mit) → Lichter und Ziele. Getrennt, weil das iPhone ein Bild unscharf lässt, solange sich darin etwas bewegt
-     darüber eine Zeichenfläche (canvas) für die Strom-Punkte.
+     In dieser zweiten Ebene liegen auch die Strom-Punkte (.strom), der Browser bewegt sie selbst.
    So wird beim Leuchten und Blinken nichts neu gezeichnet, das hält es am Handy flüssig. */
 const X0=-26,Y0=-14,BW=322,BH=370,UY=182,UH=160;
 const REIHE={j:16,i:26,h:36,g:46,f:56,e:76,d:86,c:96,b:106,a:116,'+':137,'-':147};
@@ -150,24 +150,24 @@ function kasten(t){
 
 /* ---------- Die Bühne ---------- */
 const NS='http://www.w3.org/2000/svg',ruhig=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PUNKT=7.5,ABSTAND=12,TAKT=12/.018;                 // Strom-Punkte: Größe und Abstand in Einheiten, Zeit in ms bis zum Platz des nächsten Punkts
 class Brett{
   constructor(host,{tipp}={}){
-    this.host=host;this.tipp=tipp;this.teile=[];this.bild={};this.lichter={};this.wege=[];this.blick='alles';
+    this.host=host;this.tipp=tipp;this.teile=[];this.bild={};this.lichter={};this.blick='alles';
     const vb=`viewBox="${X0} ${Y0} ${BW} ${BH}" xmlns="${NS}"`;
-    host.insertAdjacentHTML('afterbegin',`<div class="welt"><div class="holz"></div><svg class="fest" ${vb} aria-hidden="true">${festesBild()}</svg><svg class="stecks" ${vb} aria-hidden="true"><g class="marken"></g><g class="alle"></g></svg></div><div class="welt auf"><div class="oben"><i class="onled"></i><i class="lled"></i></div><div class="ziele"></div></div><canvas></canvas><div class="lineal" aria-hidden="true"></div>`);
-    this.welt=host.querySelector('.welt');this.welten=[...host.querySelectorAll('.welt')];this.alle=host.querySelector('.alle');this.marken=host.querySelector('.marken');this.oben=host.querySelector('.oben');this.zieleEl=host.querySelector('.ziele');this.cv=host.querySelector('canvas');this.lin=host.querySelector('.lineal');this.R=1;this.ctx=this.cv.getContext('2d');
+    host.insertAdjacentHTML('afterbegin',`<div class="welt"><div class="holz"></div><svg class="fest" ${vb} aria-hidden="true">${festesBild()}</svg><svg class="stecks" ${vb} aria-hidden="true"><g class="marken"></g><g class="alle"></g></svg></div><div class="welt auf"><div class="oben"><i class="onled"></i><i class="lled"></i></div><div class="ziele"></div><div class="strom"></div></div><div class="lineal" aria-hidden="true"></div>`);
+    this.welt=host.querySelector('.welt');this.welten=[...host.querySelectorAll('.welt')];this.alle=host.querySelector('.alle');this.marken=host.querySelector('.marken');this.oben=host.querySelector('.oben');this.zieleEl=host.querySelector('.ziele');this.strom=host.querySelector('.strom');this.wegEl=new Map();this.lin=host.querySelector('.lineal');this.R=1;
     this.setzPos(host.querySelector('.onled'),241.5,UY+52,18);this.setzPos(this.lled=host.querySelector('.lled'),115.5,UY+48,24);
     this.ro=new ResizeObserver(()=>{if(this.k&&this.W===host.clientWidth&&this.H!==host.clientHeight){this.messen(true);this.kamera(this.blick,false,this.pitch)}else this.messen()});this.ro.observe(host);
     this.messen();this.gesten();
   }
-  weg(){this.ro.disconnect();this.halt();this.tot=true}
+  weg(){this.ro.disconnect();this.halt();clearTimeout(this.putz);for(const k of [...this.wegEl.keys()])this.wegLoeschen(k);this.tot=true}
   setzPos(el,x,y,d){el.style.cssText+=`;left:${(x-X0-d/2)/BW*100}%;top:${(y-Y0-d/2)/BH*100}%;width:${d/BW*100}%;height:${d/BH*100}%`}
   /* weich = die Bühne ist nur etwas höher oder niedriger geworden: Bild stehen lassen, die nächste Fahrt gleicht es aus */
   messen(weich){
     const W=this.host.clientWidth,H=this.host.clientHeight;if(!W||!H||W===this.W&&H===this.H)return;
     const alt=this.F,k=this.k&&this.jetzt();
     this.W=W;this.H=H;this.F=Math.min(W/BW,H/BH);
-    this.dpr=Math.min(2,devicePixelRatio||1)*(window.lupe?lupe(this.host):1);this.cv.width=W*this.dpr;this.cv.height=H*this.dpr;
     if(weich&&k){const f=alt/this.F;this.halt();this.R*=f;this.k={s:k.s*f,tx:k.tx,ty:k.ty};this.setz(this.k);return}
     this.R=1;this.gross();this.kamera(this.blick,true,this.pitch);
   }
@@ -198,7 +198,8 @@ class Brett{
   /* l = Stationen [{s,tx,ty,pause}], die letzte ist das Ziel */
   fahr(l,sofort,kurz){
     const ziel=l.at(-1),von=this.k&&this.jetzt(),gleich=(a,b)=>Math.abs(a.s-b.s)<.004&&Math.abs(a.tx-b.tx)<.7&&Math.abs(a.ty-b.ty)<.7;
-    this.k=ziel;const r=Math.min(3.2,Math.max(...l.map(x=>x.s),von?.s||1));if(r>this.R*1.01||r<this.R*.4){this.R=r;this.gross()}
+    this.k=ziel;this.strom.style.setProperty('--pk',Math.max(1,7/(PUNKT*this.F*ziel.s)).toFixed(3));   // Strom-Punkte nie kleiner als 7 Pixel
+    const r=Math.min(3.2,Math.max(...l.map(x=>x.s),von?.s||1));if(r>this.R*1.01||r<this.R*.4){this.R=r;this.gross()}
     if(sofort||!von||ruhig()||l.length===1&&gleich(von,ziel)){this.halt();this.setz(ziel);this.da();return}
     this.reist=true;this.host.classList.add('reise');for(const w of this.welten)w.classList.add('faehrt');this.beiKamera?.();
     const los=(a,i)=>{
@@ -326,11 +327,14 @@ class Brett{
     h.addEventListener('click',e=>{if(e.target.closest('button')||Date.now()-(this.gezogen||0)<80)return;const [x,y]=this.punkt(e);this.tipp?.(x,y)});
   }
 
-  /* ---------- Wandernde Strom-Punkte ---------- */
+  /* ---------- Wandernde Strom-Punkte ----------
+     Jeder Punkt ist ein eigenes kleines Element und läuft immer nur bis zum Platz des nächsten, dann beginnt er von vorne. Das sieht aus wie eine
+     endlose Kette. So bewegt der Browser die Punkte allein, unser Programm muss nicht 60-mal pro Sekunde zeichnen (schont den Akku) */
   aufKurve([a,b,c,d],t){const m=1-t;return [0,1].map(i=>m*m*m*a[i]+3*m*m*t*b[i]+3*m*t*t*c[i]+t*t*t*d[i])}
-  /* wege: [{schritte (von Strom.weg), hell}] → Linienzüge in Einheiten */
+  /* wege: [{schritte (von Strom.weg), hell}]. Gleicher Weg wie vorher → Punkte bleiben, höchstens die Helligkeit ändert sich */
   fluss(wege){
-    this.wege=wege.map(({schritte,hell})=>{
+    const da=new Set();
+    for(const {schritte,hell} of wege){
       const l=[];const dazu=(x,y)=>{const v=l.at(-1);if(!v||Math.hypot(v[0]-x,v[1]-y)>.5)l.push([x,y])};
       for(const s of schritte){
         const t=s.id&&this.teile.find(q=>q.id===s.id);
@@ -339,25 +343,28 @@ class Brett{
         else if(t?.t==='rgb'){const [x,y]=mitteOben(t),a=platz(s.von),b=platz(s.nach);dazu(...a);dazu(x+(a[0]-x)*.4,y-15);dazu(x,y-28);dazu(x+(b[0]-x)*.4,y-15);dazu(...b)}
         else{dazu(...platz(s.von));dazu(...platz(s.nach))}
       }
-      let w=0;const m=[0];for(let i=1;i<l.length;i++)m.push(w+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]));
-      return {l,m,lang:w,hell};
-    });
-    if(!this.wege.length)this.leer=false;
-  }
-  malen(ms){
-    if(!this.wege.length){if(!this.leer){this.ctx.clearRect(0,0,this.cv.width,this.cv.height);this.leer=true}return}
-    if(!Brett.punktBild){const c=Brett.punktBild=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d'),g=x.createRadialGradient(24,24,0,24,24,24);g.addColorStop(0,'#fffbe6');g.addColorStop(.3,'#fff0b0');g.addColorStop(.42,'rgba(255,196,60,.55)');g.addColorStop(1,'rgba(255,170,40,0)');x.fillStyle=g;x.fillRect(0,0,48,48)}
-    const {ctx,dpr,F}=this,{s,tx,ty}=this.k,z=F*s*dpr,d=Math.max(7*dpr,7.5*z),off=ruhig()?6:ms*.018%12;
-    ctx.clearRect(0,0,this.cv.width,this.cv.height);
-    const schon=new Set();
-    for(const w of this.wege){
-      ctx.globalAlpha=Math.min(1,.35+w.hell*.65);let i=1;
-      for(let q=off;q<w.lang;q+=12){
-        while(i<w.m.length-1&&w.m[i]<q)i++;
-        const a=w.l[i-1],b=w.l[i],t=(q-w.m[i-1])/(w.m[i]-w.m[i-1]||1),x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
-        ctx.drawImage(Brett.punktBild,(x-X0)*z+tx*dpr-d/2,(y-Y0)*z+ty*dpr-d/2,d,d);
-      }
+      const k=l.map(p=>p.map(Math.round)).join();if(da.has(k))continue;da.add(k);
+      let g=this.wegEl.get(k);if(!g)this.wegEl.set(k,g=this.kette(l));
+      const o=Math.min(1,.35+hell*.65).toFixed(2);if(g.o!==o)g.style.opacity=g.o=o;
     }
-    ctx.globalAlpha=1;
+    // Nicht mehr gebraucht: erst nur durchsichtig, beim Blinken kommt derselbe Weg gleich wieder (ausbauen würde jedes Mal ruckeln). Nach 3 s ganz weg
+    for(const [k,g] of this.wegEl)if(!da.has(k)){if(this.wegEl.size>10)this.wegLoeschen(k);else if(g.o!=='0'){g.style.opacity=g.o='0';g.seit=performance.now();this.wegPutzen()}}
+  }
+  wegPutzen(){this.putz??=setTimeout(()=>{this.putz=null;for(const [k,g] of this.wegEl)if(g.o==='0'){if(performance.now()-g.seit>2900)this.wegLoeschen(k);else this.wegPutzen()}},3000)}
+  wegLoeschen(k){const g=this.wegEl.get(k);g.laeufe.forEach(a=>a.cancel());g.remove();this.wegEl.delete(k)}
+  /* Kette aus Punkten entlang des Linienzugs l */
+  kette(l){
+    const g=document.createElement('div'),m=[0],still=ruhig();g.laeufe=[];
+    for(let i=1;i<l.length;i++)m.push(m[i-1]+Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]));
+    const lang=m.at(-1),ort=q=>{let i=1;while(i<m.length-1&&m[i]<q)i++;const a=l[i-1],b=l[i]||a,t=(q-m[i-1])/(m[i]-m[i-1]||1);return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+    for(let q=still?ABSTAND/2:0;q<lang;q+=ABSTAND){
+      const e=document.createElement('i'),p=ort(q);this.setzPos(e,...p,PUNKT);g.append(e);if(still)continue;
+      const ende=Math.min(lang,q+ABSTAND),bild=x=>{const [u,v]=ort(x);return {offset:Math.min(1,(x-q)/ABSTAND),transform:`translate(${((u-p[0])/PUNKT*100).toFixed(1)}%,${((v-p[1])/PUNKT*100).toFixed(1)}%)`}};
+      let f=[q,...m.filter(x=>x>q+.01&&x<ende-.01),ende].map(bild);
+      if(ende<q+ABSTAND){const z=f.at(-1);f=[...f.map(b=>({...b,opacity:1})),{...z,opacity:0},{...z,offset:1,opacity:0}]}   // der letzte verschwindet am Ziel
+      else f.at(-1).offset=1;
+      const a=e.animate(f,{duration:TAKT,iterations:Infinity});a.startTime=0;g.laeufe.push(a);                             // gleiche Uhr für alle: Neue Wege reihen sich nahtlos ein
+    }
+    this.strom.append(g);return g;
   }
 }

@@ -82,7 +82,11 @@ class Werk{
   anzeigen(alles,ms=0){
     const S=this.sim;if(!S)return;
     if(S.neu||S.anders||alles)this.zeigen(S);
-    if(this.modus!=='aus'&&this.sim&&S.lauf.jetzt&&!(this.ui.ruhig&&this.modus==='laeuft'))this.ui.code?.zeile(this.modus==='schritt'?this.zz:this.ui.kurz&&S.lauf.runden?0:S.lauf.jetzt.z);
+    // Aktuelle Zeile: beim Abspielen höchstens 10 Wechsel pro Sekunde, schneller kann es niemand mitlesen und es würde nur ruckeln
+    if(this.modus!=='aus'&&this.sim&&S.lauf.jetzt&&this.ui.code&&!(this.ui.ruhig&&this.modus==='laeuft')){
+      const c=this.ui.code,z=this.modus==='schritt'?this.zz:this.ui.kurz&&S.lauf.runden?0:S.lauf.jetzt.z;
+      if(c.z!==z&&(this.modus!=='laeuft'||ms-(this.zZeit||0)>100)){this.zZeit=ms;c.zeile(z)}
+    }
     if(S.hinweis&&!S.gesagt){S.gesagt=true;melde(S.hinweis)}
     if(this.ui.monitor&&this.text!==S.text){this.text=S.text;const m=this.ui.monitor;m.textContent=S.text.split('\n').slice(-60).join('\n');m.scrollTop=m.scrollHeight}
     if(alles||ms-(this.wZeit||0)>130){this.wZeit=ms;
@@ -98,8 +102,7 @@ class Werk{
       try{this.sim.bis(this.sim.lauf.t+d*1000,6000)}catch(e){this.fehler(e)}
       this.anzeigen(false,ms);
     }
-    this.brett.malen(ms);
-    if(this.modus==='laeuft'||this.brett.wege.length&&!ruhig())this.wecken();
+    if(this.modus==='laeuft')this.wecken();
   }
   stell(id,v){this.regler[id]=v;const S=this.sim||this.statisch;if(S){S.regler=this.regler;S.neu=true}const t=this.teile.find(x=>x.id===id);if(t?.t==='poti')this.brett.drehe(id,v);if(t?.t==='taster')this.brett.druck(id,v);if(t?.t==='joystick')this.brett.knauf(id,v);if(this.modus!=='laeuft'&&S)this.zeigen(S);this.bewegt?.(id,v);this.wecken()}
   weg(){this.tot=true;Ton.an(0);this.brett.weg()}
