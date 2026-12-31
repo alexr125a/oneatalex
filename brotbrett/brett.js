@@ -21,7 +21,12 @@ const LOECHER=[...'abcdefghij+-'].flatMap(r=>[...Array(25)].map((_,i)=>r+(i+1)))
 const PINS=[...Object.keys(OBEN),...Object.keys(UNTEN)].filter(p=>!['SCL','SDA','AREF','IOREF','RESET'].includes(p));
 const ORTE=[...LOECHER,...PINS];
 /* Flächen zum Antippen in den Lektionen: [x,y,breite,höhe] */
-const FLAECHEN={USB:[-14,UY+28,62,44],CHIP:[126,UY+82,119,32],DIGITAL:[70,UY+3,186,31],POWER:[106,UY+UH-34,80,31],ANALOG:[194,UY+UH-34,62,31],BRETT:[0,0,270,156],BOARD:[0,UY,270,UH]};
+const FLAECHEN={USB:[-14,UY+28,62,44],CHIP:[126,UY+82,119,32],DIGITAL:[70,UY+3,186,31],POWER:[106,UY+UH-34,80,31],ANALOG:[194,UY+UH-34,62,31],BRETT:[0,0,270,156],BOARD:[0,UY,270,UH],NAH:[-17,UY-4,292,UH+8],
+  // einzelne Teile des Boards (Lektion „Das Board“ und Nachschlagen)
+  BUCHSE:[-6,UY+107,50,34],TASTE:[19,UY+6,17,24],USBCHIP:[66,UY+43,15,15],TAKT:[65,UY+69,26,11],REGLER:[54,UY+112,15,19],ICSP:[249,UY+71,16,30],LEDL:[101,UY+43,20,8.5],LEDTX:[97,UY+53,24,16],LEDON:[232,UY+46,19,18],
+  ...Object.fromEntries([['PSDA',7.4,8.4],['PAREF',9.4,9.4],['PGNDO',10.4,10.4],['P213',11.4,23],['P01',24,25]].map(([n,a,e])=>[n,[a*10-5,UY+3,(e-a)*10+10,31]])),
+  ...Object.fromEntries([['PIOREF',12,12],['PRESET',13,13],['P33',14,14],['P5V',15,15],['PGNDU',16,17],['PVIN',18,18],['PANALOG',20,25]].map(([n,a,e])=>[n,[a*10-5,UY+UH-35,(e-a)*10+10,32]])),
+  REIHEN:[10,72,250,49],RILLE:[0,61,270,10],PLUS:[10,132.6,250,8.6],MINUS:[10,142.8,250,8.6]};
 const pinText=o=>o.startsWith('GND')?'GND':o==='3V3'?'3.3V':o==='D1'?'TX 1':o==='D0'?'RX 0':o[0]==='D'?(PWM.has(o)?'~':'')+o.slice(1):o;
 const ortText=o=>o.startsWith('GND')?'GND':o==='5V'||o==='VIN'?o:o==='3V3'?'3.3V':/^[DA]\d/.test(o)?'Pin '+(o[0]==='D'?o.slice(1):o):o[0]==='+'?'die Plus-Schiene':o[0]==='-'?'die Minus-Schiene':'Loch '+o;
 
@@ -50,6 +55,10 @@ function festesBild(){
   let b='';for(let i=0;i<14;i++)b+=`M${130+i*8.3} ${u+83}h3v30h-3z`;
   s+=`<path d="${b}" fill="#b9bfc2"/><rect x="126" y="${u+86}" width="119" height="24" rx="2" fill="#191919"/><circle cx="133" cy="${u+98}" r="3" fill="#0c0c0c"/>`+txt(188,u+100.5,'ATMEGA328P',6.5,'#8b8b8b','letter-spacing="1"');
   s+=txt(188,u+60,'UNO R3',14,'#eef8fa','letter-spacing="1" font-weight="800"')+txt(188,u+70,'Einsteiger-Board',6.2,'#9fcbd6');
+  // USB-Chip, Taktgeber, Spannungsregler, Stecker für Profis, Lämpchen TX und RX
+  s+=`<rect x="67.5" y="${u+44.5}" width="12" height="12" rx="1" fill="#191919" stroke="#b9bfc2" stroke-width="1.6" stroke-dasharray="1.2 1.2"/><rect x="67" y="${u+70.5}" width="22" height="8" rx="4" fill="url(#gMetall)"/><rect x="55.5" y="${u+113}" width="4" height="17" rx="1" fill="#b9bfc2"/><rect x="58" y="${u+113}" width="10" height="17" rx="1" fill="#191919"/>`;
+  s+=`<rect x="250" y="${u+72}" width="14" height="28" rx="1.5" fill="#141414"/>`+[0,1,2].map(i=>[254,260].map(x=>`<circle cx="${x}" cy="${u+77.5+i*8.5}" r="1.7" fill="#d9c98f"/>`).join('')).join('');
+  s+=[['TX',55],['RX',63]].map(([n,y])=>`<rect x="112" y="${u+y}" width="7" height="4" rx="1" fill="#6d6247"/>`+txt(103.5,u+y+4.2,n,5.4,'#cfe6ec')).join('');
   s+=`<rect x="112" y="${u+46}" width="7" height="4" rx="1" fill="#6d6247"/><rect x="238" y="${u+50}" width="7" height="4" rx="1" fill="#3f5f48"/>`+txt(106,u+50.5,'L',6,'#cfe6ec')+txt(241.5,u+63,'ON',5.5,'#cfe6ec');
   const leiste=(y,a,e)=>`<rect x="${a*10-5}" y="${y-5}" width="${(e-a)*10+10}" height="10" rx="1.5" fill="#141414"/>`;
   s+=leiste(OY,7.4,16.4)+leiste(OY,18,25)+leiste(UYU,11,18)+leiste(UYU,20,25);
@@ -276,12 +285,12 @@ class Brett{
     if(e.f!==t){e.f=t;e.style.setProperty('--c',t);e.style.setProperty('--h',c.map(x=>Math.round(x+(255-x)*.45)).join(' '))}
   }
   /* Orange Hervorhebungen: Spalten/Schienen (als Streifen), Flächen am Board, Ziele zum Antippen */
-  zeig({streifen=[],flaeche=[],pins=[],teile=[],ziele=[],linie}={}){
+  zeig({streifen=[],flaeche=[],pins=[],teile=[],ziele=[],linie,wahl}={}){
     let s='';
     for(const o of streifen){
       if('+-'.includes(o[0]))s+=`<rect x="10" y="${REIHE[o[0]]-4.2}" width="250" height="8.4" rx="4.2"/>`;
       else{const x=platz(o)[0],u=o[0]<='e';s+=`<rect x="${x-4.2}" y="${u?71.8:11.8}" width="8.4" height="48.4" rx="4.2"/>`}}
-    for(const f of flaeche){const [x,y,b,h]=FLAECHEN[f];s+=`<rect class="fl" x="${x-3}" y="${y-3}" width="${b+6}" height="${h+6}" rx="6"/>`}
+    for(const f of flaeche){const [x,y,b,h]=FLAECHEN[f],r=Math.min(b,h)<24?1:3;s+=`<rect class="fl${wahl?wahl.includes(f)?' an':' ruhig':''}" x="${x-r}" y="${y-r}" width="${b+2*r}" height="${h+2*r}" rx="${r*2}"/>`}
     for(const id of teile){const t=this.teile.find(x=>x.id===id);if(t){const [x,y,b,h]=kasten(t);s+=`<rect class="fl" x="${x-2}" y="${y-2}" width="${b+4}" height="${h+4}" rx="6"/>`}}
     for(const o of pins){const [x,y]=platz(o);s+=`<g class="pin" transform="translate(${x} ${y}) rotate(${OBEN[o]?90:-90})"><rect x="6.3" y="-4.3" height="8.6" rx="4.3"/><text y="2.15" text-anchor="middle">${pinText(o)}</text></g>`}
     if(linie){s+=`<path class="linie" d="${kf(kurve(...linie))}"/>`}

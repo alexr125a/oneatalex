@@ -10,10 +10,12 @@
      zerlege  Programmstück verstehen: zeile = der Code, teile:[{s:'Stück'} oder {z:[von,bis]}, t:Erklärung, wort:Übersetzung] der Reihe nach
      finde    richtige Zeile antippen: zeile = der Code, zeilen:[Nummern], richtig = Code danach, block:[von,bis], daneben / falsch:{nr:Text}
      kette    glieder:[{n:Name, zeig}] leuchten nacheinander auf
+     entdecke mehrere Dinge der Reihe nach antippen, auf dem Bild oder als Knopf darunter: glieder:[{n:Name, t:Erklärung, f:[Flächen am Board]}]
+              ide:true = statt der Knöpfe ein gezeichnetes Programmfenster, die Glieder haben dann m = Teil darin (siehe IDE in app.js)
      messen   pin = zeigt live HIGH oder LOW, ganz ohne eigenes Programm
      luecke   Programm mit Lücken ⟦richtig⟧, wahl:[Bausteine zur Auswahl]
      aufgabe  Programm ändern, pruefe(code) → true oder ein Hinweis. wichtig = Muster, deren Klammer (am Ende) grün und antippbar ist; ab = erst ab dieser Stelle
-   Dazu bei allen: titel, text, blick ('alles', 'schaltung' oder Kasten), zeig (siehe Brett.zeig), strom:true = Board hat Strom.
+   Dazu bei allen: titel, text, blick ('alles', 'schaltung' oder Kasten), zeig (siehe Brett.zeig), strom:true = Board hat Strom, laeuft = Programm, das bei info unsichtbar läuft.
    kurz = 'pinMode(13,OUTPUT);' → der Code besteht nur aus einzelnen Befehlen ohne setup und loop, das hier läuft unsichtbar davor.
    zweige:[[von,bis],[von,bis]] = Zeilen, die bei gedrücktem / losgelassenem Taster aufleuchten.
    Regel für neue Lektionen: höchstens EINE neue Sache pro Schritt, erst einzeln zeigen, dann im ganzen Programm.
@@ -35,6 +37,21 @@ void loop() {
   delay(1000);
   digitalWrite(13, LOW);
   delay(1000);
+}`;
+const GANZOBEN=`int led = 13;
+
+void setup() {
+  pinMode(led, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(led, HIGH);
+}`;
+const EIGENER=`void blinken() {
+  digitalWrite(13, HIGH);
+  delay(200);
+  digitalWrite(13, LOW);
+  delay(200);
 }`;
 const TASTER=`void setup() {
   pinMode(13, OUTPUT);
@@ -167,20 +184,89 @@ void loop() {
   delay(1000);
 }`;
 
+/* Starterkit: Schaltungen wie im Heft (gleiche Pins), Texte und Programme sind eigene */
+const GND=K('gnd','GND1','-8','schwarz'),SUMMER={id:'b',t:'summer',p:['e13','e15']},PIEPTEILE=[SUMMER,K('bp','D12','a13','orange'),K('bg','a15','-15','schwarz'),GND],TONTEILE=[SUMMER,K('bp','D8','a13','orange'),K('bg','a15','-15','schwarz'),GND];
+const ZWEI=`void setup() {
+  pinMode(5, OUTPUT);
+  pinMode(9, INPUT_PULLUP);
+  pinMode(8, INPUT_PULLUP);
+}
+
+void loop() {
+  if (digitalRead(9) == LOW) {
+    digitalWrite(5, HIGH);
+  }
+  if (digitalRead(8) == LOW) {
+    digitalWrite(5, LOW);
+  }
+}`;
+/* Die Seite „Starterkit nachbauen“: [Nummer im Heft, Name, Kurztext, Lektion]. Neue Etappe = Zeile hier ergänzen und aus SPAETER nehmen */
+const STARTERKIT=[[1,'Programm und Verbindung','IDE kennenlernen','ide'],[2,'Blinken','Die erste Schaltung per Programm','blinken'],[3,'LED','Mit Widerstand am Steckbrett','led'],[4,'RGB-LED','Farben mischen','rgb'],[5,'Zwei Taster','Einer schaltet ein, einer aus','zweitaster'],[6,'Aktiver Summer','Piept von allein','summer'],[7,'Passiver Summer','Spielt eine Melodie','melodie'],[9,'Servo','Auf den Winkel genau drehen','servo'],[10,'Ultraschall','Abstand messen','einparkhilfe'],[13,'Joystick','Zwei Richtungen und ein Knopf','joystick'],[17,'Bewegungsmelder','Licht geht von allein an','bewegung'],[23,'Temperaturfühler','Ein Thermometer bauen','thermometer'],[25,'Serieller Monitor','Werte am Computer lesen','monitor'],[26,'Lichtsensor','Ein Nachtlicht bauen','licht']];
+const SPAETER=['LCD-Anzeige','LED-Matrix','Feuchtesensor','Gleichstrommotor','Relais','Fernbedienung','Tastenfeld'];
+
 const LEKTIONEN=[
-{id:'board',titel:'Was ist das Board?',kurz:'Pins, Strom und Masse',gruppe:'Grundlagen',start:[],
- kannst:['Du findest die Pins auf dem Board','Du weißt, wofür 5V und GND da sind','Du weißt, welche Löcher im Steckbrett zusammenhängen'],
+{id:'arduino',titel:'Was ist Arduino?',kurz:'Worum es überhaupt geht',gruppe:'Das Board kennenlernen',start:TASTERTEILE,
+ kannst:['Du weißt, was ein Arduino ist','Du weißt, wie jedes Projekt arbeitet','Du kennst den Unterschied zu einem normalen Computer'],
  schritte:[
-  {art:'info',titel:'Das ist ein Arduino Uno',text:'Ein kleiner Computer mit Steckplätzen. Er kann Lampen schalten, Knöpfe abfragen und Dinge messen. Unten liegt das Board, oben das Steckbrett.'},
-  {art:'tipp',titel:'Wo kommt der Strom rein?',text:'Tippe auf den <b>USB-Anschluss</b>, den silbernen Kasten links.',ziel:'USB',strom:true,danach:'Genau. Über das USB-Kabel kommen Strom und dein Programm auf das Board. Die grüne Lampe zeigt: Es ist an.'},
-  {art:'tipp',titel:'Das Gehirn',text:'Tippe auf den <b>schwarzen Chip</b> mit den vielen Beinchen.',ziel:'CHIP',strom:true,danach:'Hier läuft dein Programm. Es bleibt gespeichert, auch wenn der Strom weg ist.'},
-  {art:'info',titel:'Die Pins',text:'An den schwarzen Leisten steckst du Kabel ein. Oben sind die <b>Pins 0 bis 13</b>: Sie schalten etwas ein oder hören zu. Unten rechts messen <b>A0 bis A5</b> genauer.',zeig:{flaeche:['DIGITAL','ANALOG']},strom:true},
-  {art:'tipp',titel:'Der Rückweg',text:'Strom fließt immer im Kreis. Der Rückweg heißt <b>GND</b>, kurz für Ground, auf Deutsch Masse. Tippe auf einen der drei GND-Pins.',ziel:['GND1','GND2','GND3'],strom:true,danach:'Richtig. Alle drei sind miteinander verbunden, du kannst jeden nehmen.'},
-  {art:'info',titel:'Das Steckbrett',text:'Hier steckst du Bauteile ein, ohne zu löten. Die <b>fünf Löcher einer Spalte</b> sind innen verbunden. Die Rille in der Mitte trennt oben und unten.',strom:true,zeig:{streifen:['a10','j10','a16']},blick:[0,0,270,156]},
+  {art:'info',titel:'Ein kleiner Computer',text:'Ein Arduino ist ein kleiner Computer auf einer Platine. Bildschirm und Tastatur hat er nicht. Dafür kann er Lampen, Motoren und Sensoren <b>direkt ansteuern</b>.',strom:true,blick:'alles'},
+  {art:'info',titel:'Probier es aus',text:'Hier läuft schon ein Programm. Halte den <b>Taster</b> unter dem Bild gedrückt und schau auf die LED.',laeuft:TASTER},
+  {art:'kette',titel:'So arbeitet jedes Projekt',text:'Etwas kommt herein, das Programm entscheidet, etwas geht hinaus. Das ist bei jedem Projekt gleich.',danach:'Der Taster kommt herein, die LED geht hinaus. Statt des Tasters kann es auch ein Lichtsensor sein, statt der LED ein Motor.',glieder:[
+    {n:'Eingang',zeig:{teile:['t']}},{n:'Programm',zeig:{flaeche:['CHIP']}},{n:'Ausgang',zeig:{teile:['led']}}]},
+  {art:'entdecke',titel:'Ein Name, drei Dinge',text:'Mit „Arduino“ kann Verschiedenes gemeint sein. Tippe alle drei an.',strom:true,glieder:[
+    {n:'Das Board',t:'Die Platine mit den Steckplätzen. Unseres heißt <b>Uno</b> und ist das bekannteste für den Einstieg.',f:['BOARD']},
+    {n:'Das Programm',t:'Am Computer schreibst du mit der <b>Arduino IDE</b> und schickst alles auf das Board.'},
+    {n:'Die Sprache',t:'Die Befehle, die das Board versteht. Dahinter steckt die Sprache <b>C++</b>.'}]},
+  {art:'frage',titel:'Was ist anders als bei deinem Computer?',text:'Überlege, was so ein Board macht, sobald es Strom bekommt.',strom:true,antworten:[['Es braucht Internet','Nein, es arbeitet ganz für sich allein.'],['Es führt nur ein einziges Programm aus','Richtig. Das startet sofort, wenn Strom da ist, und läuft, bis du ihn wegnimmst.',true],['Es kann nichts speichern','Doch, dein Programm bleibt gespeichert, auch ohne Strom.']]},
+  {art:'info',titel:'Woher kommt es?',text:'Arduino entstand 2005 in Italien, damit Studierende <b>ohne Vorwissen</b> etwas bauen können. Die Baupläne sind offen. Deshalb gibt es viele Nachbauten, die genauso funktionieren.',strom:true},
+  {art:'entdecke',titel:'Der Uno und seine Verwandten',text:'Es gibt viele Boards. Tippe diese drei an.',strom:true,glieder:[
+    {n:'Uno',t:'Unser Board. Groß genug zum bequemen Stecken und in den meisten Anleitungen zu Hause.',f:['BOARD']},
+    {n:'Nano',t:'Kann fast das Gleiche, ist aber nur so groß wie ein Finger. Gut, wenn wenig Platz ist.'},
+    {n:'Mega',t:'Größer und mit 54 digitalen Pins. Für Projekte mit sehr vielen Teilen.'}]},
+ ]},
+{id:'board',titel:'Das Board',kurz:'Jedes Teil und wofür es da ist',gruppe:'Das Board kennenlernen',start:[],
+ kannst:['Du kennst die Teile auf dem Board','Du weißt, welcher Pin was kann','Du weißt, wofür 5V und GND da sind'],
+ schritte:[
+  {art:'tipp',titel:'Wo kommt der Strom rein?',text:'Tippe auf den <b>USB-Anschluss</b>, den silbernen Kasten links.',ziel:'USB',strom:true,danach:'Genau. Über das USB-Kabel kommen Strom und dein Programm auf das Board.'},
+  {art:'entdecke',titel:'Strom geht auch anders',text:'Ohne Computer nimmst du die runde Buchse. Tippe beide Teile an.',strom:true,blick:'BOARD',glieder:[
+    {n:'Strombuchse',t:'Hier passt ein Netzteil hinein, am besten mit <b>7 bis 12 Volt</b>.',f:['BUCHSE']},
+    {n:'Spannungsregler',t:'Er macht aus der höheren Spannung saubere <b>5 Volt</b>. Dabei wird er warm.',f:['REGLER']}]},
+  {art:'tipp',titel:'Das Gehirn',text:'Tippe auf den <b>schwarzen Chip</b> mit den vielen Beinchen.',ziel:'CHIP',strom:true,danach:'Hier läuft dein Programm. So ein Chip heißt <b>Mikrocontroller</b>. Er merkt sich das Programm auch ohne Strom.'},
+  {art:'entdecke',titel:'Rund um den Chip',text:'Drei Teile helfen ihm bei der Arbeit. Tippe sie an.',strom:true,blick:'BOARD',glieder:[
+    {n:'Taktgeber',t:'Er gibt das Tempo vor: <b>16 Millionen</b> Takte pro Sekunde.',f:['TAKT']},
+    {n:'USB-Chip',t:'Er übersetzt zwischen dem USB-Kabel und dem großen Chip.',f:['USBCHIP']},
+    {n:'Reset-Taste',t:'Startet dein Programm <b>von vorne</b>. Gelöscht wird dabei nichts.',f:['TASTE']}]},
+  {art:'entdecke',titel:'Die Lämpchen',text:'Das Board zeigt dir, was los ist. Tippe die Lämpchen an.',strom:true,blick:'BOARD',glieder:[
+    {n:'ON',t:'Leuchtet, sobald das Board Strom hat.',f:['LEDON']},
+    {n:'L',t:'Diese Lampe hängt an <b>Pin 13</b>. Dein Programm kann sie an- und ausschalten.',f:['LEDL']},
+    {n:'TX und RX',t:'Flackern, wenn das Board mit dem Computer spricht, zum Beispiel beim Hochladen.',f:['LEDTX']}]},
+  {art:'entdecke',titel:'Die digitalen Pins',text:'In die obere Leiste steckst du Kabel. Digital heißt: <b>an oder aus</b>, nichts dazwischen.',strom:true,blick:'BOARD',glieder:[
+    {n:'Pins 2 bis 13',t:'Hier schließt du LEDs, Taster und vieles mehr an. Jeder Pin kann schalten <b>oder</b> zuhören.',f:['P213']},
+    {n:'Pins 0 und 1',t:'Darüber spricht das Board mit dem Computer. Lass sie am besten frei.',f:['P01']}]},
+  {art:'tipp',titel:'Die kleine Schlange',text:'Vor manchen Zahlen steht ein <b>~</b>. Tippe auf einen dieser Pins.',ziel:['D3','D5','D6','D9','D10','D11'],strom:true,blick:'BOARD',danach:'Genau. Diese sechs Pins können auch <b>dimmen</b>. Dazu schalten sie blitzschnell an und aus, das heißt PWM.'},
+  {art:'tipp',titel:'Die analogen Pins',text:'Analog heißt: auch alles dazwischen. Diese Pins <b>messen</b>, wie viel Spannung ankommt. Tippe auf einen von <b>A0 bis A5</b>.',ziel:['A0','A1','A2','A3','A4','A5'],strom:true,blick:'BOARD',danach:'Richtig. Hier kommen Drehregler und viele Sensoren hin. Heraus kommt eine Zahl von 0 bis 1023.'},
+  {art:'entdecke',titel:'Strom für deine Teile',text:'Unten links gibt das Board Strom ab. Tippe die drei Pins an.',strom:true,blick:'BOARD',glieder:[
+    {n:'5V',t:'Die Spannung für die meisten Bauteile. Sie ist <b>immer an</b>, egal was dein Programm macht.',f:['P5V']},
+    {n:'3.3V',t:'Für empfindliche Teile, die keine 5 Volt vertragen.',f:['P33']},
+    {n:'VIN',t:'Hier liegt die Spannung vom Netzteil an, noch vor dem Regler.',f:['PVIN']}]},
+  {art:'tipp',titel:'Der Rückweg',text:'Strom fließt immer im Kreis. Der Rückweg heißt <b>GND</b>, kurz für Ground, auf Deutsch Masse. Tippe auf einen der drei GND-Pins.',ziel:['GND1','GND2','GND3'],strom:true,blick:'BOARD',danach:'Richtig. Alle drei sind miteinander verbunden, du kannst jeden nehmen.'},
+  {art:'entdecke',titel:'Und der Rest?',text:'Diese Anschlüsse brauchst du am Anfang nicht. Tippe sie kurz an, dann hast du alles gesehen.',strom:true,blick:'BOARD',glieder:[
+    {n:'SDA, SCL',t:'Zwei Leitungen für Anzeigen und Sensoren, die ganze Nachrichten schicken.',f:['PSDA']},
+    {n:'AREF, IOREF',t:'Sagen anderen Teilen, mit welcher Spannung hier gearbeitet wird.',f:['PAREF','PIOREF']},
+    {n:'RESET',t:'Macht dasselbe wie die Reset-Taste, nur über ein Kabel.',f:['PRESET']},
+    {n:'ICSP',t:'Sechs Stifte, über die man den Chip mit einem Spezialgerät direkt beschreibt.',f:['ICSP']}]},
+  {art:'frage',titel:'Du willst eine LED dimmen. Welcher Pin geht?',text:'Schau noch einmal auf die Beschriftung.',strom:true,blick:'BOARD',antworten:[['Pin 13','Der kann nur an oder aus.'],['Pin 9','Richtig, vor der 9 steht ein ~.',true],['5V','Dort kommt immer die volle Spannung heraus.']],zeig2:{pins:['D3','D5','D6','D9','D10','D11']}},
+ ]},
+{id:'steckbrett',titel:'Das Steckbrett',kurz:'Welche Löcher verbunden sind',gruppe:'Das Board kennenlernen',start:[],
+ kannst:['Du weißt, welche Löcher zusammenhängen','Du weißt, wofür die Rille da ist','Du bringst Strom vom Board auf das Steckbrett'],
+ schritte:[
+  {art:'info',titel:'Stecken statt löten',text:'Hier steckst du Bauteile einfach ein. Die <b>fünf Löcher einer Spalte</b> sind innen verbunden.',strom:true,zeig:{streifen:['a10','a16']},blick:[0,0,270,156]},
+  {art:'info',titel:'Die Rille trennt',text:'Oben und unten haben <b>nichts miteinander zu tun</b>. So passen Teile mit Beinen auf beiden Seiten darüber, zum Beispiel ein Taster.',strom:true,zeig:{streifen:['a10','j10']},blick:[0,0,270,156]},
   {art:'frage',titel:'Welche beiden Löcher sind verbunden?',text:'Schau auf die Buchstaben am Rand und die Zahlen.',strom:true,blick:[40,60,130,70],antworten:[['a10 und a11','Das sind zwei verschiedene Spalten, die haben nichts miteinander zu tun.'],['a10 und e10','Richtig: gleiche Spalte, gleiche Seite der Rille.',true],['e10 und f10','Dazwischen liegt die Rille, sie trennt die beiden.']],zeig2:{streifen:['a10']}},
   {art:'info',titel:'Plus und Minus',text:'Ganz unten laufen zwei lange Schienen, von links nach rechts durchverbunden. So bekommst du Strom <b class="plus">+</b> und Masse <b class="minus">−</b> an jede Stelle.',strom:true,zeig:{streifen:['+1','-1']},blick:[0,0,270,156]},
+  {art:'stecke',titel:'Strom aufs Brett',teile:[{...K('gnd','GND1','-8','schwarz'),sag:'Von GND zur Minus-Schiene. Dafür nimmt man gern Schwarz.'},{...K('p5','5V','+15','rot'),sag:'Von 5V zur Plus-Schiene. Dafür nimmt man gern Rot.'}],strom:true},
+  {art:'frage',titel:'Wo bekommst du jetzt 5 Volt?',text:'Das rote Kabel steckt in einem Loch der Plus-Schiene.',strom:true,blick:[0,0,270,156],antworten:[['In allen Löchern der Plus-Schiene','Richtig, sie ist komplett durchverbunden.',true],['Nur direkt neben dem Kabel','Nein, die Schiene ist von links nach rechts verbunden.'],['Auf dem ganzen Steckbrett','Nein, die Spalten darüber hängen nicht an der Schiene.']],zeig2:{streifen:['+1']}},
  ]},
-{id:'led',titel:'Die erste LED',kurz:'Stromkreis und Widerstand',gruppe:'Grundlagen',start:[],
+{id:'led',titel:'Die erste LED',kurz:'Stromkreis und Widerstand',gruppe:'Das Board kennenlernen',start:[],
  kannst:['Du baust einen geschlossenen Stromkreis','Du weißt, wie herum eine LED gehört','Du weißt, warum sie einen Widerstand braucht'],
  schritte:[
   {art:'info',titel:'Eine LED ist eine Diode',text:'LED heißt <b>Leuchtdiode</b>. Eine Diode lässt Strom nur in <b>eine Richtung</b> durch: beim langen Bein (Plus) hinein, beim kurzen (Minus) heraus.'},
@@ -191,7 +277,27 @@ const LEKTIONEN=[
   {art:'frage',titel:'Was passiert, wenn du die LED umdrehst?',text:'Also das lange Bein auf die Minus-Seite steckst.',strom:true,blick:'schaltung',antworten:[['Sie leuchtet in einer anderen Farbe','Die Farbe steckt fest in der LED, die ändert sich nicht.'],['Sie leuchtet doppelt so hell','Leider nein, sie lässt den Strom nur in eine Richtung durch.'],['Sie bleibt dunkel','Richtig. Falsch herum lässt sie keinen Strom durch. Kaputt geht dabei nichts.',true]],teile2:t=>t.map(x=>x.id==='led'?{...x,p:[x.p[1],x.p[0]]}:x)},
   {art:'versuch',titel:'Und ohne Widerstand?',text:'Im Simulator darfst du etwas kaputt machen. Ich tausche den Widerstand gegen ein Kabel.',knopf:'Ausprobieren',strom:true,blick:'schaltung',teile:t=>t.map(x=>x.id==='r'?K('kx','b9','-9','weiss'):x),brennt:'led',danach:'Durchgebrannt. Es floss viel mehr Strom, als sie verträgt. Merke: <b>Jede LED bekommt ihren Widerstand.</b>'},
  ]},
-{id:'code',titel:'Code lesen',kurz:'Befehle verstehen',gruppe:'Grundlagen',start:mit(LED1,K('k5','5V','a10','rot')),
+{id:'ide',titel:'Vom PC aufs Board',kurz:'Arduino IDE, Sprache, Hochladen',gruppe:'Das Programm',start:mit(LED1,P13),
+ kannst:['Du weißt, womit man Arduino-Programme schreibt','Du weißt, welche Sprache das ist','Du weißt, was beim Hochladen passiert'],
+ schritte:[
+  {art:'info',titel:'Wo schreibt man Programme?',text:'Am Computer, mit der <b>Arduino IDE</b>. Sie ist kostenlos und läuft auf Windows, Mac und Linux. IDE heißt Entwicklungsumgebung: schreiben, prüfen und hochladen in einem.',strom:true},
+  {art:'entdecke',ide:true,titel:'So ist das Fenster aufgebaut',text:'Vereinfacht sieht die IDE so aus. Tippe die drei orangen Stellen an.',strom:true,glieder:[
+    {n:'Board-Auswahl',m:'board',t:'Hier sagst du, welches Board an welchem Anschluss steckt.'},
+    {n:'Programm',m:'code',t:'In der Mitte schreibst du. Ein Arduino-Programm heißt auch <b>Sketch</b>.'},
+    {n:'Meldungen',m:'aus',t:'Unten steht, ob alles geklappt hat oder wo ein Fehler ist.'}]},
+  {art:'entdecke',ide:true,titel:'Die zwei wichtigsten Knöpfe',text:'Beide sitzen oben links. Tippe sie an.',strom:true,glieder:[
+    {n:'Prüfen',m:'pruef',t:'Der Haken <b>prüft</b> dein Programm auf Schreibfehler. Auf das Board kommt dabei noch nichts.'},
+    {n:'Hochladen',m:'hoch',t:'Der Pfeil prüft auch und schickt das Programm dann <b>auf das Board</b>.'}]},
+  {art:'entdecke',titel:'Welche Sprache ist das?',text:'Tippe beide Teile an.',strom:true,glieder:[
+    {n:'C++',t:'Eine der meistbenutzten Programmiersprachen. Auch viele Spiele und große Programme sind damit gemacht.'},
+    {n:'Arduino-Befehle',t:'Dazu bringt Arduino fertige, einfache Befehle mit, zum Beispiel <b class="mono">digitalWrite</b>. Mehr brauchst du am Anfang nicht.'}]},
+  {art:'kette',titel:'Was beim Hochladen passiert',text:'Der Chip versteht kein C++, nur Nullen und Einsen. Deshalb übersetzt der Computer zuerst.',danach:'Das dauert nur ein paar Sekunden. Übersetzen heißt auf Englisch <b>compile</b>, das Wort steht oft in den Meldungen.',glieder:[
+    {n:'Prüfen',zeig:{}},{n:'Übersetzen',zeig:{}},{n:'Senden',zeig:{flaeche:['USB']}},{n:'Läuft',zeig:{flaeche:['CHIP']}}]},
+  {art:'frage',titel:'Du ziehst das USB-Kabel und steckst ein Netzteil an. Was passiert?',text:'Denk daran, wo dein Programm gespeichert ist.',strom:true,antworten:[['Das Programm ist weg','Nein, der Chip merkt es sich auch ohne Strom.'],['Es geht nur mit Computer weiter','Der Computer war nur zum Hochladen da.'],['Das Programm startet von vorne','Richtig. Das Board braucht jetzt nur noch Strom.',true]]},
+  {art:'frage',titel:'Das Hochladen klappt nicht. Was prüfst du zuerst?',text:'Das passiert am Anfang fast jedem.',strom:true,antworten:[['Ob Board und Anschluss richtig ausgewählt sind','Genau. Danach das Kabel tauschen: Manche USB-Kabel können nur laden.',true],['Ob der Chip kaputt ist','Das ist zum Glück fast nie der Grund.'],['Ob die LED richtig herum steckt','Die ist dem Board beim Hochladen egal.']]},
+  {art:'info',titel:'Hier geht es einfacher',text:'Im Brotbrett brauchst du nichts davon. Du drückst auf <b>Abspielen</b> und das Programm läuft. Geschrieben wird es genau wie für das echte Board.',strom:true},
+ ]},
+{id:'code',titel:'Code lesen',kurz:'Deine ersten Befehle',gruppe:'Das Programm',start:mit(LED1,K('k5','5V','a10','rot')),
  kannst:['Du schaltest einen Pin mit digitalWrite','Du machst Pausen mit delay','Du weißt, warum der Strichpunkt wichtig ist'],
  schritte:[
   {art:'info',titel:'Jetzt schaltet dein Programm',text:'An 5V leuchtet die LED immer. An einem <b>Pin</b> bestimmt dein Programm, wann Strom kommt. Also stecken wir das Kabel um.',strom:true},
@@ -203,13 +309,32 @@ const LEKTIONEN=[
   {art:'finde',titel:'Da fehlt etwas',text:'In einer Zeile fehlt der Strichpunkt. Tippe sie an.',zeile:'digitalWrite(13, HIGH);\ndelay(500)\ndigitalWrite(13, LOW);\ndelay(500);',zeilen:[2],richtig:'digitalWrite(13, HIGH);\ndelay(500);\ndigitalWrite(13, LOW);\ndelay(500);',daneben:'Diese Zeile ist richtig. Schau auf das Ende der Zeilen.',danach:'Gefunden. Ohne Strichpunkt weiß das Board nicht, wo der Befehl aufhört.'},
   {art:'luecke',titel:'Alles der Reihe nach',text:'Erst <b>eine</b> Sekunde warten, dann soll die LED <b>zwei</b> Sekunden leuchten und wieder ausgehen.',kurz:AN13,code:'⟦delay(1000);⟧\n⟦digitalWrite(13, HIGH);⟧\n⟦delay(2000);⟧\n⟦digitalWrite(13, LOW);⟧',wahl:['digitalWrite(13, HIGH);','delay(2000);','digitalWrite(13, LOW);','delay(1000);'],danach:'Stark, du hast dein erstes Programm selbst zusammengesetzt.'},
  ]},
-{id:'blinken',titel:'Es blinkt!',kurz:'Einmal und immer wieder',gruppe:'Grundlagen',start:mit(LED1,P13),
- kannst:['Du kennst setup und loop','Du legst mit pinMode einen Ausgang fest','Du änderst das Tempo mit delay'],
+{id:'aufbau',titel:'Der Grundaufbau',kurz:'setup, loop und die Zeichen',gruppe:'Das Programm',start:mit(LED1,P13),
+ kannst:['Du kennst setup und loop','Du weißt, was Klammern, Strichpunkt und // bedeuten','Du findest einen Fehler mit Hilfe der Meldung'],
  schritte:[
-  {art:'zerlege',titel:'Zwei Teile',text:'Jedes ganze Programm hat zwei Teile. Tippe beide an.',zeile:BLINK,teile:[{z:[1,3],t:'<b>setup</b> läuft genau einmal, wenn das Board startet. Alles zwischen den geschweiften Klammern gehört dazu.'},{z:[5,10],t:'<b>loop</b> läuft danach immer wieder von vorne. Auch hier zeigen die Klammern, was dazugehört.'}]},
-  {art:'finde',titel:'Nur einmal nötig',text:'<b>pinMode</b> sagt dem Board, dass Pin 13 etwas schaltet. Das muss es nur einmal wissen. Welche Zeile ist das?',zeile:BLINK,zeilen:[2],daneben:'Nicht ganz. Such das Wort pinMode.',danach:'Genau. OUTPUT heißt Ausgang. Deshalb steht die Zeile in setup.'},
+  {art:'zerlege',titel:'Zwei Teile',text:'Jedes ganze Programm hat zwei Teile. Tippe beide an.',zeile:BLINK,teile:[{z:[1,3],t:'<b>setup</b> läuft genau einmal, wenn das Board startet. Hier wird alles vorbereitet.'},{z:[5,10],t:'<b>loop</b> läuft danach immer wieder von vorne. Hier passiert die eigentliche Arbeit.'}]},
   {art:'code',titel:'Zeile für Zeile',text:'Drücke auf <b>Zeile</b> und schau, was passiert. Verstehst du ein Wort nicht, tippe es im Programm an.',code:BLINK,fertig:'zeilen'},
   {art:'frage',titel:'Was passiert nach der letzten Zeile in loop?',text:'Du hast es gerade gesehen.',blick:'schaltung',antworten:[['loop beginnt wieder von vorne','Richtig. Deshalb hört das Blinken nie auf.',true],['Das Programm ist zu Ende','Nein, dann würde es ja nur einmal blinken.'],['setup läuft noch einmal','setup kommt nur ein einziges Mal dran, ganz am Anfang.']]},
+  {art:'zerlege',titel:'Die Klammern',text:'Sie zeigen, was zusammengehört. Tippe beide geschweiften Klammern an.',zeile:'void setup() {\n  pinMode(13, OUTPUT);\n}',teile:[{s:'{',t:'Hier geht setup <b>auf</b>.'},{s:'}',t:'Hier geht setup wieder <b>zu</b>. Jede offene Klammer braucht eine, die sie schließt.'}]},
+  {art:'zerlege',titel:'Notizen für dich',text:'Alles nach <b class="mono">//</b> überspringt das Board. Tippe den Kommentar an.',zeile:'// Lampe an Pin 13 einschalten\ndigitalWrite(13, HIGH);',teile:[{s:'// Lampe an Pin 13 einschalten',t:'Das ist ein <b>Kommentar</b>. Er hilft dir, dein Programm auch später noch zu verstehen.'}]},
+  {art:'zerlege',titel:'Ganz oben ist noch Platz',text:'Vor setup stehen Dinge, die im ganzen Programm gelten. Tippe die erste Zeile an.',zeile:GANZOBEN,teile:[{z:[1,1],t:'Pin 13 bekommt den Namen <b>led</b>. Steckst du später um, änderst du nur diese eine Zahl.'}]},
+  {art:'finde',titel:'Eine Fehlermeldung lesen',text:'Die IDE meldet auf Englisch: <b class="mono">expected \';\'</b> Das heißt: Strichpunkt erwartet. In welcher Zeile fehlt er?',zeile:'void setup() {\n  pinMode(13, OUTPUT)\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n}',zeilen:[2],richtig:'void setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n}',daneben:'Hier passt alles. Hinter Klammern wie { und } kommt keiner hin.',danach:'Gefunden. Oft zeigt die IDE auf die Zeile <b>danach</b>, weil es ihr erst dort auffällt.'},
+  {art:'luecke',titel:'Bau das Gerüst',text:'Einmal vorbereiten, dann immer wieder arbeiten. Setze die Teile ein.',code:`⟦void setup()⟧ {
+  ⟦pinMode(13, OUTPUT);⟧
+}
+
+⟦void loop()⟧ {
+  digitalWrite(13, HIGH);
+  delay(300);
+  digitalWrite(13, LOW);
+  ⟦delay(300);⟧
+}`,wahl:['void loop()','delay(300);','void setup()','pinMode(13, OUTPUT);'],danach:'Genau so sieht jedes Arduino-Programm aus, egal wie lang es ist.'},
+ ]},
+{id:'blinken',titel:'Es blinkt!',kurz:'Das Tempo bestimmst du',gruppe:'Das Programm',start:mit(LED1,P13),
+ kannst:['Du legst mit pinMode einen Ausgang fest','Du änderst das Tempo mit delay','Du kennst die Lampe L auf dem Board'],
+ schritte:[
+  {art:'finde',titel:'Nur einmal nötig',text:'<b>pinMode</b> sagt dem Board, dass Pin 13 etwas schaltet. Das muss es nur einmal wissen. Welche Zeile ist das?',zeile:BLINK,zeilen:[2],daneben:'Nicht ganz. Such das Wort pinMode.',danach:'Genau. OUTPUT heißt Ausgang. Deshalb steht die Zeile in setup.'},
+  {art:'info',titel:'Zwei Lampen auf einmal',text:'Schau auf das Board: Die kleine Lampe <b>L</b> hängt auch an Pin 13 und blinkt mit. So kannst du ein Board testen, ohne etwas anzuschließen.',laeuft:BLINK,zeig:{flaeche:['LEDL']}},
   {art:'aufgabe',titel:'Doppelt so schnell',text:'Tippe auf die <b class="wert">grünen Zahlen</b> und lass die LED doppelt so schnell blinken. Dann abspielen.',code:BLINK,wichtig:[/delay\((\d+)/g],
    pruefe(c){const p=blink(c,mit(LED1,P13),'led');if(p.fehler)return p.fehler;const a=p.a;if(a.length<3)return 'Die LED blinkt gerade gar nicht.';return a.slice(0,4).every(x=>rund(x.ms,500))||(a.every(x=>x.ms>700)?'Noch zu langsam. Die Hälfte von 1000 ist 500.':a.some(x=>x.ms>700)?'Fast. Ändere beide Pausen.':'Jetzt ist sie zu schnell. Die Hälfte von 1000 ist 500.')},
    danach:'Genau: halbe Pausen, doppeltes Tempo.'},
@@ -223,6 +348,51 @@ void loop() {
   digitalWrite(13, ⟦LOW⟧);
   delay(⟦1500⟧);
 }`,wahl:['LOW','1500','OUTPUT','100','HIGH'],danach:'Super, das ist schon ein echtes Programm. Genau so läuft es auch auf dem richtigen Board.'},
+ ]},
+{id:'befehle',titel:'Befehle verstehen',kurz:'Klammern, Antworten, eigene Befehle',gruppe:'Das Programm',start:TASTERTEILE,
+ kannst:['Du weißt, was in die Klammer eines Befehls kommt','Du weißt, welche Befehle eine Antwort geben','Du schreibst einen eigenen Befehl'],
+ schritte:[
+  {art:'zerlege',titel:'Name und Angaben',text:'Ein Befehl heißt in der Fachsprache <b>Funktion</b>. Tippe die drei Teile an.',zeile:'digitalWrite(13, HIGH);',teile:[
+    {s:'digitalWrite',t:'Der <b>Name</b>. Groß und klein muss genau stimmen.'},{s:'13',t:'Die erste <b>Angabe</b>: der Pin. Angaben heißen auch Parameter.'},{s:'HIGH',t:'Die zweite Angabe. Ein Komma trennt sie, und die <b>Reihenfolge</b> ist fest.'}]},
+  {art:'entdecke',titel:'Wie viel kommt in die Klammer?',text:'Das ist bei jedem Befehl anders. Tippe alle drei an.',strom:true,blick:'schaltung',code1:true,glieder:[
+    {n:'digitalWrite(13, HIGH)',t:'<b>Zwei</b> Angaben: welcher Pin und ob an oder aus.'},
+    {n:'delay(500)',t:'<b>Eine</b> Angabe: wie lange gewartet wird.'},
+    {n:'millis()',t:'<b>Keine</b> Angabe. Die leere Klammer muss trotzdem da sein, daran erkennt man den Befehl.'}]},
+  {art:'zerlege',titel:'Manche Befehle antworten',text:'<b>digitalRead</b> fragt einen Pin, was ankommt. Tippe die Teile von rechts nach links an, so arbeitet auch das Board.',zeile:'int taste = digitalRead(2);',teile:[
+    {s:'int taste',t:'Die Antwort landet in <b>taste</b>. So ein Merkplatz heißt Variable, mehr dazu beim Lauflicht.'},{s:'=',t:'Das Zeichen legt die Antwort nach links ab.'},{s:'digitalRead(2)',t:'Fragt Pin 2 und bekommt eine <b>Antwort</b>: HIGH oder LOW.'}]},
+  {art:'frage',titel:'Welcher Befehl gibt eine Antwort?',text:'<b>Read</b> heißt lesen, <b>write</b> heißt schreiben.',blick:'schaltung',strom:true,antworten:[['digitalWrite(13, LOW)','Der schaltet nur, zurück kommt nichts.'],['delay(100)','Der wartet nur.'],['analogRead(A0)','Richtig. Er misst an A0 und antwortet mit einer Zahl.',true]]},
+  {art:'zerlege',titel:'Ein eigener Befehl',text:'Du kannst selbst Befehle bauen. Tippe die Teile an.',zeile:EIGENER,teile:[
+    {s:'void',t:'<b>void</b> heißt: Dieser Befehl gibt keine Antwort.'},{s:'blinken',t:'Den <b>Namen</b> suchst du dir aus. Leerzeichen und Umlaute gehen nicht.'},{z:[2,5],t:'Das alles passiert, wenn du den Befehl benutzt.'}]},
+  {art:'code',titel:'Einmal schreiben, oft benutzen',text:'In loop steht jetzt nur noch dein Befehl. Gehe mit <b>Zeile</b> durch und schau, wohin das Board springt.',code:`void setup() {
+  pinMode(13, OUTPUT);
+}
+
+void loop() {
+  blinken();
+  blinken();
+  delay(1000);
+}
+
+${EIGENER}`,fertig:'zeilen',danach:'Bei blinken() springt das Board nach unten, arbeitet alles ab und kommt zurück.'},
+  {art:'zerlege',titel:'Und was ist eine Methode?',text:'Manche Befehle gehören zu einem Ding. Dann steht ein Punkt dazwischen. Tippe die Teile an.',zeile:'Serial.println("Hallo");',teile:[
+    {s:'Serial',t:'Das Ding, in der Fachsprache <b>Objekt</b>. Hier ist es die Verbindung zum Computer.'},{s:'println',t:'Der Befehl, der dazugehört. So etwas heißt <b>Methode</b>. Diese hier schreibt eine Zeile.'},{s:'"Hallo"',t:'Die Angabe. Text steht immer in Anführungszeichen.'}]},
+  {art:'luecke',titel:'Jetzt du',text:'Die LED soll dreimal blinken und dann Pause machen. Setze deinen Befehl ein.',code:`void setup() {
+  pinMode(13, OUTPUT);
+}
+
+void loop() {
+  blinken();
+  ⟦blinken();⟧
+  blinken();
+  ⟦delay(1000);⟧
+}
+
+⟦void blinken()⟧ {
+  digitalWrite(13, HIGH);
+  delay(200);
+  digitalWrite(13, LOW);
+  delay(200);
+}`,wahl:['delay(1000);','void blinken()','blinken();'],danach:'Klasse. Mit eigenen Befehlen bleiben auch lange Programme übersichtlich.'},
  ]},
 {id:'taster',titel:'Der Taster',kurz:'Das Board fühlt',gruppe:'Das Board reagiert',start:mit(LED1,P13),
  kannst:['Du schließt einen Taster an','Du weißt, wie Taster, Programm und LED zusammenhängen','Du fragst einen Pin mit digitalRead ab'],
@@ -702,5 +872,78 @@ void loop() {
   }
   delay(30);
 }`,wahl:['noTone(6)','100','cm * 6','messen()'],danach:'Fertig ist die Einparkhilfe! Spiele ab und fahr mit dem Regler rückwärts an die Wand.'},
+ ]},
+{id:'zweitaster',titel:'Zwei Taster',kurz:'Einer schaltet ein, einer aus',gruppe:'Starterkit',start:[],
+ kannst:['Du schließt zwei Taster an','Du schaltest mit einem ein und mit dem anderen aus','Du weißt, warum die LED an bleibt'],
+ schritte:[
+  {art:'info',titel:'Ein und Aus getrennt',text:'An vielen Maschinen gibt es zwei Tasten: <b>Grün</b> schaltet ein, <b>Rot</b> schaltet aus. Genau das bauen wir jetzt mit einer LED.'},
+  {art:'stecke',titel:'Zuerst die LED',teile:[{...L('led',6),sag:'Das lange Bein kommt in Spalte 6.'},{...R('r','b5','-5'),sag:'Vom kurzen Bein zur Minus-Schiene.'},{...GND,sag:'Die Minus-Schiene bekommt Verbindung zu GND.'},{...K('k5','D5','a6','gelb'),sag:'Von Pin 5 zum langen Bein.'}]},
+  {art:'stecke',titel:'Jetzt die Taster',teile:[{...TA('an',13,'gruen'),sag:'Der grüne Taster sitzt über der Rille.'},{...TA('aus',20,'rot'),sag:'Der rote kommt daneben.'},{...K('k9','D9','a15','blau'),sag:'Der grüne meldet sich an Pin 9.'},{...K('k8','D8','a22','weiss'),sag:'Der rote meldet sich an Pin 8.'}],rest:[K('ag','a13','-13','schwarz'),K('bg','a20','-20','schwarz')]},
+  {art:'code',titel:'Ausprobieren',text:'Spiele ab. Drücke kurz <b>Grün</b>, lass los, dann <b>Rot</b>.',code:ZWEI,fertig:'druck',danach:'Ein kurzer Druck genügt, die LED behält ihren Zustand.'},
+  {art:'frage',titel:'Warum bleibt die LED an, wenn du loslässt?',text:'Schau dir an, was in loop steht.',blick:'schaltung',antworten:[['Der Taster klemmt','Nein, der ist längst wieder offen.'],['Kein Befehl schaltet sie aus','Richtig. Ein Pin bleibt so, wie er zuletzt geschaltet wurde. Erst Rot ändert das.',true],['Sie speichert Strom','Eine LED kann nichts speichern.']]},
+  {art:'luecke',titel:'Jetzt du',text:'Grün hängt an Pin 9, Rot an Pin 8. Setze die Werte ein.',code:ZWEI.replace('digitalRead(9)','digitalRead(⟦9⟧)').replace('(5, HIGH)','(5, ⟦HIGH⟧)').replace('digitalRead(8)','digitalRead(⟦8⟧)').replace('(5, LOW)','(5, ⟦LOW⟧)'),wahl:['LOW','8','HIGH','9'],danach:'Passt! So funktionieren die Tasten an vielen Geräten.'},
+ ]},
+{id:'summer',titel:'Aktiver Summer',kurz:'Piept von allein',gruppe:'Starterkit',start:[],
+ kannst:['Du kennst den Unterschied zwischen aktivem und passivem Summer','Du lässt einen Summer piepen','Du baust einen Alarmton'],
+ schritte:[
+  {art:'info',titel:'Zwei Sorten Summer',text:'Im Kasten liegen zwei, die fast gleich aussehen. Der <b>aktive</b> piept von allein, sobald er Strom bekommt. Der <b>passive</b> braucht den Ton vom Programm. Hier geht es um den aktiven.'},
+  {art:'stecke',titel:'Summer anschließen',teile:[{...SUMMER,sag:'Plus kommt in Spalte 13, Minus in Spalte 15.'},{...PIEPTEILE[1],sag:'Von Pin 12 zum Plus-Bein.'},{...PIEPTEILE[2],sag:'Vom Minus-Bein zur Minus-Schiene.'},{...GND,sag:'Die Minus-Schiene bekommt Verbindung zu GND.'}]},
+  {art:'code',titel:'Piep',text:'Der Summer wird geschaltet wie eine LED. Hören kannst du ihn, wenn du in den Einstellungen <b>Summer ist hörbar</b> anmachst.',code:`void setup() {
+  pinMode(12, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(12, HIGH);
+  delay(200);
+  digitalWrite(12, LOW);
+  delay(800);
+}`,fertig:'zeilen',danach:'HIGH heißt Ton, LOW heißt Ruhe.'},
+  {art:'frage',titel:'Du hältst einen Summer kurz an 5V und GND. Er piept. Welcher ist es?',text:'Es läuft kein Programm dabei.',blick:'schaltung',antworten:[['Der aktive','Richtig, er macht seinen Ton selbst.',true],['Der passive','Der würde höchstens einmal leise knacken.'],['Beides ist möglich','Nein, nur einer kann das von allein.']]},
+  {art:'luecke',titel:'Ein Alarm',text:'Drei kurze Töne, dann eine Sekunde Pause. Setze die Werte ein.',code:`void setup() {
+  pinMode(12, OUTPUT);
+}
+
+void loop() {
+  for (int i = 0; i < ⟦3⟧; i++) {
+    digitalWrite(12, ⟦HIGH⟧);
+    delay(100);
+    digitalWrite(12, ⟦LOW⟧);
+    delay(100);
+  }
+  delay(⟦1000⟧);
+}`,wahl:['1000','HIGH','3','LOW'],danach:'Piep, piep, piep. Fertig ist der Alarm.'},
+ ]},
+{id:'melodie',titel:'Passiver Summer',kurz:'Spielt eine Melodie',gruppe:'Starterkit',start:[],
+ kannst:['Du spielst Töne mit tone','Du weißt, was Hertz bedeutet','Du spielst eine kleine Melodie'],
+ schritte:[
+  {art:'info',titel:'Töne nach Wunsch',text:'Ein Ton ist ein schnelles Hin und Her. Wie oft pro Sekunde, sagt die Zahl in <b>Hertz</b>. Mehr Hertz heißt höherer Ton. Beim passiven Summer bestimmst du sie selbst.'},
+  {art:'stecke',titel:'Summer anschließen',teile:[{...SUMMER,sag:'Plus kommt in Spalte 13, Minus in Spalte 15.'},{...TONTEILE[1],sag:'Von Pin 8 zum Plus-Bein.'},{...TONTEILE[2],sag:'Vom Minus-Bein zur Minus-Schiene.'},{...GND,sag:'Die Minus-Schiene bekommt Verbindung zu GND.'}]},
+  {art:'zerlege',titel:'Der Befehl tone',text:'Er hat hier drei Angaben. Tippe sie an.',zeile:'tone(8, 523, 400);',teile:[{s:'8',t:'<b>Welcher Pin?</b> Der Summer hängt an Pin 8.'},{s:'523',t:'<b>Wie hoch?</b> 523 Hertz ist der Ton C.'},{s:'400',t:'<b>Wie lange?</b> 400 Millisekunden, danach ist von selbst Ruhe.'}]},
+  {art:'code',titel:'Drei Töne',text:'Spiele ab. Das Board wartet nicht auf das Ende des Tons, deshalb steht nach jedem <b>tone</b> ein <b>delay</b>.',code:`void setup() {
+}
+
+void loop() {
+  tone(8, 523, 400);
+  delay(500);
+  tone(8, 587, 400);
+  delay(500);
+  tone(8, 659, 400);
+  delay(1500);
+}`,fertig:'zeilen',danach:'C, D, E: Es wird Schritt für Schritt höher.'},
+  {art:'luecke',titel:'Die Tonleiter hinauf',text:'C, D, E, F und G. Jeder Ton ist <b>höher</b> als der davor.',code:`void setup() {
+}
+
+void loop() {
+  tone(8, 523, 200);
+  delay(250);
+  tone(8, ⟦587⟧, 200);
+  delay(250);
+  tone(8, ⟦659⟧, 200);
+  delay(250);
+  tone(8, ⟦698⟧, 200);
+  delay(250);
+  tone(8, ⟦784⟧, 600);
+  delay(1200);
+}`,wahl:['698','587','784','659'],danach:'Klingt gut! Im freien Basteln kannst du daraus deine eigene Melodie machen.'},
  ]},
 ];

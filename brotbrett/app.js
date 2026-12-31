@@ -1,5 +1,5 @@
-/* Alex’ Brotbrett: Seiten (Lernpfad, Lektion, freies Basteln), Ablauf und Speichern.
-   Die Teile: sprache.js (Arduino-Code) · strom.js (Stromkreis) · simulator.js (beides zusammen) · brett.js (Zeichnung) · code.js (Programm anzeigen) · lektionen.js (Inhalte) */
+/* Alex’ Brotbrett: Seiten (Lernpfad, Starterkit, Lektion, freies Basteln, Nachschlagen), Ablauf und Speichern.
+   Die Teile: sprache.js (Arduino-Code) · strom.js (Stromkreis) · simulator.js (beides zusammen) · brett.js (Zeichnung) · code.js (Programm anzeigen) · lektionen.js (Inhalte) · lexikon.js (Begriffe, Befehle, Board-Karte) */
 const $=id=>document.getElementById(id),KEY='brotbrett-v1',haupt=$('seite');
 /* ---------- Speichern ---------- */
 let store={fertig:{},stand:{},einst:{ton:false},bast:null};
@@ -11,6 +11,7 @@ const I={                                               // kleine Symbole
   zurueck:'<svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>',play:'<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.5 8z" fill="currentColor" stroke-width="1.5"/></svg>',stopp:'<svg viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg>',
   schritt:'<svg viewBox="0 0 16 16"><path d="M4 3.8v8.4L10 8z" fill="currentColor" stroke-width="1.5"/><path d="M12.6 3.6v8.8"/></svg>',stift:'<svg viewBox="0 0 16 16"><path d="m3 13 .7-3L10.5 3.2a1.5 1.5 0 0 1 2.3 2.3L6 12.3z"/></svg>',plus:'<svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>',
   undo:'<svg viewBox="0 0 16 16"><path d="M5.5 3 2.8 5.7l2.7 2.7M3 5.7h6.5a3.5 3.5 0 0 1 0 7H6"/></svg>',nah:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.2 3.2M7 5v4M5 7h4"/></svg>',weg:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><path d="m10.5 10.5 3.2 3.2M5 7h4"/></svg>',ok:'<svg viewBox="0 0 16 16"><path d="m3.2 8.5 3.1 3.1 6.5-7"/></svg>',x:'<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg>',
+  pfeil:'<svg viewBox="0 0 16 16"><path d="M2.8 8h10M9 4l4 4-4 4"/></svg>',buch:'<svg viewBox="0 0 16 16"><path d="M8 4.2C6.6 3.1 4.7 2.8 2.2 2.9v9.3c2.5-.1 4.4.2 5.8 1.3 1.4-1.1 3.3-1.4 5.8-1.3V2.9C11.3 2.8 9.4 3.1 8 4.2zM8 4.2v9.3"/></svg>',
   mehr:'<svg viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></g></svg>'};
 const NAME={kabel:'Kabel',led:'LED',widerstand:'Widerstand',taster:'Taster',poti:'Drehregler',summer:'Summer',abstand:'Abstandssensor',rgb:'RGB-LED',ldr:'Lichtsensor',joystick:'Joystick',pir:'Bewegungsmelder',ntc:'Temperaturfühler',servo:'Servo'};
 const teilName=t=>NAME[t.t]+(t.t==='widerstand'?` ${(t.ohm||220)>=1000?t.ohm/1000+' k':(t.ohm||220)+' '}Ω`:'');
@@ -146,13 +147,15 @@ function spurZeichner(host){
 const PSYM={ampel:'<svg viewBox="0 0 44 34"><rect x="15" width="14" height="34" rx="5" fill="#2c2c2c"/><circle cx="22" cy="7" r="3.8" fill="#ff4b3a"/><circle cx="22" cy="17" r="3.8" fill="#7a5f1d"/><circle cx="22" cy="27" r="3.8" fill="#1e5a30"/></svg>',blinker:'<svg viewBox="0 0 44 34"><path d="M2 17 15 6v6h5v10h-5v6zM42 17 29 6v6h-5v10h5v6z" fill="#ff9d2e"/></svg>',park:'<svg viewBox="0 0 44 34"><path d="M6 25v-7l4-9h12l4 9v7z" fill="#8f979b"/><path d="M31 12q4 6 0 12M36 9q6 8 0 18" stroke="#ff6b00" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>'};
 function lernpfad(){
   document.title='Alex’ Brotbrett · One@Alex';haupt.className='wrap start';
-  const lek=LEKTIONEN.filter(l=>l.gruppe!=='Projekte'),n=lek.findIndex(l=>!store.fertig[l.id]),fertig=lek.filter(l=>store.fertig[l.id]).length;
+  const lek=LEKTIONEN.filter(l=>!['Projekte','Starterkit'].includes(l.gruppe)),n=lek.findIndex(l=>!store.fertig[l.id]),fertig=lek.filter(l=>store.fertig[l.id]).length;
   let nr=0;const gruppen=[...new Set(lek.map(l=>l.gruppe))].map(g=>`<section class="gruppe"><h2>${g}</h2><div class="pfad">${lek.filter(l=>l.gruppe===g).map(l=>{const i=nr++,f=store.fertig[l.id],a=i===n,s=store.stand[l.id];
     return `<a class="lek${f?' fertig':''}${a?' dran':''}" href="#${l.id}" style="--i:${i}"><i>${f?I.ok:i+1}</i><span><b>${l.titel}</b><small>${a&&s?`Weiter bei Schritt ${s+1} von ${l.schritte.length}`:l.kurz}</small></span><em aria-hidden="true">${I.zurueck}</em></a>`}).join('')}</div></section>`).join('');
   haupt.innerHTML=`<div class="top-row"><a class="home-btn" href="../">${I.zurueck}<img src="../icon.svg" alt="" width="24" height="24">One@Alex</a><button class="gear" type="button" id="zahnrad" data-neues aria-label="Einstellungen">${$('gearIcon').innerHTML}</button></div>
   <header class="kopf"><img src="logo.svg" alt="" width="60" height="60"><div><h1>Alex’ <span>Brotbrett</span></h1><p>Einstieg in den Arduino Uno</p></div></header>
   <div class="stand" role="img" aria-label="${fertig} von ${lek.length} Lektionen geschafft"><i style="transform:scaleX(${fertig/lek.length})"></i></div>
-  <div class="spalten"><div>${gruppen}</div><div><section class="gruppe"><h2>Projekte</h2><div class="projekte">${LEKTIONEN.filter(l=>l.gruppe==='Projekte').map((l,i)=>`<a class="pro${store.fertig[l.id]?' fertig':''}" href="#${l.id}" style="--i:${i+4}">${PSYM[l.symbol]}<b>${l.titel}</b>${store.fertig[l.id]?`<i>${I.ok}</i>`:''}</a>`).join('')}</div>${store.fertig.lauflicht?'':'<p class="hint">Am leichtesten nach den ersten sechs Lektionen.</p>'}</section>
+  <div class="spalten"><div>${gruppen}</div><div><section class="gruppe"><h2>Projekte</h2><div class="projekte">${LEKTIONEN.filter(l=>l.gruppe==='Projekte').map((l,i)=>`<a class="pro${store.fertig[l.id]?' fertig':''}" href="#${l.id}" style="--i:${i+4}">${PSYM[l.symbol]}<b>${l.titel}</b>${store.fertig[l.id]?`<i>${I.ok}</i>`:''}</a>`).join('')}</div>${store.fertig.lauflicht?'':'<p class="hint">Am leichtesten, wenn du das Lauflicht geschafft hast.</p>'}</section>
+  <section class="gruppe"><h2>Mit echtem Bausatz</h2><a class="frei" href="#starterkit" style="--i:7"><span class="frei-bild kit">${teilSymbol('servo')}${teilSymbol('rgb')}</span><span><b>Starterkit nachbauen</b><small>${STARTERKIT.filter(k=>store.fertig[k[3]]).length} von ${STARTERKIT.length} geschafft</small></span><em aria-hidden="true">${I.zurueck}</em></a></section>
+  <section class="gruppe"><h2>Nachschlagen</h2><a class="frei" href="#wissen" style="--i:8"><span class="frei-bild buch">${I.buch}</span><span><b>Begriffe und Befehle</b><small>Kurz erklärt, dazu das Board zum Antippen</small></span><em aria-hidden="true">${I.zurueck}</em></a></section>
   <section class="gruppe"><h2>Selbst ausprobieren</h2><a class="frei" href="#basteln" style="--i:7"><span class="frei-bild">${teilSymbol('led','gruen')}${teilSymbol('poti')}${teilSymbol('taster')}</span><span><b>Freies Basteln</b><small>Eigene Schaltungen bauen und programmieren</small></span><em aria-hidden="true">${I.zurueck}</em></a></section></div></div>`;
   $('zahnrad').onclick=einstellungen;window.Neues?.melden();
 }
@@ -168,6 +171,18 @@ function einstellungen(){
 }
 function frage(titel,text,ja,tu){fenster(titel,`<p class="hint">${text}</p><div class="zwei-kn"><button type="button" class="btn ghost" data-zu>Abbrechen</button><button type="button" class="btn rot" data-tu="ja">${ja}</button></div>`,()=>{zu();tu()});$('fenster').querySelector('.sheet-x').remove()}
 
+/* ---------- Starterkit: die Schaltungen in der Reihenfolge des Hefts, das dem Bausatz beiliegt ---------- */
+let her='start';                                        // von welcher Übersicht man kommt: dorthin führt „zurück“
+const HER={start:'Lernpfad',starterkit:'Starterkit'};
+function starterkit(){
+  document.title='Starterkit · Alex’ Brotbrett';haupt.className='wrap start unter';
+  const n=STARTERKIT.findIndex(k=>!store.fertig[k[3]]);
+  haupt.innerHTML=leiste('Lernpfad','Starterkit')+`<p class="vor">Du hast einen Bausatz mit dem Uno R3 zu Hause? Hier baust du ihn Stück für Stück nach, erst im Simulator, dann am echten Board. Die Zahlen sind die Lektionen im beiliegenden Heft.</p>
+  <div class="stand"><i style="transform:scaleX(${STARTERKIT.filter(k=>store.fertig[k[3]]).length/STARTERKIT.length})"></i></div>
+  <section class="gruppe"><div class="pfad zwei">${STARTERKIT.map(([nr,name,kurz,id],i)=>`<a class="lek${store.fertig[id]?' fertig':''}${i===n?' dran':''}" href="#${id}" style="--i:${i}"><i>${store.fertig[id]?I.ok:nr}</i><span><b>${name}</b><small>${kurz}</small></span><em aria-hidden="true">${I.zurueck}</em></a>`).join('')}</div></section>
+  <section class="gruppe"><h2>Fehlt noch</h2><div class="marken-l">${SPAETER.map(t=>`<span>${t}</span>`).join('')}</div><p class="hint">Einzelne Pins können vom Heft abweichen. Richte dich am besten nach dem Bild hier, Schaltung und Programm passen immer zusammen.</p></section>`;
+}
+
 /* ---------- Seite 2: Lektion ---------- */
 let seite=null;                                         // gerade offene Seite mit Werk, damit sie sauber aufgeräumt wird
 const ohneSag=({sag,...t})=>({...t,p:[...t.p]});
@@ -178,12 +193,12 @@ function programmBei(l,i){for(let k=i;k>=0;k--){const s=l.schritte[k];if(s.code)
 /* Knopf auf der Bühne: heran an die Stelle, um die es geht, oder zurück zum ganzen Brett */
 const LUPE='<button type="button" class="ecke oben-r" data-act="weit"></button>';
 function lupeBinden(brett,b){const f=()=>{const n=brett.nah;if(b.an===n)return;b.an=n;b.innerHTML=I[n?'weg':'nah'];b.setAttribute('aria-label',n?'Ganzes Brett zeigen':'Näher heran')};brett.beiKamera=f;f()}
-const leiste=(links,titel,rechts='')=>`<div class="leiste"><a class="pill" href="#start">${I.zurueck}${links}</a><h1>${titel}</h1>${rechts||'<span class="pill leer"></span>'}</div>`;
+const leiste=(links,titel,rechts='')=>`<div class="leiste"><a class="pill" href="#${links==='Starterkit'?'starterkit':'start'}">${I.zurueck}<span>${links}</span></a><h1>${titel}</h1>${rechts||'<span class="pill leer"></span>'}</div>`;
 const codeKarte=(extra='')=>`<div class="code-karte"><div class="code-kopf"><span>Programm</span>${extra}<button type="button" class="rund" data-act="zeile" aria-label="Eine Zeile weiter">${I.schritt}Zeile</button><button type="button" class="rund an" data-act="play">${I.play}<span>Abspielen</span></button></div><div class="code-host"></div><div class="werte"></div></div>`;
 function lektion(l){
   document.title=l.titel+' · Alex’ Brotbrett';haupt.className='wrap arbeit';
   let i=store.fertig[l.id]?0:Math.min(store.stand[l.id]||0,l.schritte.length-1),z=0,uhren=[];
-  haupt.innerHTML=leiste('Lernpfad',l.titel)+`<div class="fort">${l.schritte.map(()=>'<i></i>').join('')}</div><div class="feld"><div class="links"><div class="buehne">${LUPE}</div><div class="regler" hidden></div></div><div class="rechts"><div class="text"></div><div class="mitte"></div></div></div><div class="fuss"><button type="button" class="btn ghost" data-act="vor" aria-label="Schritt zurück">${I.zurueck}</button><button type="button" class="btn" data-act="weiter">Weiter</button></div>`;
+  haupt.innerHTML=leiste(HER[her],l.titel,`<button type="button" class="pill" data-act="wissen" aria-label="Nachschlagen">${I.buch}</button>`)+`<div class="fort">${l.schritte.map(()=>'<i></i>').join('')}</div><div class="feld"><div class="links"><div class="buehne">${LUPE}</div><div class="regler" hidden></div></div><div class="rechts"><div class="text"></div><div class="mitte"></div></div></div><div class="fuss"><button type="button" class="btn ghost" data-act="vor" aria-label="Schritt zurück">${I.zurueck}</button><button type="button" class="btn" data-act="weiter">Weiter</button></div>`;
   const q=s=>haupt.querySelector(s),text=q('.text'),mitte=q('.mitte'),reg=q('.regler');
   const nach=(ms,f)=>{const n=z;uhren.push(setTimeout(()=>{if(n===z)f()},ruhig()?Math.min(ms,60):ms))};
   const brett=new Brett(q('.buehne'),{tipp:(x,y)=>tipp?.(x,y)}),werk=new Werk(brett,{stand:knopf});let tipp=null,s=null;
@@ -211,13 +226,13 @@ function lektion(l){
     for(const e of [text,mitte]){e.style.setProperty('--r',richtung*18+'px');if(!ruhig()){e.classList.remove('rein');void e.offsetWidth;e.classList.add('rein')}}
     text.innerHTML=`<h2>${s.titel}</h2><div class="platz"><p class="auf">${s.text||''}</p></div>`;mitte.innerHTML='';mitte.onclick=null;mitte.scrollTop=0;
     if(!brett.teile.length)neu=teile.map(t=>t.id);
-    const lebt=mitCode||['zerlege','finde','kette','messen'].includes(s.art);
+    const lebt=mitCode||!!s.laeuft||['zerlege','finde','kette','messen'].includes(s.art);
     werk.boardAn=s.strom||lebt;haupt.classList.toggle('lebt',lebt);werk.strom=!!s.strom;werk.regler={};brett.setze(teile,neu);werk.setTeile(teile);brett.zeig(s.zeig||{});
-    reg.sig=null;if(mitCode||s.art==='messen')reglerBauen(reg,werk,s.rasten);else reg.hidden=true;
+    reg.sig=null;if(mitCode||s.laeuft||s.art==='messen')reglerBauen(reg,werk,s.rasten);else reg.hidden=true;
     weiterKn(false);
-    ({info(){geschafft();if(s.feier)nach(300,()=>funken(q('.buehne')))},tipp:tippen,frage:fragen,stecke:stecken,versuch:versuchen,code:coden,aufgabe:coden,luecke:luecken,zerlege:zerlegen,finde:finden,kette:verketten,messen:messen})[s.art]();
+    ({info(){geschafft();if(s.laeuft)s.dann=()=>werk.start(s.laeuft);if(s.feier)nach(300,()=>funken(q('.buehne')))},tipp:tippen,frage:fragen,stecke:stecken,versuch:versuchen,code:coden,aufgabe:coden,luecke:luecken,zerlege:zerlegen,finde:finden,kette:verketten,entdecke:entdecken,messen:messen})[s.art]();
     // Erst wenn alles seinen Platz hat, fährt die Kamera. Beim Stecken führt stecken() sie selbst
-    brett.stelle=null;brett.messen(true);if(s.art!=='stecke')brett.kamera(s.blick||(lebt?'schaltung':'alles'));else if(brett.k.s<1)brett.kamera('alles');s.dann?.();
+    brett.stelle=null;brett.messen(true);if(s.art!=='stecke')brett.kamera(s.blick==='BOARD'?FLAECHEN.NAH:s.blick||(lebt?'schaltung':'alles'));else if(brett.k.s<1)brett.kamera('alles');s.dann?.();
     if(!store.fertig[l.id]){store.stand[l.id]=i;sichern()}
   }
   /* Etwas auf dem Bild antippen */
@@ -265,6 +280,19 @@ function lektion(l){
     const los=(k,runde)=>{mitte.querySelectorAll('.glied').forEach((e,x)=>{e.classList.toggle('an',x===k);if(x<=k)e.classList.add('war')});brett.zeig(s.glieder[k].zeig);
       if(runde!=null)nach(1150,()=>{if(k<s.glieder.length-1)los(k+1,runde);else{geschafft(s.danach);if(runde<1)los(0,runde+1);else mitte.querySelectorAll('.glied').forEach(e=>e.classList.remove('an')),brett.zeig({})}})};
     nach(1300,()=>{if(!s.hand)los(0,0)});mitte.onclick=e=>{const b=e.target.closest('.glied');if(b){z++;s.hand=true;los(+b.dataset.k);if(mitte.querySelectorAll('.war').length===s.glieder.length)geschafft(s.danach)}};
+  }
+  /* Mehrere Dinge antippen, auf dem Bild oder als Knopf. Was noch fehlt, ist auf dem Bild umrandet */
+  function entdecken(){
+    const da=new Set(),g=s.glieder;
+    mitte.innerHTML=s.ide?IDE:`<div class="dinge${s.code1?' mono':''}">${g.map((x,k)=>`<button type="button" class="glied" data-k="${k}">${x.n}</button>`).join('')}</div>`;
+    if(s.ide)g.forEach((x,k)=>{const e=mitte.querySelector(`[data-m="${x.m}"]`);e.dataset.k=k;e.setAttribute('aria-label',x.n)});
+    masse(g.map(x=>['sagt',`<b>${x.n}:</b> ${x.t}`]));
+    const wahl=k=>{
+      da.add(k);mitte.querySelectorAll('[data-k]').forEach(e=>{const x=+e.dataset.k;e.classList.toggle('an',x===k);e.classList.toggle('war',da.has(x))});
+      brett.zeig({flaeche:[...new Set(g.flatMap((x,j)=>j===k||!da.has(j)?x.f||[]:[]))],wahl:g[k].f||[]});sage('sagt',s.ide||g[k].f?`<b>${g[k].n}:</b> ${g[k].t}`:g[k].t);if(da.size===g.length)geschafft()};
+    brett.zeig({flaeche:g.flatMap(x=>x.f||[]),wahl:[]});
+    mitte.onclick=e=>{const b=e.target.closest('[data-k]');if(b)wahl(+b.dataset.k)};
+    tipp=(x,y)=>{const f=flaecheBei(x,y,g.flatMap(x=>x.f||[]));if(f)wahl(g.findIndex(x=>x.f?.includes(f)))};
   }
   /* Einen Pin live anschauen, ohne eigenes Programm */
   function messen(){
@@ -353,6 +381,7 @@ function lektion(l){
     if(a==='weiter'){if(i<l.schritte.length-1){i++;zeigSchritt(1)}else ende()}
     if(a==='vor'&&i){i--;zeigSchritt(-1)}
     if(a==='weit')brett.zoomen();
+    if(a==='wissen')wissenFenster();
     if(a==='play')abspielen();
     if(a==='zeile'){if(s.art==='luecke'&&!s.voll)return hinweis('Fülle erst alle Lücken.');if(werk.modus==='laeuft')werk.modus='schritt';const ok=s.ok;if(werk.schritt(code)&&ok===s.ok)sage('sagt',esc(werk.sagt))}
     if(a==='versuch')s.los();
@@ -361,9 +390,9 @@ function lektion(l){
   };
   function ende(){
     store.fertig[l.id]=true;delete store.stand[l.id];sichern();
-    const teile=teileBei(l,l.schritte.length),c=programmBei(l,l.schritte.length-1),k=LEKTIONEN.indexOf(l),nx=LEKTIONEN[k+1];
+    const teile=teileBei(l,l.schritte.length),c=programmBei(l,l.schritte.length-1),kit=her==='starterkit',k=kit?STARTERKIT.findIndex(x=>x[3]===l.id):LEKTIONEN.indexOf(l),nx=kit?LEKTIONEN.find(x=>x.id===STARTERKIT[k+1]?.[3]):LEKTIONEN[k+1]?.gruppe==='Starterkit'?null:LEKTIONEN[k+1];
     seite.weg();seite=null;haupt.className='wrap schluss';
-    haupt.innerHTML=`<div class="pokal"><img src="logo.svg" alt="" width="104" height="104"><i>${I.ok}</i></div><h1>${l.gruppe==='Projekte'?'Projekt geschafft!':'Geschafft!'}</h1><p>Das kannst du jetzt:</p><ul>${l.kannst.map((t,j)=>`<li style="--i:${j}"><i>${I.ok}</i>${t}</li>`).join('')}</ul><div class="schluss-kn">${nx?`<a class="btn" href="#${nx.id}">Weiter: ${nx.titel}</a>`:''}${c?`<button type="button" class="btn ghost" data-act="mit">Damit weiterbasteln</button>`:''}<a class="btn ghost" href="#start">Zum Lernpfad</a></div>`;
+    haupt.innerHTML=`<div class="pokal"><img src="logo.svg" alt="" width="104" height="104"><i>${I.ok}</i></div><h1>${l.gruppe==='Projekte'?'Projekt geschafft!':'Geschafft!'}</h1><p>Das kannst du jetzt:</p><ul>${l.kannst.map((t,j)=>`<li style="--i:${j}"><i>${I.ok}</i>${t}</li>`).join('')}</ul><div class="schluss-kn">${nx?`<a class="btn" href="#${nx.id}">Weiter: ${nx.titel}</a>`:''}${c?`<button type="button" class="btn ghost" data-act="mit">Damit weiterbasteln</button>`:''}<a class="btn ghost" href="#${her}">${kit?'Zum Starterkit':'Zum Lernpfad'}</a></div>`;
     funken(haupt.querySelector('.pokal'),22);
     haupt.onclick=e=>{if(e.target.closest('[data-act=mit]')){const tu=()=>{store.bast={teile,code:c};sichern();location.hash='basteln'};store.bast?.teile?.length?frage('Schaltung ersetzen?','Im freien Basteln liegt schon eine Schaltung. Sie wird überschrieben.','Ersetzen',tu):tu()}};
   }
@@ -468,7 +497,8 @@ function basteln(){
     });
   }
   function mehr(){
-    fenster('Freies Basteln',`<h3 class="set-h">Beispiel laden</h3>${LEKTIONEN.filter(l=>l.schritte.some(s=>s.code)).map(l=>`<button type="button" class="set-row" data-tu="${l.id}"><span>${l.titel}<small>${l.kurz}</small></span><span aria-hidden="true">→</span></button>`).join('')}<h3 class="set-h">Aufräumen</h3><button type="button" class="set-row rot" data-tu="leer"><span>Alles wegräumen<small>Brett leer, Programm wieder am Anfang</small></span></button>`,v=>{
+    fenster('Freies Basteln',`<button type="button" class="set-row" data-tu="wissen"><span>Nachschlagen<small>Begriffe, Befehle und das Board</small></span><em>${I.buch}</em></button><h3 class="set-h">Beispiel laden</h3>${LEKTIONEN.filter(l=>l.schritte.some(s=>s.code)).map(l=>`<button type="button" class="set-row" data-tu="${l.id}"><span>${l.titel}<small>${l.kurz}</small></span><span aria-hidden="true">→</span></button>`).join('')}<h3 class="set-h">Aufräumen</h3><button type="button" class="set-row rot" data-tu="leer"><span>Alles wegräumen<small>Brett leer, Programm wieder am Anfang</small></span></button>`,v=>{
+      if(v==='wissen')return wissenFenster();
       const l=LEKTIONEN.find(x=>x.id===v),tu=()=>{werk.stopp();merke();aktiv=wahl=ende1=null;if(l){const t=teileBei(l,l.schritte.length);setz(t,t.map(x=>x.id));neuerCode(programmBei(l,l.schritte.length-1-(l.id==='monitor')))}else{setz([]);neuerCode(BLINK)}nr=100+B.teile.length;ladeMalen();brett.kamera('alles')};
       if(B.teile.length)frage(l?'Schaltung ersetzen?':'Alles wegräumen?',l?'Deine jetzige Schaltung und dein Programm werden überschrieben.':'Schaltung und Programm werden gelöscht.',l?'Ersetzen':'Wegräumen',tu);else{zu();tu()}});
   }
@@ -477,11 +507,54 @@ function basteln(){
   lupeBinden(brett,q('.oben-r'));setz(B.teile,B.teile.map(t=>t.id));neuerCode(B.code);ladeMalen();reiter('aufbau');werk.boardAn=true;werk.ruhe(false);
 }
 
+/* ---------- Nachschlagen: als eigene Seite (#wissen) und als Fenster in Lektion und Basteln ----------
+   Als Fenster, damit eine Lektion genau so stehen bleibt, wie sie war */
+const klein=t=>t.toLowerCase().replace(/<[^>]*>/g,'');
+function wissen(host,reiter='begriffe'){
+  const TABS=[['begriffe','Begriffe'],['befehle','Befehle'],['board','Board']];let karte=null;
+  host.innerHTML=`<div class="wissen"><input type="search" class="suche" placeholder="Suchen, zum Beispiel Masse" aria-label="Suchen" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div class="reiter drei">${TABS.map(([id,n])=>`<button type="button" data-tab="${id}">${n}</button>`).join('')}<i></i></div><div class="inhalt"></div></div>`;
+  const wz=host.querySelector('.wissen'),feld=host.querySelector('.suche'),inh=host.querySelector('.inhalt');
+  const begriff=([w,t])=>`<div class="begriff"><b>${esc(w)}</b><p>${esc(t)}</p></div>`,ort=k=>`<div class="begriff"><b>${k.n}</b><p>${k.t}</p></div>`;
+  const befehl=b=>`<details class="befehl"><summary><span><b class="mono">${esc(b.n)}</b><small>${b.k}</small></span><em>${I.zurueck}</em></summary><div><pre class="code zl">${bunt(b.form)}</pre>${b.an.length?`<dl>${b.an.map(([n,t])=>`<dt class="mono">${esc(n)}</dt><dd>${esc(t)}</dd>`).join('')}</dl>`:'<p>In die Klammer kommt nichts.</p>'}${b.gibt?`<p><b>Antwort:</b> ${b.gibt}</p>`:''}<p><b>Beispiel</b></p><pre class="code zl">${bunt(b.bsp)}</pre>${b.tipp?`<p class="tipp">${esc(b.tipp)}</p>`:''}</div></details>`;
+  const gruppen=(l,f)=>Object.entries(l).map(([g,x])=>`<h3 class="set-h">${g}</h3>${x.map(f).join('')}`).join('');
+  function zeig(t){
+    reiter=t;karte?.weg();karte=null;wz.dataset.tab=t;wz.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));
+    if(t==='board')return brettKarte();
+    inh.innerHTML=t==='begriffe'?gruppen(BEGRIFFE,begriff):gruppen(BEFEHLE,befehl);
+  }
+  /* Suche über alles. Treffer im Namen stehen vor Treffern im Text */
+  function suchen(){
+    const s=klein(feld.value.trim());if(!s)return zeig(reiter);karte?.weg();karte=null;wz.dataset.tab='suche';wz.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',false));
+    const finde=(l,namen,text)=>l.map(x=>[x,klein(namen(x)).startsWith(s)?0:klein(namen(x)).includes(s)?1:klein(text(x)).includes(s)?2:9]).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+    const teile=[['Begriffe',finde(Object.values(BEGRIFFE).flat(),x=>x[0],x=>(x[2]||'')+' '+x[1]),begriff],['Befehle',finde(Object.values(BEFEHLE).flat(),x=>x.n,x=>x.k),befehl],['Am Board',finde(KARTE,x=>x.n,x=>x.t),ort]].filter(x=>x[1].length);
+    inh.innerHTML=teile.map(([g,l,f])=>`<h3 class="set-h">${g}</h3>${l.map(f).join('')}`).join('')||'<p class="leer-t">Dazu habe ich nichts gefunden. Versuch es mit einem kürzeren Wort.</p>';
+  }
+  function brettKarte(){
+    inh.innerHTML=`<div class="buehne karte"></div><div class="karte-t"><p class="da">Tippe auf ein Teil im Bild oder auf einen Namen.</p>${KARTE.map(k=>`<p class="maß" aria-hidden="true"><b>${k.n}</b>${k.t}</p>`).join('')}</div>${['Board','Steckbrett'].map(w=>`<h3 class="set-h">${w}</h3><div class="dinge">${KARTE.map((k,i)=>(k.wo||'Board')===w?`<button type="button" class="glied war" data-i="${i}">${k.n}</button>`:'').join('')}</div>`).join('')}`;
+    const b=karte=new Brett(inh.querySelector('.buehne'),{tipp:(x,y)=>{const f=flaecheBei(x,y,KARTE.flatMap(k=>k.f));if(f)wahl(KARTE.findIndex(k=>k.f.includes(f)))}});
+    const wahl=i=>{const k=KARTE[i];b.zeig({flaeche:k.f,wahl:k.f});b.kamera(k.wo?FLAECHEN.BRETT:FLAECHEN.NAH);inh.querySelectorAll('[data-i]').forEach(e=>e.classList.toggle('an',+e.dataset.i===i));inh.querySelector('.karte-t .da').innerHTML=`<b>${k.n}</b>${k.t}`};
+    b.setze([]);b.licht({},0,{},true);b.kamera(FLAECHEN.NAH,true);inh.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>wahl(+e.dataset.i));
+  }
+  feld.oninput=suchen;wz.querySelector('.reiter').onclick=e=>{const t=e.target.closest('[data-tab]')?.dataset.tab;if(t){feld.value='';zeig(t)}};
+  zeig(reiter);return {weg(){karte?.weg();karte=null}};
+}
+/* Welche der Flächen liegt unter dem Finger? Von mehreren die kleinste, sonst die nächste in Reichweite */
+function flaecheBei(x,y,l){
+  const m=l.map(f=>{const [a,b,w,h]=FLAECHEN[f];return [f,Math.hypot(Math.max(a-x,0,x-a-w),Math.max(b-y,0,y-b-h)),w*h]}).filter(e=>e[1]<9).sort((p,q)=>p[1]-q[1]||p[2]-q[2]);return m[0]?.[0];
+}
+function wissenFenster(){const d=fenster('Nachschlagen','<div id="wz"></div>'),w=wissen($('wz'));d.addEventListener('close',()=>w.weg(),{once:true})}
+function wissenSeite(tab){
+  document.title='Nachschlagen · Alex’ Brotbrett';haupt.className='wrap start unter schmal';haupt.innerHTML=leiste('Lernpfad','Nachschlagen')+'<div id="wz"></div>';seite=wissen($('wz'),tab);
+}
+/* Vereinfachtes Programmfenster für die Lektion „Vom PC aufs Board“ */
+const IDE=`<div class="ide"><div class="ide-kopf"><button type="button" data-m="pruef">${I.ok}</button><button type="button" data-m="hoch">${I.pfeil}</button><button type="button" data-m="board">Arduino Uno</button></div><button type="button" class="ide-code" data-m="code"><small>blinken.ino</small><span class="zl">${bunt('void loop() {')}</span><span class="zl">${bunt('  digitalWrite(13, HIGH);')}</span><span class="zl">${bunt('  delay(1000);')}</span></button><button type="button" class="ide-aus" data-m="aus">Hochladen abgeschlossen.</button></div>`;
+
 /* ---------- Welche Seite? ---------- */
 function route(){
   const h=location.hash.slice(1);seite?.weg();seite=null;haupt.onclick=null;zu();$('melde').hidden=true;scrollTo(0,0);
   const l=LEKTIONEN.find(x=>x.id===h);
-  if(l)lektion(l);else if(h==='basteln')basteln();else lernpfad();
+  if(!l&&h!=='basteln')her=h==='starterkit'?h:'start';if(l?.gruppe==='Starterkit')her='starterkit';
+  if(l)lektion(l);else if(h==='basteln')basteln();else if(h==='starterkit')starterkit();else if(h.startsWith('wissen'))wissenSeite(['befehle','board'].find(t=>h==='wissen/'+t));else lernpfad();
   if(!ruhig()){haupt.classList.remove('neu-da');void haupt.offsetWidth;haupt.classList.add('neu-da')}
 }
 addEventListener('hashchange',route);

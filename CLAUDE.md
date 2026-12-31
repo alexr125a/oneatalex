@@ -23,7 +23,7 @@ sicherung.js            Automatische Sicherung für alle Tools (Kopf lesen), sic
 neues.js                Patch Notes für alle Tools (Kopf lesen; pro Datum EIN Eintrag, kurze Stichpunkte), neues/ = Seite „Was ist neu?“
 fixkosten/              Fixkosten Optimierer (index.html, style.css, app.js)
 training/               Trainingstracker (index.html, style.css, app.js, logo.svg)
-brotbrett/              Alex’ Brotbrett (index.html, style.css, app.js, dazu sprache.js, strom.js, simulator.js, brett.js, code.js, lektionen.js, logo.svg, holz.jpg)
+brotbrett/              Alex’ Brotbrett (index.html, style.css, app.js, dazu sprache.js, strom.js, simulator.js, brett.js, code.js, lektionen.js, lexikon.js, logo.svg, holz.jpg)
 spiele/                 Alex’ Spielesammlung (liste.js, app.js, avatare.js, effekte.js, zauber.js, themen.css, lernen.js, zuzweit.js, online.js, online-runde.js, sichern.js, einstellungen.js, profil.js, profil-bilder.js, freunde.js, denker.js, dazu pro Spiel <spiel>-regeln.js, <spiel>.js und meist <spiel>.css)
 ```
 - Einfaches HTML/CSS/JS ohne Framework und ohne Bau-Schritt
@@ -119,12 +119,16 @@ optionales Netto-Einkommen, Kategorien mit Kuchendiagramm, Export/Import als JSO
 
 ## Alex’ Brotbrett (`brotbrett/`)
 - Den **Arduino Uno R3** im Simulator lernen, für komplette Einsteiger. Bewusst nur der Einstieg und nur Simulator (kein echtes Board). „Arduino“ ist eine Marke: kein Logo, nur beschreibend „Einstieg in den Arduino Uno“
-- Adressen: `#start` (Lernpfad), `#<lektion>`, `#basteln` (freies Basteln). Daten (`brotbrett-v1`): `{fertig,stand,einst:{ton},bast:{teile,code}}`
+- Adressen: `#start` (Lernpfad), `#<lektion>`, `#basteln` (freies Basteln), `#starterkit`, `#wissen` (Nachschlagen, auch `#wissen/befehle`, `#wissen/board`). Lektionen nie so nennen. Daten (`brotbrett-v1`): `{fertig,stand,einst:{ton},bast:{teile,code}}`
 - Dateien: `sprache.js` (liest und führt den Arduino-Code aus, eigene Fehlermeldungen auf Deutsch mit „Beheben“), `strom.js` (rechnet den Stromkreis), `simulator.js` (verbindet beide; `probe()` spielt ein Programm unsichtbar im Schnelldurchlauf), `brett.js` (Zeichnung, Kamera, Antippen), `code.js` (Programm-Anzeige), `lektionen.js` (nur Inhalte, Kopf lesen), `app.js` (Seiten).
   Alle außer `app.js` und der Anzeige in `brett.js` laufen ohne `document` und sind einzeln testbar
-- **Neue Lektion**: Eintrag in `LEKTIONEN`. Schritte `info`, `tipp`, `frage`, `stecke`, `versuch`, `code`, `luecke` (`⟦…⟧` = Lücke), `aufgabe` (`pruefe(code)` gibt `true` oder einen Hinweis zurück), dazu `zerlege` (Programmstück in Teile), `finde` (richtige Zeile antippen), `kette` (was hängt woran), `messen` (Pin live, ohne Programm).
+- **Neue Lektion**: Eintrag in `LEKTIONEN`. Schritte `info`, `tipp`, `frage`, `stecke`, `versuch`, `code`, `luecke` (`⟦…⟧` = Lücke), `aufgabe` (`pruefe(code)` gibt `true` oder einen Hinweis zurück), dazu `zerlege` (Programmstück in Teile), `finde` (richtige Zeile antippen), `kette` (was hängt woran), `messen` (Pin live, ohne Programm), `entdecke` (mehrere Dinge auf dem Bild oder als Knopf antippen, mit `ide:true` in einem gezeichneten Programmfenster). `info` mit `laeuft` = Programm läuft unsichtbar.
   **Höchstens EINE neue Sache pro Schritt**, erst einzeln zeigen, dann im ganzen Programm. `kurz` = einzelne Befehle ohne setup und loop. Erklärungen zu jedem antippbaren Wort stehen in `WOERTER` (`code.js`), neue Befehle dort ergänzen. Danach prüfen: Löcher frei, Programm läuft, Aufgabe scheitert mit dem Startcode und klappt mit der Lösung
 - **Orte**: `a1` bis `j25`, Schienen `+3`/`-3`, Pins `D13`, `A0`, `5V`, `3V3`, `GND1` bis `GND3`. Die Rille trennt `e` und `f`. Teil = `{id,t,p:[Orte],farbe?,ohm?}`, bei der LED ist der erste Ort das lange Bein (Plus). Reihenfolge der Beine aller Teile im Kopf von `strom.js`
+- **Lernpfad**: „Das Board kennenlernen“, „Das Programm“ (Grundlagen, auch IDE und Sprache), „Das Board reagiert“, „Sensoren und Bewegung“, zusammen 20 Lektionen
+- **Starterkit** (`STARTERKIT` in `lektionen.js`, Seite in der rechten Spalte verlinkt): Reihenfolge und Nummern wie im Heft des Bausatzes, verweist meist auf vorhandene Lektionen. Eigene Lektionen nur dafür haben die Gruppe `Starterkit` und fehlen im Lernpfad. Noch fehlende Teile stehen in `SPAETER`. `her` (`app.js`) merkt sich, wohin „zurück“ führt
+- **Nachschlagen** (`lexikon.js`: `BEGRIFFE`, `BEFEHLE`, `KARTE`; Anzeige `wissen()` in `app.js`): eigene Seite und Fenster hinter dem Buch-Knopf, damit eine Lektion stehen bleibt. Neue Befehle hier und in `WOERTER` ergänzen, die Beispiele müssen im Simulator laufen. Teile des Boards = Flächen in `FLAECHEN` (`brett.js`), gefunden mit `flaecheBei`
+- **Neue Symbole** (`I` in `app.js`) brauchen ihren Platz in der Liste oben in `style.css` (`fill:none`), sonst malt der Browser sie schwarz aus
 - **Gruppe „Sensoren und Bewegung“** (6 Lektionen, Etappe 1 nach dem Umfang des ELEGOO-Starterkits; Texte, Zeichnungen und Programme sind eigene, der Name kommt in der App nicht vor). Teile `rgb` (drei innere LEDs `id.r/.g/.b`), `ldr` (Licht), `ntc` (Temperatur), `joystick`, `pir` (Bewegungsmelder), `servo`.
   Bedienung: Schieber stehen in `SCHIEBER` (`app.js`), Joystick `stickBauen` (Wert `{x,y,k}`), Melder = Taste „Bewegen“, bleibt danach 3 s an (`wachen` in `simulator.js`)
 - **Neues Bauteil** einbauen in: `strom.js` (`strecken`), `brett.js` (`teilBild`, `kasten`, evtl. `lichter`), `app.js` (`NAME`, `teilSymbol`, Bedienung, `AUSWAHL`, Hinweis und Plätze im freien Basteln)
