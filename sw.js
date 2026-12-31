@@ -24,8 +24,8 @@ const FILES = [
   'spiele/', 'spiele/index.html', 'spiele/style.css', 'spiele/liste.js', 'spiele/app.js', 'spiele/effekte.js', 'spiele/lernen.js', 'spiele/zuzweit.js', 'spiele/online.js', 'spiele/online-runde.js', 'spiele/sichern.js', 'spiele/einstellungen.js', 'spiele/denker.js',
   'spiele/durak-regeln.js', 'spiele/durak.js', 'spiele/themen.css', 'spiele/zauber.js', 'spiele/avatare.js', 'spiele/profil-bilder.js', 'spiele/profil.js', 'spiele/freunde.js', 'spiele/profil.css', 'spiele/durak.css', 'spiele/schach.css', 'spiele/holz-schach.png', 'spiele/glassteine.png', 'spiele/schafkopf.css', 'spiele/watten.css', 'spiele/dame.css', 'spiele/mancala.css', 'spiele/schach-regeln.js', 'spiele/schach-ueben.js', 'spiele/schach.js', 'spiele/schafkopf-regeln.js', 'spiele/schafkopf.js', 'spiele/dame-regeln.js', 'spiele/dame.js', 'spiele/mancala-regeln.js', 'spiele/mancala.js', 'spiele/watten-regeln.js', 'spiele/watten.js', 'spiele/logo.svg', 'spiele/korn.png',
   'spiele/casino.css', 'spiele/casino.js', 'spiele/poker.css', 'spiele/poker-regeln.js', 'spiele/poker.js', 'spiele/blackjack.css', 'spiele/blackjack-regeln.js', 'spiele/blackjack-freunde.js', 'spiele/blackjack.js',
-  // Drei gezeichnete Kartendesigns für Durak, Poker, Blackjack und Rommé (Klassisch = fr, Dunkle Sage = sage, Dracula = dracula): je S2 bis C14 und die Rückseite; außer bei „fr“ sind Bube bis Ass (11 bis 14) PNG
-  ...['fr', 'sage', 'dracula'].flatMap(d => [`spiele/karten/${d}/back.png`, ...[...'SHDC'].flatMap(s => Array.from({ length: 13 }, (_, i) => `spiele/karten/${d}/${s}${i + 2}.${d !== 'fr' && i > 8 ? 'png' : 'svg'}`))]),
+  // Vier gezeichnete Kartendesigns für Durak, Poker, Blackjack und Rommé (Klassisch = fr, Traditionell = tradition, Dunkle Sage = sage, Dracula = dracula): je S2 bis C14 und die Rückseite; außer bei „fr“ sind Bube bis Ass (11 bis 14) PNG
+  ...['fr', 'tradition', 'sage', 'dracula'].flatMap(d => [`spiele/karten/${d}/back.png`, ...[...'SHDC'].flatMap(s => Array.from({ length: 13 }, (_, i) => `spiele/karten/${d}/${s}${i + 2}.${d !== 'fr' && i > 8 ? 'png' : 'svg'}`))]),
   // Drei Reihen: Programm und die gezeichneten Karten (Volk: Karten)
   'spiele/dreireihen.css', 'spiele/dreireihen-karten.js', 'spiele/dreireihen-regeln.js', 'spiele/dreireihen.js',
   ...Object.entries({
@@ -42,7 +42,7 @@ const FILES = [
   'spiele/liarsdice-bilder.css', 'spiele/liarsdice-lernen.css', 'spiele/liarsdice.css', 'spiele/liarsdice-regeln.js', 'spiele/liarsdice-bilder.js', 'spiele/liarsdice-lernen.js', 'spiele/liarsdice.js',
   ...'wuerfel becher planken windrose rahmen'.split(' ').map(n => `spiele/karten/liarsdice/${n}.png`),
   // Rommé: Programm und die Joker (die übrigen Karten sind die drei Kartendesigns oben)
-  'spiele/romme.css', 'spiele/romme-regeln.js', 'spiele/romme-lernen.js', 'spiele/romme.js', 'spiele/karten/fr/J.svg', 'spiele/karten/sage/J.png', 'spiele/karten/dracula/J.png',
+  'spiele/romme.css', 'spiele/romme-regeln.js', 'spiele/romme-lernen.js', 'spiele/romme.js', 'spiele/karten/fr/J.svg', 'spiele/karten/tradition/J.png', 'spiele/karten/sage/J.png', 'spiele/karten/dracula/J.png',
   // 32 Schafkopf-Karten: spiele/karten/eA.svg bis s7.svg
   ...[...'eghs'].flatMap(s => [...'AZKOU987'].map(r => `spiele/karten/${s}${r}.svg`)),
 ];
@@ -90,7 +90,8 @@ self.addEventListener('fetch', e => {
   // funktionierende Version – sonst fehlt z. B. die Gestaltung (style.css) und die Seite sieht „nackt“ aus.
   // Die Startseite als Notlösung nur für ganze Seiten, nie für CSS/JS/Bilder.
   const stored = () => caches.match(req, { ignoreSearch: true });
-  e.respondWith(fetch(req).then(res => {
+  // no-cache = immer kurz beim Server nachfragen, ob es etwas Neues gibt. GitHub erlaubt dem Browser sonst, 10 Minuten lang die alte Datei zu zeigen
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; }
     return stored().then(hit => hit || res);
   }).catch(() => stored().then(hit => hit || (req.mode === 'navigate' ? caches.match('./') : Response.error()))));

@@ -19,8 +19,9 @@ body[data-spiel=blackjack][data-blatt=dracula]{--ca-filz:#5e0f1e;--ca-filz2:#1f0
 .ca-stapel{--b:22px;position:relative;display:inline-block;flex:none;width:var(--b);height:calc(var(--b) * .62 + (var(--n) - 1) * 4px)}
 .ca-stapel i{position:absolute;left:0;bottom:calc(var(--i) * 4px);width:100%;height:calc(var(--b) * .55);border-radius:50%;background:radial-gradient(ellipse,var(--cf) 0 50%,#0000 52%),repeating-conic-gradient(#f6efe0 0 24deg,var(--cf) 24deg 60deg);box-shadow:0 3px 0 -.5px color-mix(in srgb,var(--cf) 65%,#000),0 0 0 .5px #0008}
 /* Gezeichnete Karten: Bild auf Papier, Wert und Farbzeichen links oben. data-blatt = gewähltes Design (Ordner in karten/).
-   --papier Untergrund, --ecke ob Wert/Zeichen als Schrift darüberliegen (bei „Dunkle Sage“ und „Dracula“ stecken sie schon im Bild), --unten Rand der Karten im Stapel */
+   --papier Untergrund, --ecke ob Wert/Zeichen als Schrift darüberliegen (außer bei „Klassisch“ stecken sie schon im Bild), --unten Rand der Karten im Stapel */
 [data-blatt=fr]{--papier:linear-gradient(160deg,#fffdf6,#f3ecdd);--ecke:visible;--unten:#5c1a22;--backside:url(karten/fr/back.png) center/100% 100%}
+[data-blatt=tradition]{--papier:linear-gradient(160deg,#fff,#f5f3ec);--ecke:hidden;--unten:#13265c;--backside:url(karten/tradition/back.png) center/100% 100%}
 [data-blatt=dracula]{--papier:linear-gradient(160deg,#251219,#12080c);--ecke:hidden;--unten:#5a1019;--backside:url(karten/dracula/back.png) center/100% 100%}
 [data-blatt=sage]{--papier:linear-gradient(160deg,#eceeed,#cdd1d1);--ecke:hidden;--unten:#3a4045;--backside:url(karten/sage/back.png) center/100% 100%}
 .pc.fr{background:var(--papier);color:#1d2126}.pc.fr.red{color:#a8242c}
@@ -31,7 +32,7 @@ body[data-spiel=blackjack][data-blatt=dracula]{--ca-filz:#5e0f1e;--ca-filz2:#1f0
 [data-blatt] .pc.back{box-shadow:0 3px 8px -3px #000a}
 [data-blatt] .cover{inset:0;border:0}
 /* Auswahl des Designs: Kacheln mit kleinen Karten */
-.bl-wahl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.bl-wahl{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
 .bl{display:grid;justify-items:center;gap:10px;padding:12px 2px 11px;border:1.5px solid var(--line);border-radius:18px;background:var(--glas);font-size:14px;cursor:pointer}
 .bl[aria-pressed=true]{border-color:var(--accent)}.bl[aria-pressed=true] b{color:var(--accent-ink)}
 .bl-karten{display:flex}.bl-karten .pc{--w:clamp(36px,11vw,46px)}.bl-karten .pc+.pc{margin-left:-17px}

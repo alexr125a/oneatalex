@@ -36,7 +36,7 @@ const bildKarte=c=>german(c)&&store.schafkopf?.cards!=='einfach';
 // Gezeichnetes französisches Blatt für diese Spiele
 const BLATT_SPIELE=['durak','poker','blackjack','romme'];
 // Kartendesigns zum Auswählen: Ordnername in karten/ → Anzeigename. Das gewählte steht in store.blatt und gilt für alle Spiele in BLATT_SPIELE
-const BLAETTER={fr:'Klassisch',sage:'Dunkle Sage',dracula:'Dracula'};
+const BLAETTER={fr:'Klassisch',tradition:'Traditionell',sage:'Dunkle Sage',dracula:'Dracula'};
 const blatt=()=>Object.hasOwn(BLAETTER,store.blatt)?store.blatt:'fr';
 // Bild einer Karte. Bube bis Ass sind außer bei „Klassisch“ fertige Bilder (PNG): Als SVG ruckelten die vielen Linien beim Austeilen
 // Der Joker heißt überall nur „J“ (Rommé)
