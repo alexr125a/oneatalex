@@ -6,6 +6,8 @@
 window.Neues=(()=>{
   const KEY='oneatalex-neues';
   const LISTE=[
+    {nr:20,datum:'1. Januar 2027',titel:'Schachuhr läuft richtig',punkte:{
+      Spielesammlung:['Online-Schach mit Uhr: Die Zeit springt nach einem Zug nicht mehr zurück']}},
     {nr:19,datum:'31. Dezember 2026',titel:'Brotbrett und Rommé',punkte:{
       Spielesammlung:['Neues Spiel: Rommé mit 11 kurzen Lektionen, allein oder online mit Freunden','Neues Kartendesign: Traditionell','Handkarten selbst sortieren: Karte an eine andere Stelle ziehen (Durak, Schafkopf, Watten, Drei Reihen, Rommé)','Rommé: Das Ass zählt jetzt immer 10 Punkte','Schach: Bullet mit Uhr, gegen den Computer oder online mit Freunden','Reaktionen: beim Online-Spielen Smileys schicken','Erfolge mit Medaillen in Bronze, Silber und Gold, dazu eine Statistik-Seite im Profil','Neu im Shop: Karten „Goldener Kranich“ mit Goldfolie (1.000 Münzen) und Piratenwürfel für Liar’s Dice (100 Münzen)','Nach Updates werden Karten nicht mehr neu geladen'],
       Brotbrett:['Neues Tool: den Arduino Uno im Simulator lernen','20 Lektionen, von „Was ist Arduino?“ bis zum Servo','Zweites Board zur Wahl: ESP32 mit 16 Lektionen zu VS Code und WLAN','Projekte, freies Basteln und ein Starterkit zum Nachbauen','Nachschlagen: Begriffe, Befehle und das Board zum Antippen','Alle Schaltungen übersichtlicher verkabelt','Läuft flüssiger und braucht weniger Akku','Pins am Handy leichter zu treffen, Strompunkte bleiben auf dem Kabel'],

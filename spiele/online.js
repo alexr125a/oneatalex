@@ -269,7 +269,8 @@ const onlineSpiel=(()=>{
         if(F.uhr?.nr!==nr||F.uhr.bei!==liste.length||F.uhr.code!==F.code){F.uhr={code:F.code,nr,bei:liste.length,seit:Date.now()};save()}
         return F.uhr.seit;
       };
-      const rest=s=>r.rest[s]-(laeuft()&&p.dran()===s?Date.now()-seit():0);
+      const bedacht=()=>laeuft()?Date.now()-seit():0;                       // so lange überlegt der Spieler am Zug schon
+      const rest=s=>r.rest[s]-(p.dran()===s?bedacht():0);
       const uhrHtml=s=>r.uhr?`<span class="uhr${laeuft()&&p.dran()===s?' an':''}${rest(s)<10000?' knapp':''}" data-uhr="${s}" role="timer">${Online.uhrText(rest(s))}</span>`:'';
       const uhrTakt=o.uhren?setInterval(()=>{
         if(!alive||!r?.uhr||ansicht!=='spiel'||!p)return;
@@ -436,7 +437,7 @@ const onlineSpiel=(()=>{
       }
       function gezogen(zug,zeigen){
         zug=String(zug);
-        const uebrig=r.uhr&&!kommt?`,${Math.max(1,Math.round((Math.max(0,rest(meine()))+(liste.length>1?r.uhr.plus:0))/100))}`:'';   // vor dem Zug messen
+        const uebrig=r.uhr&&!kommt?`,${Math.max(1,Math.round((Math.max(0,r.rest[meine()]-bedacht())+(liste.length>1?r.uhr.plus:0))/100))}`:'';   // nicht rest(): Die Figur ist schon gezogen, dran ist hier der andere
         liste.push(zug);txt='';
         if(!kommt){F.offen.push([`/p/${nr}/z/${liste.length-1}`,zug+uebrig]);save();senden();r=jetzt()}
         aus=!!p.ende();zeichnen();
